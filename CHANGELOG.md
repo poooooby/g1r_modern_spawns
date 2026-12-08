@@ -3,6 +3,17 @@
 All notable changes to this mod are documented here, in
 [keep a changelog](https://keepachangelog.com/en/1.1.0/) format.
 
+## [Unreleased]
+
+### Changed
+
+- **Rotom's appliance forms are no longer wild.** A form a Pokémon is only put into is not a wild
+  Pokémon: with WoobleDex's form changes, Heat, Wash, Frost, Fan and Mow Rotom come from the
+  Rotom Catalog. Where one stood in the wild, plain Rotom now does; nothing else in a save's
+  spawn tables moves. Forms a battle makes (Blade Aegislash, School Wishiwashi...) and forms an
+  item makes (Hoopa Unbound, Sky Shaymin, the Origin Formes, the fusions) were never wild and
+  stay out. Oricorio's four styles stay wild, as on Alola's islands.
+
 ## [0.20.1] - 2026-11-22
 
 ### Fixed

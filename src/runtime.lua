@@ -781,10 +781,10 @@ return function(deps)
       id = list[rng:weighted(weights) or 1]
     end
     local c = pool and pool.byId[id]
-    if c and c.variants then
+    if c and (c.variants or c.retiredLooks) then
       local options = { id }
-      for _, v in ipairs(c.variants) do options[#options + 1] = v end
-      id = options[rng:int(1, #options)]
+      for _, v in ipairs(c.variants or {}) do options[#options + 1] = v end
+      id = options[rng:int(1, #options + (c.retiredLooks or 0))] or id
     end
     return world.hasSpecies(id) and id or nil
   end

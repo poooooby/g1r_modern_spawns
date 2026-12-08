@@ -67,17 +67,47 @@ T.eq(pool.byId.MEOWTH_ALOLA.gen, 7, "counted in its region's generation (Alola, 
 T.eq(pool.byId.DARUMAKA_GALAR.gen, 8, "Galar is 8")
 T.eq(pool.byId.TAUROS_PALDEA_AQUA_BREED and pool.byId.TAUROS_PALDEA_AQUA_BREED.gen, 9, "and a Paldean breed 9")
 
-for _, id in ipairs({ "FLABEBE_YELLOW", "ROTOM_HEAT", "LYCANROC_MIDNIGHT" }) do
+for _, id in ipairs({ "FLABEBE_YELLOW", "LYCANROC_MIDNIGHT" }) do
   T.eq(pool.byId[id], nil, id .. " is a look, not a candidate")
 end
 T.eq(table.concat(pool.byId.FLABEBE.variants, ","),
      "FLABEBE_BLUE,FLABEBE_ORANGE,FLABEBE_WHITE,FLABEBE_YELLOW", "Flabebe's colours hang off it, in a fixed order")
-T.eq(table.concat(pool.byId.ROTOM.variants, ","), "ROTOM_HEAT", "Rotom's appliance")
+-- a form a Pokemon is only put into is not wild: Rotom's appliances (the Rotom Catalog)
+T.eq(pool.byId.ROTOM_HEAT, nil, "an appliance Rotom is not a candidate")
+T.eq(pool.byId.ROTOM.variants, nil, "nor a look of Rotom any more")
+T.eq(pool.byId.ROTOM.retiredLooks, 1, "it keeps its place in the look draw (tables already generated stay as they are)")
 T.eq(pool.byId.PIDGEY.variants, nil, "a species with no looks has none")
 for _, id in ipairs({ "GIRATINA_ORIGIN", "FLOETTE_ETERNAL", "LYCANROC_DUSK" }) do
   T.eq(pool.byId[id], nil, id .. " is not a wild Pokemon: left out")
 end
 T.eq(pool.byId.GIRATINA.variants, nil, "and not offered as a look either")
+
+-- against WoobleDex's own data, where it is installed beside this mod: no form a change rule
+-- makes is wild (Oricorio's styles aside, wild on Alola's islands), and no form a battle makes
+do
+  local okR, changes = pcall(dofile, "mods/national_dex_gen3/data/form_changes.lua")
+  local file = io.open("mods/national_dex_gen3/data/species/forms.lua", "r")
+  if okR and type(changes) == "table" and file then
+    local text = file:read("*a")
+    file:close()
+    local wrong, n = {}, 0
+    local function kindOf(id) return SpeciesPool.formKind({ id = id }) end
+    for _, r in ipairs(changes.rules) do
+      if r.form ~= r.base and not r.form:match("^ORICORIO_") then
+        n = n + 1
+        local kind = kindOf(r.form)
+        if kind == "regional" or kind == "look" then wrong[#wrong + 1] = r.form end
+      end
+    end
+    for id in text:gmatch('id = "([A-Z0-9_]+)"[^\n]-battleOnly = true') do
+      n = n + 1
+      local kind = kindOf(id)
+      if kind == "regional" or kind == "look" then wrong[#wrong + 1] = id end
+    end
+    T.check(n > 80, "WoobleDex's changing forms were read (" .. n .. ")")
+    T.eq(table.concat(wrong, ","), "", "none of them is a wild Pokemon")
+  end
+end
 T.eq(pool.byId.FLOETTE.variants, nil, "Floette Eternal is not Floette's look")
 T.eq(#pool.byId.LYCANROC.variants, 1, "Lycanroc has Midnight only")
 

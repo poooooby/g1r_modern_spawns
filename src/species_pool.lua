@@ -59,7 +59,6 @@ local REGIONAL = set({
 
 local LOOKS = set({
   "WORMADAM_SANDY", "WORMADAM_TRASH",
-  "ROTOM_HEAT", "ROTOM_WASH", "ROTOM_FROST", "ROTOM_FAN", "ROTOM_MOW",
   "ORICORIO_PAU", "ORICORIO_POM_POM", "ORICORIO_SENSU",
   "PUMPKABOO_SMALL", "PUMPKABOO_LARGE", "PUMPKABOO_SUPER",
   "GOURGEIST_SMALL", "GOURGEIST_LARGE", "GOURGEIST_SUPER",
@@ -75,12 +74,22 @@ local LOOKS = set({
   "SINISTEA_ANTIQUE", "POLTEAGEIST_ANTIQUE", "POLTCHAGEIST_ARTISAN", "SINISTCHA_MASTERPIECE",
 })
 
--- "regional" / "look" for a form record this mod spawns, nil for any other
+-- Looks this mod used to spawn and no longer does: a form a Pokemon is only put into (Rotom's
+-- appliances, by the Rotom Catalog), like the forms that were never on the lists above (Hoopa
+-- Unbound, Shaymin's Sky Forme, the Origin Formes, the fusions, every form a battle makes).
+-- They are counted on their base (`retiredLooks`) so the look draw is still made and discarded:
+-- the generator's random stream, and with it every table already generated for a save, stays
+-- the same; where an appliance stood, plain Rotom now does.
+local RETIRED_LOOKS = set({ "ROTOM_HEAT", "ROTOM_WASH", "ROTOM_FROST", "ROTOM_FAN", "ROTOM_MOW" })
+
+-- "regional" / "look" / "retired" for a form record this mod knows, nil for any other
 local function formKind(record)
   if REGIONAL[record.id] then return "regional" end
   if LOOKS[record.id] then return "look" end
+  if RETIRED_LOOKS[record.id] then return "retired" end
   return nil
 end
+SpeciesPool.formKind = formKind
 
 local STAT_KEYS = { "hp", "attack", "defense", "speed" }
 
@@ -334,7 +343,7 @@ end
 --                         ("day" | "night" | nil) and c.todOnly (only then, not
 --                         just mostly), read by TIME OF DAY SPAWNS alone
 function SpeciesPool.build(world, profiles, generationOfDex, timeData)
-  local records, byId, looks = {}, {}, {}
+  local records, byId, looks, retired = {}, {}, {}, {}
   -- only Gen 3 has the forms this file knows (national_dex on Gen 1/2 registers forms
   -- under some of the same ids; those stay out as before)
   local gen3 = world.generation == 3
@@ -352,6 +361,8 @@ function SpeciesPool.build(world, profiles, generationOfDex, timeData)
           byId[record.id] = record
         elseif kind == "look" then
           looks[#looks + 1] = record
+        elseif kind == "retired" and type(record.baseSpecies) == "string" then
+          retired[record.baseSpecies] = (retired[record.baseSpecies] or 0) + 1
         end
       end
     end
@@ -452,6 +463,10 @@ function SpeciesPool.build(world, profiles, generationOfDex, timeData)
       base.variants = base.variants or {}
       base.variants[#base.variants + 1] = record.id
     end
+  end
+  for baseId, n in pairs(retired) do
+    local base = byIdOut[baseId]
+    if base then base.retiredLooks = n end
   end
   return { list = list, byId = byIdOut }
 end

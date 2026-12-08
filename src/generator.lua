@@ -529,10 +529,11 @@ local function redistribute(def, env, rng, weights)
     local shown = species
     if kept then
       shown = kept.shown
-    elseif pick and pick.c.variants then
+    elseif pick and (pick.c.variants or pick.c.retiredLooks) then
       local options = { species }
-      for _, id in ipairs(pick.c.variants) do options[#options + 1] = id end
-      shown = options[rng:int(1, #options)]
+      for _, id in ipairs(pick.c.variants or {}) do options[#options + 1] = id end
+      -- (a retired look still has its place in the draw, and shows the species itself)
+      shown = options[rng:int(1, #options + (pick.c.retiredLooks or 0))] or species
     end
     for _, i in ipairs(role.slots) do
       out.slots[i].species = shown
