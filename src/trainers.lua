@@ -32,7 +32,8 @@ end
 -- Quaxly): a starter line is replaced by a starter line where one fits.
 Trainers.STARTERS = {}
 for _, dex in ipairs({ 1, 4, 7, 152, 155, 158, 252, 255, 258, 387, 390, 393, 495, 498, 501,
-                       650, 653, 656, 722, 725, 728, 810, 813, 816, 906, 909, 912 }) do
+                       650, 653, 656, 722, 725, 728, 810, 813, 816, 906, 909, 912,
+                       1026, 1029, 1032 }) do  -- WoobleDex's Generation X (GENERATION X on)
   Trainers.STARTERS[dex] = true
 end
 

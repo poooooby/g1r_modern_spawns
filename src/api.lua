@@ -77,7 +77,7 @@ return function(deps)
     return out
   end
 
-  -- The highest generation in force (1..9), or nil when inactive.
+  -- The highest generation in force (1..10; 10 = GENERATION X), or nil when inactive.
   exports.maxGeneration = function()
     return Runtime.effectiveGeneration()
   end

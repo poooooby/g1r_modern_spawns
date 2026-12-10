@@ -54,6 +54,17 @@ T.eq(listOf(Config.generations(fakeMod({ max_generation = "custom", gen_1 = true
   "1,3,6", "CUSTOM reads the toggles (a hand-edited \"on\" too)")
 T.eq(Config.maxGeneration(fakeMod({ max_generation = "custom", gen_7 = false, gen_8 = false, gen_9 = false })),
      6, "maxGeneration: the highest picked")
+-- GENERATION X: WoobleDex's #1026-1034 are generation 10, only through gen_x
+T.eq(Config.generationOfDex(1025), 9, "#1025 is Gen 9")
+T.eq(Config.generationOfDex(1026), 10, "#1026 is Generation X")
+T.eq(Config.generationOfDex(1034), 10, "#1034 is Generation X")
+T.eq(Config.genX(fakeMod({})), false, "GENERATION X is off by default")
+T.eq(listOf(Config.generations(fakeMod({ gen_x = true }))), "1,2,3,4,5,6,7,8,9,10", "GEN 1-9 + GENERATION X")
+T.eq(listOf(Config.generations(fakeMod({ max_generation = "3", gen_x = "on" }))), "1,2,3,10",
+     "GEN 1-3 + GENERATION X (a hand-edited \"on\" too)")
+T.eq(Config.genSet(Config.generations(fakeMod({ max_generation = "3", gen_x = true }))).key, "1,2,3,10",
+     "GEN 1-3 + X keys as its list")
+T.eq(Config.genSet(Config.generations(fakeMod({}))).key, "9", "X off: GEN 1-9 keeps its key")
 
 -- ------- TRAINER TEAMS: a left-out middle stage is stepped through
 
@@ -218,6 +229,41 @@ for _, case in ipairs({ { { 3, 4, 5, 6, 7, 8 }, "GEN 3-8" }, { { 1, 3, 6 }, "GEN
     end
   end
 end
+
+-- GENERATION X: WoobleDex's #1026-1034 stay out until it is ON, then COMPLETE
+-- makes all nine catchable or evolvable from one that is
+local GEN_X = { "BROWT", "BRUMPEAK", "BUSHAWK", "POMBON", "BONSHIN", "BARONGUARD",
+                "GECQUA", "TAILASH", "SHENGONG" }
+setOpt("max_generation", "9")
+setOpt("spawn_mode", "complete")
+local profile = ms.profileOf("BROWT")
+T.eq(profile and profile.generation, 10, "Browt is Generation X")
+local function genXSeen()
+  local seen, out = wildSpecies(), {}
+  for _, id in ipairs(GEN_X) do if seen[id] then out[#out + 1] = id end end
+  return out
+end
+T.eq(table.concat(genXSeen(), " "), "", "GEN 1-9, GENERATION X off: none of the nine in the wild")
+T.eq(table.concat(ms.generations(), ","), "1,2,3,4,5,6,7,8,9", "X off: generations() 1-9")
+setOpt("gen_x", true)
+T.eq(table.concat(ms.generations(), ","), "1,2,3,4,5,6,7,8,9,10", "X on: generations() adds 10")
+T.eq(ms.maxGeneration(), 10, "X on: maxGeneration() 10")
+do
+  local seen, allowed = wildSpecies(), set({ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 })
+  local obtainable, absent = H.obtainable(seen, ms, allowed), {}
+  for _, id in ipairs(GEN_X) do if not obtainable(id) then absent[#absent + 1] = id end end
+  T.eq(table.concat(absent, " "), "", "X on, COMPLETE: all nine catchable or evolve from one")
+end
+setOpt("max_generation", "3")
+local outside = {}
+for id in pairs(wildSpecies()) do
+  local p = ms.profileOf(id)
+  if p and p.generation > 3 and p.generation ~= 10 then outside[#outside + 1] = id end
+end
+T.eq(table.concat(outside, " ", 1, math.min(#outside, 8)), "", "GEN 1-3 + X: nothing from Gen 4-9")
+T.check(#genXSeen() > 0, "GEN 1-3 + X: Generation X in the wild")
+setOpt("gen_x", false)
+setOpt("max_generation", "custom")
 
 -- every generation OFF: the game's own tables
 pick({})

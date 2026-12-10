@@ -75,6 +75,12 @@ return {
     visible_if = { key = "max_generation", equals = "custom" },
     description = "CUSTOM GENERATIONS: ON lets Pokemon from Gen 9 (Paldea) appear.",
   },
+  -- Generation X: WoobleDex's fan-made starters (#1026-1034), apart from the
+  -- official generations and off by default; adds to whatever GENERATIONS picks
+  {
+    key = "gen_x", label = "GENERATION X", type = "toggle", default = false,
+    description = "ON lets WoobleDex's fan-made Generation X starters (Browt, Pombon, Gecqua and their evolutions) appear alongside the generations GENERATIONS picks. OFF keeps them out of the wild and trainers' teams. Needs WoobleDex.",
+  },
   {
     key = "spawn_mode",
     label = "SPAWN MODE",

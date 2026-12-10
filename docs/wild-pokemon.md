@@ -44,6 +44,11 @@ play with just Gen 3 to 8, or only Gen 1, 3 and 6.
 - Turning every generation off, or picking only generations that no installed species mod
   adds, leaves the game's original Pokémon.
 
+**GENERATION X** (off unless you switch it on) adds WoobleDex's fan-made starters, Browt,
+Pombon and Gecqua and their evolutions, on top of whatever GENERATIONS picks: GEN 1-3 with
+GENERATION X gives the first three generations plus those nine. With COMPLETE, all nine can be
+caught or evolved. Off, they never appear in the wild or on trainers' teams.
+
 You only get the Pokémon your game has unless you add a species mod. See
 [Getting started](../README.md#-getting-started).
 

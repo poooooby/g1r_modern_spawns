@@ -93,6 +93,7 @@ Open **OPTIONS → WOOBLESPAWNS**, the shortcut at the bottom of the game's own 
 |---|---|---|---|
 | **MODERN SPAWNS** | ON / OFF | ON | OFF keeps the game's original wild Pokémon. |
 | **GENERATIONS** | GEN 1 … GEN 1-9 / CUSTOM | GEN 1-9 | Which generations can appear, wild and on trainers' teams. CUSTOM lets you switch each one on or off. |
+| **GENERATION X** | ON / OFF | OFF | Adds WoobleDex's fan-made Generation X starters (Browt, Pombon, Gecqua and their evolutions) to whatever GENERATIONS picks. |
 | **SPAWN MODE** | LIMITED / EVERY MAP / RANDOM / COMPLETE | COMPLETE | How often the wild changes. |
 | **TIME OF DAY SPAWNS** | OFF / PREFER / STRICT | OFF | Day and night rosters. |
 | **LEGENDARIES** | OFF / ON | OFF | Rare legendaries and mythicals after the Hall of Fame. |

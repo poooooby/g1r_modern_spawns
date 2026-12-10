@@ -4,6 +4,7 @@
 --   enabled         "on" | "off"       MODERN SPAWNS ("off": the game's own tables)
 --   max_generation  "1" .. "9"         GENERATIONS (Gen 1 only .. Gen 1-9)
 --                   "custom"           the gen_1 .. gen_9 toggles (Config.generations)
+--   gen_x           true | false       GENERATION X (adds generation 10, Config.genX)
 --   spawn_mode, time_of_day, legendaries, shiny_chain, seed, reroll_seed
 --
 -- SpawnConfig holds every tuning number the generator uses, so balancing is
@@ -17,8 +18,11 @@ Config.DEFAULT_ENABLED = "on"
 Config.DEFAULT_MAX_GENERATION = "9"
 Config.MAX_GENERATION = 9
 
--- National dex number that closes each generation.
-Config.GENERATION_DEX_END = { 151, 251, 386, 493, 649, 721, 809, 905, 1025 }
+-- National dex number that closes each generation. The tenth is Generation X,
+-- WoobleDex's fan-made starters (#1026-1034): not a GENERATIONS choice, only
+-- the GENERATION X toggle (Config.genX) lets them in.
+Config.GENERATION_DEX_END = { 151, 251, 386, 493, 649, 721, 809, 905, 1025, 1034 }
+Config.GEN_X = 10
 
 function Config.generationOfDex(dex)
   dex = tonumber(dex)
@@ -312,7 +316,15 @@ function Config.generations(mod)
   else
     for g = 1, numericCap(value) do set[g] = true end
   end
+  if Config.genX(mod) then set[Config.GEN_X] = true end
   return set
+end
+
+-- GENERATION X (default OFF): WoobleDex's fan-made #1026-1034, on top of
+-- whatever GENERATIONS picks.
+function Config.genX(mod)
+  local value = get(mod, "gen_x", false)
+  return value == true or value == "on"
 end
 
 -- The highest generation picked (1 when none is).
