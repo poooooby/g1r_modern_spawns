@@ -217,6 +217,7 @@ return function(reg, MapContext, mod)
   -- generated one (its numeric species slot, as the engine stores it); levels,
   -- odds and held items stay the game's own. nil (left alone) if any slot
   -- has no species the engine can take.
+  local FISHING_LEVEL_KEYS = { "level", "minLevel", "maxLevel" }
   function A.fishingValue(candidates, _, assembled)
     local out = {}
     for i, entry in ipairs(candidates) do
@@ -226,6 +227,13 @@ return function(reg, MapContext, mod)
       local copy = {}
       for k, v in pairs(entry) do copy[k] = v end
       copy.species = slot
+      -- never below the species' first move (A.firstMoveLevel)
+      local first = A.firstMoveLevel(slot)
+      if first then
+        for _, key in ipairs(FISHING_LEVEL_KEYS) do
+          if tonumber(copy[key]) and copy[key] < first then copy[key] = first end
+        end
+      end
       out[i] = copy
     end
     return out
@@ -312,6 +320,24 @@ return function(reg, MapContext, mod)
     for k, v in pairs(out) do copy[k] = v end
     copy.species, copy.speciesId = slot, slot
     return copy
+  end
+
+  -- The lowest level at which a species knows a move (a numeric slot or a registry id), or
+  -- nil when unknown. The battle builds a wild Pokemon's moves from its learnset and stops
+  -- the game when there are none ("species 803 has no moves at level 3": a Crabrawler
+  -- whose list started at Rock Smash 5), so no wild Pokemon of ours is met below it.
+  function A.firstMoveLevel(species)
+    local slot = tonumber(species) or A.liveValue(species)
+    local Pokemon = engine("src.core.game3.pokemon")
+    if not (slot and Pokemon and Pokemon.learnset) then return nil end
+    local ok, rows = pcall(Pokemon.learnset, slot)
+    if not ok or type(rows) ~= "table" then return nil end
+    local first
+    for _, r in ipairs(rows) do
+      local level, move = tonumber(r.level or r[1]), tonumber(r.move or r[2])
+      if level and move and move > 0 and (not first or level < first) then first = level end
+    end
+    return first
   end
 
   -- ctx.rng is the game's own 16-bit stream and takes no range; this mod

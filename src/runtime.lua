@@ -1246,7 +1246,23 @@ return function(deps)
   -- The last wild encounter this mod decided ({ mapId, species, level }),
   -- for compat layers that must tell our encounters from anyone else's.
   Runtime.lastEncounter = nil
+  -- Never below the species' first move (Gen 3: the battle stops the game on a wild
+  -- Pokemon with no move; world.firstMoveLevel). The level is raised, the species kept.
+  local function fitLevel(out)
+    if not world.firstMoveLevel or type(out) ~= "table" or type(out.level) ~= "number" then
+      return out
+    end
+    local ok, first = pcall(world.firstMoveLevel, out.speciesId or out.species)
+    if not (ok and type(first) == "number") or out.level >= first then return out end
+    local copy = {}
+    for k, v in pairs(out) do copy[k] = v end
+    copy.level = first
+    return copy
+  end
+  Runtime._fitLevel = fitLevel
+
   local function decided(ctx, out)
+    out = fitLevel(out)
     if type(out) == "table" then
       Runtime.lastEncounter = { mapId = ctx and ctx.mapId, species = out.species,
                                 speciesId = out.speciesId, level = out.level }

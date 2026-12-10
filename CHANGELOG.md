@@ -5,6 +5,17 @@ All notable changes to this mod are documented here, in
 
 ## [Unreleased]
 
+## [0.21.1] - 2026-12-09
+
+### Fixed
+
+- **A wild Pokemon is never met below the level of its first move** on FireRed to Emerald.
+  The battle stops the game when a wild Pokemon knows no move at its level (WoobleDex
+  1.22.3's Crabrawler below level 5). If a species' moves start later than the level the
+  game rolled, it is met at that first level instead, walking, surfing and fishing, in every
+  spawn mode. With today's WoobleDex every species knows a move at level 1, so no level
+  changes; this guards against any species mod whose learnsets start later.
+
 ## [0.21.0] - 2026-12-09
 
 ### Added

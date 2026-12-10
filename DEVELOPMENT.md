@@ -195,6 +195,15 @@ MORN/DAY/NITE slots.
 - **The data** is `data/time_of_day.lua`, kept out of `DATA_VERSION` and every hash (see
   below). Its own version is part of the cache key only while the option is on.
 
+- **Never below a first move (Gen 3).** The battle builds a wild Pokemon's moves from its
+  learnset and stops the game when it knows none at its level ("species 803 has no moves at
+  level 3": WoobleDex 1.22.3's Crabrawler started at Rock Smash 5). `A.firstMoveLevel` (Gen 3
+  adapter) reads the live learnset; every encounter this mod decides (`decided` in
+  src/runtime.lua: tables, RANDOM, COMPLETE, LEGENDARIES, chains) and each Good / Super Rod
+  slot (`A.fishingValue`) is raised to it, species kept. With every species knowing a move at
+  level 1 nothing moves. Trainer teams already skip such a species (`A.canShow`). Test:
+  `tests/first_move_test.lua` (every learnset pushed to start at 10).
+
 Tuning numbers live in `SpawnConfig`
 ([src/config.lua](src/config.lua)); shiny chains are [src/chain.lua](src/chain.lua).
 
