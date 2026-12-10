@@ -5,6 +5,17 @@ All notable changes to this mod are documented here, in
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-09
+
+### Added
+
+- **GENERATION X option** (default OFF): WoobleDex's fan-made Generation X starters (#1026-1034:
+  Browt, Pombon, Gecqua and their evolutions) are generation 10, and only this toggle lets them
+  into the wild and trainers' teams, on top of whatever GENERATIONS picks (`gen_x`,
+  `Config.genX`; `generations()` / `maxGeneration()` answer 10 while it is on). Their first
+  stages count as starter lines for TRAINER TEAMS. With it off, every existing setting keeps its
+  key, so no save's tables or teams move. Before this, anything past #1025 counted as Gen 9.
+
 ### Changed
 
 - **Rotom's appliance forms are no longer wild.** A form a Pokémon is only put into is not a wild
