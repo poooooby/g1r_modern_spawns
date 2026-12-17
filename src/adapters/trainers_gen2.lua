@@ -29,6 +29,11 @@ return function(reg, mod)
   local RIVAL = { RIVAL1 = true, RIVAL2 = true }
   -- the Elite Four and the champion: every Pokemon may hold an item (ON + ITEMS)
   local ELITE = { WILL = true, KOGA = true, BRUNO = true, KAREN = true, CHAMPION = true }
+  -- BOSS POWER-UPS' villain roles (src/trainer_power.lua): Team Rocket's Executives. Read by
+  -- nothing else: teams and items stay as they are.
+  local VILLAIN = { EXECUTIVEM = "admin", EXECUTIVEF = "admin" }
+  -- a Mega Stone or Z-Crystal is held like any item
+  A.powerItems = true
 
   local function memberOf(class, memberId)
     local record = reg.get("trainers", class)
@@ -86,7 +91,14 @@ return function(reg, mod)
                   item = mon.item, customMoves = own and own.moves and #own.moves > 0 }
     end
     return { identity = A.identityOf(class, member), key = class .. ":" .. memberId,
-             gymType = A.GYM_TYPES[class], boss = isBoss(class), elite = ELITE[class] == true, rows = rows }
+             gymType = A.GYM_TYPES[class], boss = isBoss(class), elite = ELITE[class] == true,
+             villain = VILLAIN[class], rows = rows }
+  end
+
+  -- the battle WoobleDex asks about (its trainer planner's question) as read's key
+  function A.keyOf(info)
+    if type(info) ~= "table" or type(info.trainerClass) ~= "string" or info.trainerId == nil then return nil end
+    return info.trainerClass .. ":" .. tostring(info.trainerId)
   end
 
   local function data() return mod.game and mod.game.data end

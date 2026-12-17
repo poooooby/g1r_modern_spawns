@@ -5,6 +5,21 @@ All notable changes to this mod are documented here, in
 
 ## [Unreleased]
 
+### Added
+
+- **BOSS POWER-UPS** (option, ON by default, shown while TRAINER TEAMS is on; needs a WoobleDex
+  with battle gimmicks, its `exports.gimmicks` version 2): story bosses answer the player's Mega Evolution, Z-Moves and
+  Terastallization with one of their own, once a battle, on their strongest Pokemon.
+  - Only after the player owns the Mega Ring, Z-Ring or Tera Orb, with that WoobleDex option
+    on, and only when GENERATIONS includes its generation (Mega 6, Z-Moves 7, Tera 9).
+  - The Elite Four, the Champion, the rival's last battle and a villain leader's last battle
+    always; Gym Leaders, the rival and Maxie, Archie or Giovanni in most battles; Tabitha,
+    Courtney, Matt, Shelly, the Rocket Admins and Executives in about half, Mega or Tera only.
+    Never the rival's first battle or ordinary trainers.
+  - A Gym's Tera Type is its type, Team Magma's Fire or Ground, Team Aqua's Water, the rival's
+    its starter's. A Mega Stone or Z-Crystal replaces the ace's held item; species never change
+    (existing saves keep their teams). Red to Yellow: Terastallization only.
+
 ## [0.21.1] - 2026-12-09
 
 ### Fixed

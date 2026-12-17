@@ -113,6 +113,7 @@ return function(mod)
   local Trainers
   local Planner = loadSibling(mod, "src/trainers.lua", true)
   local Items = loadSibling(mod, "src/trainer_items.lua", true)
+  local Power = loadSibling(mod, "src/trainer_power.lua", true)
   local makeTrainerRuntime = loadSibling(mod, "src/trainer_runtime.lua", true)
   local generation = tonumber(mod.generation) or 1
   local makeTrainerAdapter = loadSibling(mod, "src/adapters/trainers_gen" .. generation .. ".lua", true)
@@ -124,7 +125,7 @@ return function(mod)
       local facilities = makeFacilities and makeFacilities({ mod = mod, Planner = Planner,
         adapter = adapter, Runtime = Runtime, Rng = Rng, Config = Config }) or nil
       Trainers = makeTrainerRuntime({ mod = mod, Config = Config, Rng = Rng, Runtime = Runtime,
-        Planner = Planner, Items = Items, adapter = adapter, facilities = facilities })
+        Planner = Planner, Items = Items, Power = Power, adapter = adapter, facilities = facilities })
       if facilities and facilities.bind then facilities.bind(Trainers) end
       Trainers.install()
     end)

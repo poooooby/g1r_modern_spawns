@@ -330,6 +330,40 @@ identical with it ON or OFF.
   (the Factory's draws skip it by species). `tests/facilities_gen3_test.lua` and
   `tests/trainers_gen2_test.lua` pin the same-draws property.
 
+- **Boss power-ups** (BOSS POWER-UPS, `boss_power`, ON by default, `visible_if` TRAINER TEAMS
+  `not_equals` OFF). [src/trainer_power.lua](src/trainer_power.lua) is pure: `Power.plan(p)`
+  picks at most one `{ slot, kind = mega | z | tera, teraType, item }` for a battle's ace
+  (`Power.ace`: highest level, ties to the last, as `itemsFor`). `Power.tierOf`: `finale` (the
+  adapter's `elite`, the rival's battle at its identity's `lastTop`, a `villain = "leader"`
+  battle at its `lastTop` unless `villainFinale == false`) always; `boss` (`boss` and not
+  `story == false`, the rival in between, villain leaders) `TrainerConfig.power.boss_chance`
+  0.75; `admin` (`villain = "admin"`) `admin_chance` 0.5, Mega / Tera only; none for the
+  rival's first battle (`firstTop`) and ordinary trainers. The roll is drawn from
+  `Rng.hash(seed, cap, "trainers", "power", key)` before anything else. A kind is allowed when
+  WoobleDex says so (`exports.gimmicks.foeAllowed`: its option on, the player owns the key item)
+  and `gens[6 | 7 | 9]`. Mega needs a held stone (`megaStonesFor`, not Rayquaza's move nor a
+  gendered row) and `adapter.powerItems`; a Z-Move a damaging move of the theme type (else the
+  ace's first type) in `adapter.movesFor` and `zCrystalFor`. Theme: `gymType`, the team's element
+  (`TEAM_THEMES`, the ace's own first), the rival's starter element, the ace's first type.
+  - Runtime: `TR.party` plans after `itemsFor`, puts `power.item` in the ace's item slot (Gen 3
+    `A.powerItemNumber` = `ItemsData.toNumericId`: a stone has no held effect, so
+    `itemNumber` refuses it), keeps the plan in `cache.power[battle.key]` and hands WoobleDex
+    `TR.powerAsked` (`setTrainerPlanner`). WoobleDex asks as the battle starts with
+    `{ trainerId, trainerClass, ... }`; `adapter.keyOf(info)` turns that into `read`'s key
+    (Gen 3 `trainer:<id>`, Gen 1 `<class>#<partyIndex>`, Gen 2 `<class>:<memberId>`).
+  - Villain roles, read by nothing but the planner (species, items and ALGO unchanged): Gen 3
+    MAGMA / AQUA LEADER, BOSS and FireRed's LEADER GIOVANNI `leader` (BOSS `villainFinale =
+    false`: Hideout / Silph are never his last), MAGMA / AQUA ADMIN and TEAM ROCKET "ADMIN"
+    `admin`; Gen 1 OPP_GIOVANNI `leader` (Gen 1 identities now carry `firstTop` / `lastTop`);
+    Gen 2 EXECUTIVEM / EXECUTIVEF `admin`. Gen 3 `story`: the adapter's `boss` also takes in
+    every COOLTRAINER (its class holds "TRAINER"; held items since 0.15.0), so power-ups use
+    `story` (the BOSS classes, POKéMON TRAINER with a name) instead.
+  - Dynamax: where Galar Rising lets a boss Dynamax (its band in the Bag), WoobleDex offers no
+    power-up to either side, so Dynamax comes first; the planned stone is then simply held.
+  - Test: `tests/trainers_power_test.lua` (pure rules, then every Emerald story trainer with
+    WoobleDex: no key item none, the tiers, admins never Z, stones held, species and items the
+    same ON / OFF, GENERATIONS 1-5 none).
+
 Bump `ALGO` in `src/trainer_runtime.lua` when a change would hand existing saves different
 teams, and say so in the CHANGELOG.
 

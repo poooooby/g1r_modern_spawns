@@ -191,6 +191,12 @@ Config.TrainerConfig = {
     ordinary = { early = 0, mid = 0.5, late = 1.5 },
     others = { early = 0, mid = 0.4, late = 0.7 },
   },
+  -- BOSS POWER-UPS (src/trainer_power.lua): the chance a battle's ace gets one, by tier. The
+  -- Elite Four, the champion, the rival's and a villain leader's last battle: always (when one
+  -- fits). Gym Leaders, the rival, villain leaders: boss_chance. Villain admins (Tabitha,
+  -- Courtney, Matt, Shelly, Rocket Admins and Executives): admin_chance, and only a Mega
+  -- Evolution or Terastallization.
+  power = { boss_chance = 0.75, admin_chance = 0.5 },
 }
 
 -- TRAINER TEAMS (default OFF): trainers, gym leaders, the Elite Four, the
@@ -284,6 +290,12 @@ function Config.trainerTeams(mod)
   local value = get(mod, "trainer_teams", Config.DEFAULT_TRAINER_TEAMS)
   if Config.TRAINER_TEAM_MODES[value] then return value end
   return Config.DEFAULT_TRAINER_TEAMS
+end
+
+-- BOSS POWER-UPS: on by default (needs TRAINER TEAMS and WoobleDex).
+function Config.bossPowerUps(mod)
+  local value = get(mod, "boss_power", "on")
+  return value == "on" or value == true
 end
 
 -- SHINY CHAINS (src/chain.lua): on by default.

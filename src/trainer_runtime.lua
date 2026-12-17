@@ -12,6 +12,7 @@ return function(deps)
   local mod, Config, Rng, Runtime, Planner, Items, adapter =
     deps.mod, deps.Config, deps.Rng, deps.Runtime, deps.Planner, deps.Items, deps.adapter
   local facilities = deps.facilities
+  local Power = deps.Power -- BOSS POWER-UPS (src/trainer_power.lua), optional
   local log = mod.log
   local HOOK_PRIORITY = -100
   local ALGO = 4 -- bump when a change would hand existing saves different teams
@@ -49,7 +50,8 @@ return function(deps)
     -- cap carries the key into every RNG hash ("N" hashes as the number did)
     local ctx = { pool = pool, cap = gs.key, gens = gs.has, maxGen = gs.max, seed = seed, Rng = Rng,
                   config = Config.TrainerConfig, canShow = adapter.canShow }
-    cache = { key = key, ctx = ctx, ix = Planner.index(pool, gs.key, gs.has), plans = {}, facilityMaps = {} }
+    cache = { key = key, ctx = ctx, ix = Planner.index(pool, gs.key, gs.has), plans = {}, facilityMaps = {},
+              power = {} }
     return cache
   end
   TR.state = state
@@ -194,6 +196,51 @@ return function(deps)
     return out
   end
 
+  -- WoobleDex's battle gimmicks (exports.gimmicks, version 2 for trainers), or nil
+  local function dexGimmicks()
+    local ok, dex = pcall(function() return mod:find("national_dex_gen3") end)
+    local g = ok and dex and dex.exports and dex.exports.gimmicks
+    if type(g) ~= "table" or (tonumber(g.version) or 0) < 2 then return nil end
+    return g
+  end
+
+  -- BOSS POWER-UPS: the battle's plan (src/trainer_power.lua), or nil. Each kind needs
+  -- WoobleDex's say (its option on, the player owns the key item) and its generation in force.
+  local function powerFor(st, battle, species)
+    if not (Power and Config.bossPowerUps(mod)) then return nil end
+    local api = dexGimmicks()
+    if not api then return nil end
+    local allowed, any = {}, false
+    for kind, gen in pairs(Power.GENERATION) do
+      allowed[kind] = st.ctx.gens[gen] == true and api.foeAllowed(kind) == true
+      any = any or allowed[kind]
+    end
+    if not any then return nil end
+    return Power.plan({
+      battle = battle, info = identityInfo(battle.identity), species = species,
+      typesOf = function(sid)
+        local c = st.ix.byId[sid]
+        return c and c.typeList or {}
+      end,
+      movesOf = adapter.movesFor, allowed = allowed, items = adapter.powerItems == true,
+      megaStonesFor = api.megaStonesFor, zCrystalFor = api.zCrystalFor, themes = Planner.TEAM_THEMES,
+      rng = Rng.new(Rng.hash(st.ctx.seed, st.ctx.cap, "trainers", "power", battle.key)),
+      config = Config.TrainerConfig.power,
+    })
+  end
+
+  -- WoobleDex asks as the battle starts, just after its party was made here
+  function TR.powerAsked(info)
+    local key = adapter.keyOf and adapter.keyOf(info)
+    local p = key and cache.power and cache.power[key]
+    if not p then return nil end
+    return { slot = p.slot, kind = p.kind, teraType = p.teraType }
+  end
+  local function offerPlanner()
+    local api = dexGimmicks()
+    if api and api.setTrainerPlanner then pcall(api.setTrainerPlanner, TR.powerAsked) end
+  end
+
   -- The new party for a battle, or nil to leave it as it is.
   function TR.party(class, id, party)
     local st = state()
@@ -210,7 +257,22 @@ return function(deps)
         species[i] = Planner.team(st.ctx, st.ix, other, { row })[1]
       end
     end
-    return adapter.write(party, battle, species, itemsFor(st, battle, species), st)
+    local items = itemsFor(st, battle, species)
+    local okP, power = pcall(powerFor, st, battle, species)
+    if not okP then
+      log:warn("boss power-ups: %s", tostring(power))
+      power = nil
+    end
+    st.power[battle.key] = power or false
+    if power then
+      -- (a Mega Stone or Z-Crystal takes the Pokemon's held item)
+      if power.item then
+        items = items or {}
+        items[power.slot] = power.item
+      end
+      offerPlanner()
+    end
+    return adapter.write(party, battle, species, items, st)
   end
 
   -- the moves a species' held item is chosen by (exports._trainerMovesFor)

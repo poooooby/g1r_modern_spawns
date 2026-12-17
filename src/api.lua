@@ -114,6 +114,13 @@ return function(deps)
     local ok, out = pcall(Trainers.movesFor, id, level)
     return ok and deepCopy(out) or nil
   end
+  -- Test seam: BOSS POWER-UPS' plan for a battle whose party was just made, as WoobleDex asks
+  -- for it ({ trainerId, trainerClass } as its planner gets them), or nil.
+  exports._trainerPower = function(info)
+    if not (Trainers and Trainers.powerAsked) then return nil end
+    local ok, out = pcall(Trainers.powerAsked, info)
+    return ok and deepCopy(out) or nil
+  end
   -- The team a battle would field: trainerTeamFor(class, id, party) with the
   -- trainer.party hook's own arguments for the running game; a copy of the
   -- new party, or nil when TRAINER TEAMS leaves it alone.

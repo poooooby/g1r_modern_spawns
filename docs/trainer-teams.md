@@ -62,6 +62,33 @@ With WoobleDex's Move Split on, physical and special go by each move, just like 
 
 Red, Blue and Yellow's trainers can't hold items, so ON + ITEMS plays like ON there.
 
+## ⚡ Boss power-ups
+
+With [WoobleDex](https://github.com/poooooby/national_dex_gen3) installed, the bosses get the same
+power-ups you do: Mega Evolution, Z-Moves and Terastallization. Each boss battle has one at
+most, used by the boss's strongest Pokémon as soon as it's out.
+
+- **Never before you could.** A boss only uses a power-up once you own its key item (the Mega
+  Ring, Z-Ring or Tera Orb) and that WoobleDex option is on. GENERATIONS must also include it:
+  Mega Evolution is Gen 6, Z-Moves Gen 7, Terastallization Gen 9.
+- **The Elite Four, the Champion, your rival's last battle and a villain team leader's last
+  battle** always use one when one fits.
+- **Gym Leaders, your rival and the villain team leaders** (Maxie, Archie, Giovanni) use one in
+  most battles.
+- **Their admins** (Tabitha, Courtney, Matt, Shelly, the Rocket Admins and Executives) use one
+  in about half their battles, and only Mega Evolution or Terastallization.
+- **Never** in your rival's first battle, and never from ordinary trainers or grunts.
+- **It fits who they are.** A Gym Leader terastallizes into the Gym's type, Team Magma into
+  Fire or Ground, Team Aqua into Water, and your rival into its starter's type. A Mega needs the
+  Pokémon's own Mega Stone, and a Z-Move needs a move of the crystal's type.
+- A Mega Stone or Z-Crystal takes the place of the Pokémon's held item. Teams themselves never
+  change for a power-up.
+- Red, Blue and Yellow's trainers can't hold items, so their bosses only terastallize.
+- With [Galar Rising](https://github.com/poooooby/max-raids), a boss that can Dynamax does that
+  instead.
+
+Set BOSS POWER-UPS to OFF to keep the bosses as they were.
+
 ## Good to know
 
 - With CUSTOM generations, trainers skip a stage from a generation you left out. With only

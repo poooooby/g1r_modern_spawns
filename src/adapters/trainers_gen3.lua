@@ -37,6 +37,13 @@ return function(reg, mod, world)
   end
 
   local RSE_RIVALS = { MAY = true, BRENDAN = true }
+  -- BOSS POWER-UPS' villain roles (src/trainer_power.lua). Read by nothing else: teams and
+  -- items stay as they are. FireRed / LeafGreen's Giovanni is class BOSS in the Rocket Hideout
+  -- and Silph Co. (never his last: that is his Gym, class LEADER).
+  local VILLAIN = { ["MAGMA LEADER"] = "leader", ["AQUA LEADER"] = "leader", BOSS = "leader",
+                    ["MAGMA ADMIN"] = "admin", ["AQUA ADMIN"] = "admin" }
+  -- a Mega Stone or Z-Crystal is held like any item
+  A.powerItems = true
   local rivalNames
   local function classify(row, p)
     local className = tostring(row.className or (p.classNames and p.classNames[row.class]) or "")
@@ -59,7 +66,15 @@ return function(reg, mod, world)
     local elite = className == "ELITE FOUR" or className == "CHAMPION"
     -- Team Magma and Team Aqua keep their element (Planner.TEAM_THEMES)
     local team = className:find("MAGMA", 1, true) and "MAGMA" or className:find("AQUA", 1, true) and "AQUA" or nil
-    return identity, gymType, boss, rival, elite, team
+    -- (a villain: its leader or an admin; FireRed's Rocket Admins are TEAM ROCKET "ADMIN")
+    local villain = VILLAIN[className] or (className == "TEAM ROCKET" and name == "ADMIN" and "admin")
+      or (className == "LEADER" and name == "GIOVANNI" and "leader") or nil
+    local villainFinale = className ~= "BOSS"
+    -- (a story boss for BOSS POWER-UPS: `boss` also takes in every COOLTRAINER, whose name
+    -- holds "TRAINER", for held items; power-ups only POKéMON TRAINER May, Brendan, Wally...)
+    local story = BOSS[className] == true or (className:find("^POK") ~= nil and className:find("TRAINER", 1, true) ~= nil
+      and name ~= "?" and name ~= "")
+    return identity, gymType, boss, rival, elite, team, villain, villainFinale, story
   end
 
   -- the registry id for a numeric species slot (the cart's own and modded)
@@ -110,7 +125,7 @@ return function(reg, mod, world)
     local p = pack()
     local own = p and p.trainers and p.trainers[trainerId]
     if not own then return nil end
-    local identity, gymType, boss, rival, elite, team = classify(own, p)
+    local identity, gymType, boss, rival, elite, team, villain, villainFinale, story = classify(own, p)
     local rows = {}
     for i, row in ipairs(party) do
       if type(row) ~= "table" then return nil end
@@ -128,7 +143,14 @@ return function(reg, mod, world)
                   identity = rowIdentity }
     end
     return { identity = identity, key = "trainer:" .. trainerId, gymType = gymType, boss = boss,
-             rival = rival, elite = elite, team = team, rows = rows }
+             rival = rival, elite = elite, team = team, villain = villain, story = story,
+             villainFinale = villain == "leader" and villainFinale or nil, rows = rows }
+  end
+
+  -- the battle WoobleDex asks about (its trainer planner's question) as read's key
+  function A.keyOf(info)
+    local id = type(info) == "table" and tonumber(info.trainerId)
+    return id and ("trainer:" .. id) or nil
   end
 
   -- ------------------------------------------------------------ moves
@@ -243,6 +265,13 @@ return function(reg, mod, world)
 
   function A.itemAvailable(name) return A.itemNumber(name) ~= nil end
 
+  -- a BOSS POWER-UPS item's number (WoobleDex's Mega Stones and Z-Crystals), or nil
+  function A.powerItemNumber(name)
+    local ItemsData = engine("src.core.game3.items_data")
+    local ok, num = pcall(function() return ItemsData.toNumericId(name) end)
+    return ok and tonumber(num) or nil
+  end
+
   -- ------------------------------------------------------------ write
 
   function A.write(party, battle, species, items)
@@ -265,7 +294,8 @@ return function(reg, mod, world)
         end
       end
       local item = items and items[i]
-      local num = item and A.itemNumber(item)
+      -- (a BOSS POWER-UPS Mega Stone or Z-Crystal: an item with no held effect of its own)
+      local num = item and (A.itemNumber(item) or A.powerItemNumber(item))
       if num then
         copy.heldItem, copy.heldItemId, copy.item = num, num, num
       end

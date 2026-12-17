@@ -123,6 +123,15 @@ return {
     description = "ON: trainers, gym leaders, the Elite Four, the rival and the end-game facilities field Pokemon from the generations GENERATIONS allows, chosen to fit their original teams. A gym keeps its type, and the rival's Pokemon stay the same lines from fight to fight, evolving as they level up. Levels and team sizes are the game's own. ON + ITEMS: they also hold fitting items, more as the game goes on: nothing new in the rival's first battle or from ordinary trainers early on, a Berry or booster on an early Gym Leader's strongest Pokemon, competitive items from about Lv 35, and items on every Pokemon of the Elite Four, the Champion and the rival's last battle (Gold/Silver/Crystal and the Gen 3 games; newer items like Life Orb or Eviolite need WoobleDex and a GENERATIONS range that includes them). Works whether MODERN SPAWNS is on or off, from the save's seed. OFF: the game's own teams.",
   },
   {
+    key = "boss_power",
+    label = "BOSS POWER-UPS",
+    type = "choice",
+    default = "on",
+    choices = { { "ON", "on" }, { "OFF", "off" } },
+    visible_if = { key = "trainer_teams", not_equals = "off" },
+    description = "Needs WoobleDex. ON: story bosses answer your Mega Evolution, Z-Moves and Terastallization with one of their own, once a battle, on their strongest Pokemon. Never before you could: only once you own the Mega Ring, Z-Ring or Tera Orb, with that WoobleDex option on, and only when GENERATIONS includes it (Mega Evolution Gen 6, Z-Moves Gen 7, Terastallization Gen 9). The Elite Four, the Champion, the rival's last battle and a villain team leader's last battle always do; Gym Leaders, the rival and Maxie, Archie or Giovanni in most battles; their admins (Tabitha, Courtney, Matt, Shelly, Rocket Admins and Executives) in about half, a Mega Evolution or Terastallization only. Never the rival's first battle or ordinary trainers. It fits who they are: a Gym's type, a villain team's element. A Mega Stone or Z-Crystal takes its Pokemon's held item. Red, Blue and Yellow: Terastallization only. Where Galar Rising lets a boss Dynamax, Dynamax comes first. OFF: none.",
+  },
+  {
     -- Mirrors the loaded save's seed (src/runtime.lua keeps it in sync);
     -- typing one here sets that save's seed, or the next NEW GAME's when
     -- typed from the title screen. Empty never clears a seed.

@@ -53,7 +53,9 @@ to it, like Gold, Silver and Crystal.
 Trainers, Gym Leaders, the Elite Four and your rival can field Pokémon from the generations you
 allow. They keep their types and their levels. Your rival's starter is one yours can beat, and
 the battle facilities join in too. Add held items that grow with your journey, so early battles
-stay fair.
+stay fair. With [WoobleDex](https://github.com/poooooby/national_dex_gen3), story bosses answer
+your Mega Evolution, Z-Moves and Terastallization with one of their own ⚡, never before you
+could.
 
 ➡️ [Trainer teams, your rival, the battle facilities and held items](docs/trainer-teams.md)
 
@@ -99,6 +101,7 @@ Open **OPTIONS → WOOBLESPAWNS**, the shortcut at the bottom of the game's own 
 | **LEGENDARIES** | OFF / ON | OFF | Rare legendaries and mythicals after the Hall of Fame. |
 | **SHINY CHAINS** | ON / OFF | ON | OFF pauses your chain and keeps it. |
 | **TRAINER TEAMS** | OFF / ON / ON + ITEMS | OFF | Modern Pokémon for trainers; ON + ITEMS adds held items. |
+| **BOSS POWER-UPS** | ON / OFF | ON | With TRAINER TEAMS and WoobleDex: bosses Mega Evolve, use Z-Moves or Terastallize once a battle. |
 | **SEED** | up to 10 letters | your save's | Type a seed to share or replay a world. |
 | **REROLL SEED** | - / REROLL | - | Draw a new random seed for this save. |
 | **LANGUAGE** | ENGLISH / DEUTSCH / ESPANOL / FRANCAIS / ITALIANO / JAPANESE / PORTUGUES (BR) | ENGLISH | The WoobNav's language. |
@@ -111,8 +114,8 @@ Open **OPTIONS → WOOBLESPAWNS**, the shortcut at the bottom of the game's own 
 - [Kanto Gear](https://github.com/AverageConsumer/kanto-gear): the WOOBNAV app, and its own
   wild-encounter guide shows the Pokémon WoobleSpawns picked.
 - [WoobleDex](https://github.com/poooooby/national_dex_gen3): newer Pokémon in every game,
-  working held items for trainer teams, and in the Gen 3 games the Pokédex AREA page for
-  Pokémon you haven't seen.
+  working held items for trainer teams, boss power-ups in battle, and in the Gen 3 games the
+  Pokédex AREA page for Pokémon you haven't seen.
 
 ## 🪪 Credits
 

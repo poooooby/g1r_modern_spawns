@@ -17,6 +17,11 @@ return function(reg)
     OPP_LORELEI = "ICE", OPP_BRUNO = "FIGHTING", OPP_AGATHA = "GHOST", OPP_LANCE = "DRAGON",
   }
   local RIVAL = { OPP_RIVAL1 = true, OPP_RIVAL2 = true, OPP_RIVAL3 = true }
+  -- BOSS POWER-UPS' villain roles (src/trainer_power.lua): Giovanni leads Team Rocket (his
+  -- Gym is his last battle). Read by nothing else: teams and items stay as they are.
+  local VILLAIN = { OPP_GIOVANNI = "leader" }
+  -- no held items here: a Mega Stone or Z-Crystal can't be handed over (Terastallization only)
+  A.powerItems = false
 
   -- One identity per trainer that should look the same across fights: the
   -- rival (every fight, every starter), each gym leader / Elite Four member;
@@ -49,7 +54,17 @@ return function(reg)
           local info = out[id] or { appearances = {}, gymType = A.GYM_TYPES[class],
                                     boss = A.GYM_TYPES[class] ~= nil or RIVAL[class] == true }
           out[id] = info
-          for _, r in ipairs(rows) do info.appearances[#info.appearances + 1] = r end
+          local top
+          for _, r in ipairs(rows) do
+            info.appearances[#info.appearances + 1] = r
+            top = math.max(top or r.level, r.level)
+          end
+          -- the lowest and highest of its battles' top levels: the rival's first and final
+          -- battle, a villain leader's last (BOSS POWER-UPS)
+          if top then
+            info.firstTop = math.min(info.firstTop or top, top)
+            info.lastTop = math.max(info.lastTop or top, top)
+          end
         end
       end
     end
@@ -63,7 +78,13 @@ return function(reg)
     if not rows then return nil end
     return { identity = A.identityOf(class, partyIndex), key = class .. "#" .. tostring(partyIndex),
              gymType = A.GYM_TYPES[class], boss = A.GYM_TYPES[class] ~= nil or RIVAL[class] == true,
-             rows = rows }
+             villain = VILLAIN[class], rows = rows }
+  end
+
+  -- the battle WoobleDex asks about (its trainer planner's question) as read's key
+  function A.keyOf(info)
+    if type(info) ~= "table" or type(info.trainerClass) ~= "string" then return nil end
+    return info.trainerClass .. "#" .. tostring(info.trainerId or 1)
   end
 
   -- New rows (the data rows are shared: never changed in place).
