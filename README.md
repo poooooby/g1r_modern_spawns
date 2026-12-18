@@ -36,7 +36,9 @@ Every species is picked for the map's levels, terrain and habitat, and late evol
 late areas. Choose how the wild behaves: **COMPLETE** puts every first stage in the wild at a
 fair chance, **LIMITED** keeps one classic-feeling roster per map, **EVERY MAP** reshuffles each
 time you walk in, and **RANDOM** rolls a new Pokémon every encounter. Allow every generation, or
-pick any mix you like.
+pick any mix you like. 🗺️ The online
+[spawn finder](https://poooooby.github.io/national_dex_gen3/spawns/) shows where every Pokémon
+lives for your seed, in all 11 games, on a map.
 
 ➡️ [Spawn modes, generations, seeds and what stays the same](docs/wild-pokemon.md)
 
@@ -115,7 +117,9 @@ Open **OPTIONS → WOOBLESPAWNS**, the shortcut at the bottom of the game's own 
   wild-encounter guide shows the Pokémon WoobleSpawns picked.
 - [WoobleDex](https://github.com/poooooby/national_dex_gen3): newer Pokémon in every game,
   working held items for trainer teams, boss power-ups in battle, and in the Gen 3 games the
-  Pokédex AREA page for Pokémon you haven't seen.
+  Pokédex AREA page for Pokémon you haven't seen. Its
+  [online Pokédex](https://poooooby.github.io/national_dex_gen3/pokedex/) has a MAP tab on
+  every Pokémon: where it lives for your seed.
 
 ## 🪪 Credits
 

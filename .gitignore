@@ -11,3 +11,7 @@ __pycache__/
 *.pyc
 # Claude Code skills and settings (local only)
 /.claude/
+
+# Web spawn finder: exported game snapshots (the game's own data) and npm packages
+/tools/web/out/
+/tools/web/node_modules/

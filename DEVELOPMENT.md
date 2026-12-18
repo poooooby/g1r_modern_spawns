@@ -367,6 +367,150 @@ identical with it ON or OFF.
 Bump `ALGO` in `src/trainer_runtime.lua` when a change would hand existing saves different
 teams, and say so in the CHANGELOG.
 
+## Web spawn finder (WoobleDex site)
+
+Where every wild Pokémon lives for a save's seed, on the WoobleDex Pokédex site: a **MAP tab**
+on every Pokédex page (that Pokémon's places) and a full **spawn finder** page (BY POKÉMON / BY
+AREA). Both run this mod's own `src/` Lua in the browser (wasmoon: Lua 5.4 in WebAssembly), so
+the generator is never re-implemented. Every game: Red, Blue, Yellow, Gold, Silver, Crystal,
+FireRed, LeafGreen, Ruby, Sapphire, Emerald, always with WoobleDex. Nothing in `tools/web/`
+ships (`.modkitignore`).
+
+```bash
+# from the gen1recomp root: snapshot a game + the real mod's answers over a grid of settings
+luajit mods/modern_spawns/tools/web/export.lua emerald        # or red, crystal, firered, ...
+# from tools/web: the page's engine (same wasm build browsers load) against those answers
+npm install && node parity.mjs all                           # or one or more games
+# copy it into the WoobleDex checkout next to this one (docs/spawns/); commits nothing
+node publish.mjs
+# view the dev copy: serve the mod root, open /tools/web/site/index.html?game=crystal&seed=WOOBLE;
+# view the site copy: serve national_dex_gen3/docs, open /pokedex/#bulbasaur/map or /spawns/
+python -m http.server 8765 --bind 127.0.0.1
+```
+
+Files (`tools/web/`):
+
+| File | What |
+|---|---|
+| `export.lua` | one game's snapshot (`out/<game>.lua`) and the real mod's answers (`out/<game>_expected.txt`) |
+| `spawn_web.lua` | replays the adapter from a snapshot, mirrors `Runtime.encountersAt` |
+| `parity.mjs` | the page's engine against `_expected.txt`, every game |
+| `publish.mjs` | copies the site into `national_dex_gen3/docs/spawns/` |
+| `ignore.mjs` | keeps `out/` and `node_modules/` out of this mod's package (below) |
+| `site/finder.js` | the engine: boots wasmoon, loads a snapshot, builds a seed, answers `where` / `encounters` |
+| `site/spawns.js`, `spawns.css` | shared by both pages: settings, the explanation and settings card, the engine queue and caches, the places list, the region map |
+| `site/index.html` | the full finder page |
+| `site/maptab.js` | the Pokédex's MAP tab (`mapTab({ key, dex, form, name, wild, gameHint })`) |
+| `site/paths.js` | where the files are (dev copy; `publish.mjs` writes the site's own) |
+
+- **`export.lua`** loads the cart headless with WoobleDex (Gen 3 `H.mountGen3`/`H.gen3Data`,
+  Gen 2 `H.gen2Data`, Gen 1 `Data:load` with the cart's own encounters / field / maps / map
+  order swapped in, as `yellow_test` does), builds the world exactly as `src/runtime.lua` does
+  (the generation's adapter over the merged registries, `SpeciesPool.build` with WoobleDex's
+  `evolutionsOf`) and writes `tools/web/out/<game>.lua`: every map's `tables` / `fixedTables` /
+  map record (tileset and environment only, all MapContext reads) / name, the `mapOrder`, the
+  finished candidate pool, the registered ids and names, Gen 2's `timeOf` habits and rod-less
+  maps (`hasWater`), and the region map. It also writes the real `exports.encounters` (Gen 2
+  grass: `time = "all"`) for every listed map over 3 seeds × COMPLETE/LIMITED × GENERATIONS
+  (GEN 1-9, GEN 1-3, GEN 1-9 + GENERATION X, CUSTOM 1,3,6) plus TIME OF DAY strict/prefer
+  (`<game>_expected.txt`) and checks `spawn_web.lua` against it under LuaJIT. A case's `gen` is
+  `"N"` (GEN 1-N) or a list (`"9,10"`, `"1,3,6"`), as the page passes generations.
+  - The tables are copied **before the mod is asked anything**: live sync writes the generated
+    species into the game's data, and on Gen 1/2 the registry is that very data.
+  - Every map stays in the snapshot, even one with nothing to list (Gen 2 rods on a map
+    without water): the generator draws for each map in map order and those draws move its
+    history. Only the page's list (`mapList`) leaves them out.
+  - A name several maps share (a Gen 1/2 cave's floors) becomes the map's id, so the list can
+    tell them apart.
+- **`spawn_web.lua`** replays the adapter from the snapshot and mirrors `Runtime.encountersAt`
+  for an active save without LEGENDARIES. Change one, change the other: the parity check fails
+  when they drift. Re-run export + parity (and publish) after any change to the generator,
+  rates, adapters, `encountersAt`, the profile data or WoobleDex's species.
+- **`site/finder.js`**: wasmoon's `doString` runs on an unanchored Lua thread, so a garbage
+  collection mid-call frees the running code ("memory access out of bounds", `_ENV` nil; every
+  release through 2.0.0-next). It uses `doString` only at boot with the collector stopped, then
+  calls Lua functions, which are safe. One engine serves every game (`loadGame` swaps the
+  snapshot). `loadGame` also hands the page each species' `parent` (evolves from) and `special`
+  (legendary / mythical).
+- **`site/spawns.js`** runs every engine call through one queue (a game switch never lands
+  mid-build), keeps each game's info, and caches `where` per game + seed + options + period, so
+  after the first build (about 1-2.5 s) every other Pokédex page answers at once.
+- **Parity (WoobleSpawns 0.21.1 + WoobleDex 1.25.0):** all 11 games identical under LuaJIT and
+  under wasmoon, 36 cases each (Red 22,272 lines, Crystal 66,044, FireRed 48,550, Emerald 41,466, ...; slowest
+  build 0.9-1.1 s Gen 1, 1.7-1.8 s Gen 2, 1.5-1.7 s Hoenn, 2.6 s FireRed/LeafGreen). Snapshots are 0.4-0.5 MB each.
+- Only LIMITED and COMPLETE can be shown: EVERY MAP and RANDOM draw as you play.
+
+### Settings, the explanation and the seed box
+
+Both pages open with the same explanation (`introBox`): what the map is, that it needs the
+WoobleSpawns mod (without it the game keeps its original wild Pokémon), and where the seed is
+in game (OPTIONS → WOOBLESPAWNS → SEED). The SEED box is empty and red (pulsing, unless the
+player asked for reduced motion) until a seed is typed. The options a seed's spawns depend on
+(SPAWN MODE, GENERATIONS with CUSTOM and GENERATION X, TIME OF DAY SPAWNS and day/night) fold
+away under one line that names them. Everything is kept in `localStorage` (`woobspawns.settings`),
+so a seed typed on one page is there on the other. On the finder a link carrying a seed is a
+whole setup: options it doesn't name are the defaults, not what the browser remembers.
+
+### The MAP tab (in the Pokédex)
+
+`docs/pokedex/index.html` (WoobleDex's repo) adds `map` to its tabs and, only when it is opened,
+imports `../spawns/maptab.js`. A form matches the finder's species by its link key
+(`vulpix-alola` = `VULPIX_ALOLA`; every form id in every snapshot has a Pokédex key, checked),
+a base Pokémon by its dex number. A look the finder folds into its base (Flabébé's colours)
+shows the base's places; a form that is never wild (Rotom-Wash) says so and shows the base's.
+When a Pokémon has no place it says why: legendary / mythical (LEGENDARIES only), GENERATION X
+off, a generation left out, else the nearest earlier stage that is wild ("Catch Gible and evolve
+it", with Gible's map), else LIMITED. A row opens the finder on that area; "Open the spawn
+finder" opens it on the Pokémon. Before the player has stored settings, the game follows the
+Pokédex's evolutions game (Red, Crystal, else Emerald).
+
+### Publishing
+
+`publish.mjs` rewrites `national_dex_gen3/docs/spawns/` whole (only a folder holding its
+`.woobspawns` marker): the pages and modules, the engine's Lua at the paths `finder.js` asks for
+(`engine/src/...`, `engine/tools/web/spawn_web.lua`), the snapshots as `games/<game>.txt` (text,
+so GitHub Pages compresses them), wasmoon with its MIT licence (`vendor/`, no CDN), and a
+`paths.js` pointing at them (the Pokédex at `../pokedex/`). It lists every file in a managed
+block of WoobleDex's `.modkitignore`, as WoobleDex's own `tools/build_dist.py` does for `dist/`:
+modkit only skips exact paths, and the site must never ship in WoobleDex's package. About 5.6 MB.
+Committing and pushing the WoobleDex repo is a separate, deliberate step: the snapshots are each
+game's own encounter tables and region map grids.
+
+`ignore.mjs` does the same for this repo: `out/` and `node_modules/` are gitignored, but modkit
+never reads `.gitignore`, so a local `modkit pack` would carry them. Their files are listed in a
+managed block of `.modkitignore`, rewritten by `parity.mjs`, `publish.mjs`, `export.lua` and
+`npm install`.
+
+### The region map
+
+Our own SVG schematic, never the game's map picture. `export.lua` writes one shape for every
+game: `region = { name, panels = { { name, width, height, layout } }, sections = { [id] = { name,
+kind, panel, x, y, dungeon } } }`, layout cells holding section ids (-1 none). A map's section:
+Gen 3 `regionMapSectionId`, Gen 2 its landmark, Gen 1 its town map location (numbered by name).
+
+- Hoenn (R/S/E): the Pokenav map's 28×15 layout; a dungeon at its region map rectangle.
+- Kanto + Sevii (FR/LG): the four region map layouts and their dungeon grids. Places the map
+  has no spot for are put where they are in the game: the Tanoby chambers west to east along
+  Tanoby Ruins, the S.S. Anne at Vermilion, Altering Cave on Outcast Island.
+- Gen 1 (16×16 town map points) / Gen 2 (Johto and Kanto landmark pixels ÷ 8): the outdoor
+  places (maps with connections) get a cell at their point, each connection is drawn as a line
+  of cells (a route keeps the cells between it and a town, two routes split them), and
+  everything else is a dungeon at its point.
+- The page crops each panel to what it shows, puts two a row, colours cells town / land / sea
+  route (a section whose maps all surf and none walk is sea) and draws dungeons as diamonds,
+  nudged apart where several share a spot.
+- A species' places: one numbered pin per place matching its list row (cave floors share their
+  section's pin; overlapping pins take the nearest free spot). Gen 2's per-time rows are merged
+  into one row per place and method ("any time", or the times; each time's chance under the
+  best when they differ). Hovering a row or pin lights the other.
+- BY AREA: the map is a picker (a town or route is clicked square by square, a dungeon on its
+  diamond). A place opens its first wild map in list order; its other maps (a cave's floors)
+  are buttons under the map. The chosen area, picked on the map or from the search list, is
+  marked.
+
+Still open: a Web Worker so a build doesn't block the page for its second or two, and
+regional-form sprites in the finder's lists (the PokeAPI picture by dex number is the base's).
+
 ## Regenerating the profile data
 
 ```bash

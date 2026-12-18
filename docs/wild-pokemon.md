@@ -80,3 +80,9 @@ Evolutions and forms that need an item never do.
   haven't seen yet.
 - 📟 With Kanto Gear, the [WoobNav](woobnav.md) app lists every Pokémon on your map and its
   odds.
+- 🗺️ Online, the [spawn finder](https://poooooby.github.io/national_dex_gen3/spawns/) and the
+  MAP tab on every Pokémon in the
+  [WoobleDex Pokédex](https://poooooby.github.io/national_dex_gen3/pokedex/) show where each
+  Pokémon lives for your seed, in all 11 games: pick your game, type your seed (OPTIONS →
+  WOOBLESPAWNS → SEED) and set the options to match yours. It answers for the latest
+  WoobleSpawns and WoobleDex, so update both for the map to match your game.
