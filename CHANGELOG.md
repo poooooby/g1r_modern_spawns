@@ -5,6 +5,8 @@ All notable changes to this mod are documented here, in
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-17
+
 ### Added
 
 - **BOSS POWER-UPS** (option, ON by default, shown while TRAINER TEAMS is on; needs a WoobleDex
