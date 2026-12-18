@@ -334,7 +334,7 @@ identical with it ON or OFF.
   `not_equals` OFF). [src/trainer_power.lua](src/trainer_power.lua) is pure: `Power.plan(p)`
   picks at most one `{ slot, kind = mega | z | tera, teraType, item }` for a battle's ace
   (`Power.ace`: highest level, ties to the last, as `itemsFor`). `Power.tierOf`: `finale` (the
-  adapter's `elite`, the rival's battle at its identity's `lastTop`, a `villain = "leader"`
+  adapter's `elite`: every adapter's Elite Four, Red's `ELITE` included, the rival's battle at its identity's `lastTop`, a `villain = "leader"`
   battle at its `lastTop` unless `villainFinale == false`) always; `boss` (`boss` and not
   `story == false`, the rival in between, villain leaders) `TrainerConfig.power.boss_chance`
   0.75; `admin` (`villain = "admin"`) `admin_chance` 0.5, Mega / Tera only; none for the

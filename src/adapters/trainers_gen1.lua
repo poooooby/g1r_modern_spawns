@@ -17,6 +17,9 @@ return function(reg)
     OPP_LORELEI = "ICE", OPP_BRUNO = "FIGHTING", OPP_AGATHA = "GHOST", OPP_LANCE = "DRAGON",
   }
   local RIVAL = { OPP_RIVAL1 = true, OPP_RIVAL2 = true, OPP_RIVAL3 = true }
+  -- the Elite Four (BOSS POWER-UPS: always one, as on Gold and FireRed; the Champion is the
+  -- rival's last battle)
+  local ELITE = { OPP_LORELEI = true, OPP_BRUNO = true, OPP_AGATHA = true, OPP_LANCE = true }
   -- BOSS POWER-UPS' villain roles (src/trainer_power.lua): Giovanni leads Team Rocket (his
   -- Gym is his last battle). Read by nothing else: teams and items stay as they are.
   local VILLAIN = { OPP_GIOVANNI = "leader" }
@@ -78,7 +81,7 @@ return function(reg)
     if not rows then return nil end
     return { identity = A.identityOf(class, partyIndex), key = class .. "#" .. tostring(partyIndex),
              gymType = A.GYM_TYPES[class], boss = A.GYM_TYPES[class] ~= nil or RIVAL[class] == true,
-             villain = VILLAIN[class], rows = rows }
+             elite = ELITE[class] == true, villain = VILLAIN[class], rows = rows }
   end
 
   -- the battle WoobleDex asks about (its trainer planner's question) as read's key

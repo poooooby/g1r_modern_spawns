@@ -249,4 +249,18 @@ if exists("emerald/data/generated/gba/trainers.lua") and exists("mods/national_d
   run.release()
 end
 
+-- Red, Blue and Yellow: the Elite Four are elite (always a power-up, as on the other games); the
+-- Champion is the rival's last battle, Gym Leaders are not
+do
+  local A = H.module("src/adapters/trainers_gen1.lua")({ ids = function() return {} end, get = function() return nil end })
+  local party = { { species = "DEWGONG", level = 54 } }
+  for _, class in ipairs({ "OPP_LORELEI", "OPP_BRUNO", "OPP_AGATHA", "OPP_LANCE" }) do
+    local info = A.read(class, 1, party)
+    T.check(info and info.elite == true, "red: " .. class .. " is elite")
+    T.eq(info and Power.tierOf(info, {}, 54), "finale", "red: " .. class .. " always gets one")
+  end
+  local brock = A.read("OPP_BROCK", 1, party)
+  T.check(brock and not brock.elite, "red: a Gym Leader is not elite")
+end
+
 T.finish("modern_spawns trainers (boss power-ups)")
