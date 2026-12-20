@@ -52,7 +52,7 @@ exports don't bump it, so test for a newer one by presence,
 | `areaName(mapId)` | the place's name as the game shows it (Town Map, landmark, map section). Since 0.18.0 |
 | `locate(speciesId)` | `{ [mapId] = { land/grass/water = true } }`: where a species can be met under the current settings (empty under RANDOM, nil while inactive). What the Gen 3 Pokédex AREA page shows |
 | `drawFor(mapId, terrain, period?)` | for a mod that picks species itself, once per pick (visible overworld spawns): `tableFor` under LIMITED / EVERY MAP, a fresh one-off draw under RANDOM; `period` as for `tableFor` |
-| `legendaryFor(mapId, terrain)` | the LEGENDARIES roll for such a pick: a hosted, not-yet-owned legendary (1/1024) or mythical (1/2048) id once the League is beaten, or nil |
+| `legendaryFor(mapId, terrain)` | the LEGENDARIES roll for such a pick: a hosted, not-yet-owned legendary (1/1024), mythical (1/2048) or Ultra Beast (1/1024; `special` `"ultra_beast"`) id once the League is beaten, or nil |
 | `chain()` | the current shiny chain `{ species, count }`, or nil |
 | `chainSpeciesFor(mapId, terrain)` | for such a pick: the chained species when the chain makes this encounter it (rolled here), else nil |
 | `chainBonus(species)` | for an encounter of `species` (an id or the engine's number): `{ shiny = chance 0..1, perfectIvs = 0..3 }`, or nil. The consumer makes it shiny and sets the stats |
@@ -119,7 +119,7 @@ The game's own tables are the skeleton; only data the game lacks is added.
   evolution links (the ROM's own, plus the dex mod's for later species).
 - **Shipped with the mod:** `data/spawn_profiles.lua`, built from PokéAPI's wild-encounter
   data: each species' usual wild level range, habitats, terrains, rarity and
-  legendary/mythical status. Species with no wild data (all of Gen 9) get an estimated
+  legendary/mythical status (and the Ultra Beasts, `ULTRA_BEASTS`: PokéAPI flags them neither). Species with no wild data (all of Gen 9) get an estimated
   profile from evolution stage, base stats and types.
 
 Slots that held the same species form a *role*, and each role gets one new species, scored on
@@ -157,7 +157,10 @@ that evolves further (a final second stage wins over a middle one), and `repeat_
 the species already holds; a role under 5% takes a first stage only (`small_role_first_stage`, a
 filter in `eligible`). With TIME OF DAY SPAWNS, a role with room for one species (under twice
 `min_share`) keeps its day pick at night (`keptByNight`), unless that pick is day-only under
-STRICT. An extra that misses a
+STRICT. (Then the role holds a second, night pick, and by day the floor above sets it aside: the day
+pick keeps the whole role. `tests/time_of_day_gen3_test.lua` checks the 5% and the PREFER lean on
+`exports.encounters`, the odds the game draws with, never a model of its own: its old 3:1 model
+knew nothing of the floor and failed on such a role, e.g. SKIPLOOM 4.5% where the game gives 9%.) An extra that misses a
 themed map's theme tries the maps it fits and plain routes before any other. Gen 2 replaces a species across morning, day and night at once, keeping night-only
 roles nocturnal. On Gen 3 the engine rolls its own table regardless, so the species is swapped
 right after the roll, at the rolled level.
@@ -431,7 +434,7 @@ Files (`tools/web/`):
   release through 2.0.0-next). It uses `doString` only at boot with the collector stopped, then
   calls Lua functions, which are safe. One engine serves every game (`loadGame` swaps the
   snapshot). `loadGame` also hands the page each species' `parent` (evolves from) and `special`
-  (legendary / mythical).
+  (legendary / mythical / ultra_beast).
 - **`site/spawns.js`** runs every engine call through one queue (a game switch never lands
   mid-build), keeps each game's info, and caches `where` per game + seed + options + period, so
   after the first build (about 1-2.5 s) every other Pokédex page answers at once.
@@ -458,7 +461,7 @@ imports `../spawns/maptab.js`. A form matches the finder's species by its link k
 (`vulpix-alola` = `VULPIX_ALOLA`; every form id in every snapshot has a Pokédex key, checked),
 a base Pokémon by its dex number. A look the finder folds into its base (Flabébé's colours)
 shows the base's places; a form that is never wild (Rotom-Wash) says so and shows the base's.
-When a Pokémon has no place it says why: legendary / mythical (LEGENDARIES only), GENERATION X
+When a Pokémon has no place it says why: legendary / mythical / Ultra Beast (LEGENDARIES only), GENERATION X
 off, a generation left out, else the nearest earlier stage that is wild ("Catch Gible and evolve
 it", with Gible's map), else LIMITED. A row opens the finder on that area; "Open the spawn
 finder" opens it on the Pokémon. Before the player has stored settings, the game follows the

@@ -108,7 +108,7 @@ for id in pairs(counts) do
   local p = ms.profileOf(id)
   if p and p.special then special = special + 1 end
 end
-T.eq(special, 0, "no legendary or mythical ever enters the wild tables")
+T.eq(special, 0, "no legendary, mythical or Ultra Beast ever enters the wild tables")
 
 -- levels are the cart's own, only species change
 local live = data.gen3Encounters[MAP].land.slots

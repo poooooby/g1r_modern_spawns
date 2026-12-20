@@ -5,6 +5,15 @@ All notable changes to this mod are documented here, in
 
 ## [Unreleased]
 
+### Changed
+
+- **The Ultra Beasts are treated like legendaries.** Nihilego, Buzzwole, Pheromosa, Xurkitree,
+  Celesteela, Kartana, Guzzlord, Poipole, Naganadel, Stakataka and Blacephalon no longer fill wild
+  slots or join trainer teams. With **LEGENDARIES** on, each turns up on a few fitting maps after
+  the Hall of Fame, 1 in 1024 encounters there (a legendary's odds), until you own it, and is
+  marked seen in the Pokédex like the legendaries. The wild areas they lived in get other Pokémon,
+  so a few areas' lists change with the same seed.
+
 ## [0.22.0] - 2026-12-17
 
 ### Added

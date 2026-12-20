@@ -17,7 +17,7 @@
 --         key such as "1,3,6": part of every RNG key), gens ({ [gen] = true },
 --         default Gen 1 through a numeric cap), seed, Rng,
 --         config (Config.TrainerConfig), canShow(id, level)? }
--- Legendary and mythical species, and forms, are never picked.
+-- Legendary, mythical and Ultra Beast species, and forms, are never picked.
 
 local Trainers = {}
 

@@ -99,7 +99,7 @@ for _, cap in ipairs({ "3", "5", "9" }) do
     if p and p.special then special = special + 1 end
     if p and p.generation > tonumber(cap) then over = over + 1 end
   end
-  T.eq(special, 0, "GEN 1-" .. cap .. ": no legendary or mythical in any pool")
+  T.eq(special, 0, "GEN 1-" .. cap .. ": no legendary, mythical or Ultra Beast in any pool")
   T.eq(over, 0, "GEN 1-" .. cap .. ": nothing past the cap")
 end
 
@@ -332,8 +332,23 @@ local unhomed = {}
 for _, c in ipairs(ms.candidates({ maxGeneration = 9, includeSpecial = true })) do
   if c.special and not homed[c.id] then unhomed[#unhomed + 1] = c.id end
 end
-T.eq(#unhomed, 0, "every legendary and mythical has a home ("
+T.eq(#unhomed, 0, "every legendary, mythical and Ultra Beast has a home ("
   .. table.concat(unhomed, ", ", 1, math.min(#unhomed, 8)) .. ")")
+local ubHomed, ubCategory = 0, true
+for _, byKind in pairs(ms.legendaryHomes() or {}) do
+  for _, list in pairs(byKind) do
+    for _, host in ipairs(list) do
+      local p = ms.profileOf(host.id)
+      local dex = p and p.dex or 0
+      if host.category == "ultra_beast" then
+        ubHomed = ubHomed + 1
+        if not ((dex >= 793 and dex <= 799) or (dex >= 803 and dex <= 806)) then ubCategory = false end
+      end
+    end
+  end
+end
+T.check(ubHomed >= 11, "the 11 Ultra Beasts are hosted as ultra_beast (" .. ubHomed .. " homes)")
+T.check(ubCategory, "and only they carry that category")
 
 -- ------- the Pokedex AREA page (src/dex_area.lua) reads the generated tables
 

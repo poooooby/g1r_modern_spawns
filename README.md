@@ -63,7 +63,8 @@ could.
 
 ### 👑 Rare finds
 
-After the Hall of Fame, legendaries and mythicals can turn up on fitting maps, very rarely.
+After the Hall of Fame, legendaries, mythicals and the Ultra Beasts can turn up on fitting maps,
+very rarely.
 Battle the same species again and again to build a shiny chain: more of it, better shiny odds,
 better stats.
 
@@ -100,7 +101,7 @@ Open **OPTIONS → WOOBLESPAWNS**, the shortcut at the bottom of the game's own 
 | **GENERATION X** | ON / OFF | OFF | Adds WoobleDex's fan-made Generation X starters (Browt, Pombon, Gecqua and their evolutions) to whatever GENERATIONS picks. |
 | **SPAWN MODE** | LIMITED / EVERY MAP / RANDOM / COMPLETE | COMPLETE | How often the wild changes. |
 | **TIME OF DAY SPAWNS** | OFF / PREFER / STRICT | OFF | Day and night rosters. |
-| **LEGENDARIES** | OFF / ON | OFF | Rare legendaries and mythicals after the Hall of Fame. |
+| **LEGENDARIES** | OFF / ON | OFF | Rare legendaries, mythicals and Ultra Beasts after the Hall of Fame. |
 | **SHINY CHAINS** | ON / OFF | ON | OFF pauses your chain and keeps it. |
 | **TRAINER TEAMS** | OFF / ON / ON + ITEMS | OFF | Modern Pokémon for trainers; ON + ITEMS adds held items. |
 | **BOSS POWER-UPS** | ON / OFF | ON | With TRAINER TEAMS and WoobleDex: bosses Mega Evolve, use Z-Moves or Terastallize once a battle. |

@@ -1,6 +1,6 @@
 -- Standalone: luajit mods/modern_spawns/tests/legendaries_test.lua (from the
 -- gen1recomp root; needs Red's imported data under red/).
--- LEGENDARIES: hosted legendary/mythical encounters at 1/1024 and 1/2048,
+-- LEGENDARIES: hosted legendary/mythical/Ultra Beast encounters at 1/1024, 1/2048 and 1/1024,
 -- only on their home maps, never once owned, never in the tables themselves.
 package.path = "./?.lua;./?/init.lua;" .. package.path
 
@@ -111,6 +111,35 @@ Runtime.call("encounter.species", function(e) return e end,
     rng = function(lo, hi) asked[#asked + 1] = hi return 2 end })
 T.eq(asked[1], 1024, "legendaries roll 1 in 1024")
 
+-- Ultra Beasts: hosted under a category of their own, at a legendary's odds (complete_test
+-- checks every one has a home with the real WoobleDex; this fixture may register none)
+T.eq(H.module("src/config.lua").legendaryOdds("ultra_beast"), 1024,
+  "an Ultra Beast rolls 1 in 1024, as a legendary")
+local UB = { NIHILEGO = true, BUZZWOLE = true, PHEROMOSA = true, XURKITREE = true, CELESTEELA = true,
+  KARTANA = true, GUZZLORD = true, POIPOLE = true, NAGANADEL = true, STAKATAKA = true, BLACEPHALON = true }
+local ubHomes, ubWrong, ubMap, ubId = 0, {}, nil, nil
+for mapId, byKind in pairs(homes) do
+  for _, list in pairs(byKind) do
+    for _, h in ipairs(list) do
+      if UB[h.id] then
+        ubHomes = ubHomes + 1
+        if h.category ~= "ultra_beast" then ubWrong[#ubWrong + 1] = h.id end
+        if not ubMap or mapId < ubMap then ubMap, ubId = mapId, h.id end
+      elseif h.category == "ultra_beast" then ubWrong[#ubWrong + 1] = h.id end
+    end
+  end
+end
+T.eq(#ubWrong, 0, "an Ultra Beast host is an ultra_beast, and only they are ("
+  .. table.concat(ubWrong, ", ") .. ")")
+if ubMap then
+  local rare
+  for _, r in ipairs((api.encounters(ubMap) or {}).rare or {}) do
+    if r.id == ubId then rare = r end
+  end
+  T.eq(rare and rare.category, "ultra_beast", ubMap .. ": its area list names " .. ubId .. " an Ultra Beast")
+  T.eq(rare and rare.odds, 1024, "at 1 in 1024, a legendary's odds")
+end
+
 -- legendaryFor: the same roll for a mod that picks species itself (a
 -- visible overworld spawn), on the mod's own seeded RNG
 local hits, onlyHosts = 0, true
@@ -163,7 +192,8 @@ for mapId in pairs(Data.encounters) do
   for _, terrain in ipairs({ "grass", "water" }) do
     local tbl = api.tableFor(mapId, terrain)
     for _, s in ipairs(tbl and tbl.slots or {}) do
-      T.check(not hostSet[s.species] and s.species ~= "MEWTWO" and s.species ~= "MEW",
+      T.check(not hostSet[s.species] and s.species ~= "MEWTWO" and s.species ~= "MEW"
+              and not UB[s.species],
               "no special species in " .. mapId .. " " .. terrain)
     end
   end

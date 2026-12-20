@@ -700,13 +700,12 @@ return function(deps)
     -- LEGENDARIES: once the League is beaten, each unowned host may appear
     if active and not random and Config.legendaries(mod) and world.leagueCleared() then
       local homes = Runtime.legendaryHomes()
-      local rules = Config.SpawnConfig.legendary
       for kind, hosts in pairs(homes and homes[mapId] or {}) do
         for _, host in ipairs(hosts) do
           if world.hasSpecies(host.id) and not world.owned(host.id) then
             local method = METHOD[kind] or kind
             out.rare[#out.rare + 1] = { id = host.id, category = host.category, method = method,
-              odds = host.category == "mythical" and rules.mythical_chance or rules.chance }
+              odds = Config.legendaryOdds(host.category) }
           end
         end
       end
@@ -975,12 +974,12 @@ return function(deps)
 
   -- -------------------------------------------------------- legendaries
 
-  -- Home maps for every legendary/mythical under the current cap, or nil
+  -- Home maps for every legendary/mythical/Ultra Beast under the current cap, or nil
   -- when inactive. Independent of seed and SPAWN MODE.
   function Runtime.legendaryHomes()
     local gen = Runtime.effectiveGenerations()
     if not gen then return nil end
-    -- COMPLETE DEX guarantees every legendary/mythical a home
+    -- COMPLETE DEX guarantees every legendary/mythical/Ultra Beast a home
     local complete = Config.spawnMode(mod) == "complete"
     local key = gen.key .. ":" .. DATA_VERSION .. (complete and ":complete" or "")
     if homesCache.key == key then return homesCache.homes end
@@ -1092,7 +1091,7 @@ return function(deps)
   end
 
   -- LEGENDARIES ON (every mode but RANDOM): like a roaming legendary after
-  -- the news report, every hosted legendary/mythical is marked SEEN in the
+  -- the news report, every hosted legendary/mythical/Ultra Beast is marked SEEN in the
   -- Pokedex, so its AREA page shows where to look before it is ever met.
   -- Gen 3 only (the dex the AREA page reads). A seen flag is permanent, the
   -- same as the cart's own; turning LEGENDARIES off later does not unsee.
@@ -1129,8 +1128,8 @@ return function(deps)
     return fallbackRng:int(lo, hi)
   end
 
-  -- A hosted legendary (1 in `chance`) or mythical (1 in `mythical_chance`)
-  -- for this encounter, or nil. Only once the League is beaten (the game's
+  -- A hosted legendary (1 in `chance`), mythical (1 in `mythical_chance`) or
+  -- Ultra Beast (1 in `ultra_beast_chance`) for this encounter, or nil. Only once the League is beaten (the game's
   -- own Hall of Fame / game-clear state); owned and unregistered species never
   -- appear.
   local function legendaryFor(ctx, kind)
@@ -1140,8 +1139,7 @@ return function(deps)
     local byKind = homes and ctx and homes[ctx.mapId]
     local hosts = byKind and byKind[kind]
     if not hosts then return nil end
-    local rules = Config.SpawnConfig.legendary
-    for _, category in ipairs({ "legendary", "mythical" }) do
+    for _, category in ipairs(Config.LEGENDARY_CATEGORIES) do
       local pick = {}
       for _, host in ipairs(hosts) do
         if host.category == category and world.hasSpecies(host.id)
@@ -1149,7 +1147,7 @@ return function(deps)
           pick[#pick + 1] = host
         end
       end
-      local chance = category == "mythical" and rules.mythical_chance or rules.chance
+      local chance = Config.legendaryOdds(category)
       if #pick > 0 and rollInt(ctx, 1, chance) == 1 then
         return pick[rollInt(ctx, 1, #pick)].id
       end
@@ -1158,7 +1156,7 @@ return function(deps)
   end
 
   -- The rare roll for a consumer's own encounter on a map (a visible
-  -- overworld spawn): a hosted legendary/mythical species id, or nil.
+  -- overworld spawn): a hosted legendary/mythical/Ultra Beast species id, or nil.
   function Runtime.legendaryFor(mapId, terrain)
     if not Runtime.isActive() or type(mapId) ~= "string" then return nil end
     local ok, species = pcall(legendaryFor, { mapId = mapId }, kindOf(terrain))

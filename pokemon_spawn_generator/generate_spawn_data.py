@@ -481,10 +481,13 @@ def build_species_profiles(raw: list[dict[str, Any]], species_metadata: dict[str
 
         is_legendary = bool(species_data.get("is_legendary", False))
         is_mythical = bool(species_data.get("is_mythical", False))
+        is_ultra_beast = species_data.get("id") in ULTRA_BEASTS
         if is_legendary:
             special_category = "legendary"
         elif is_mythical:
             special_category = "mythical"
+        elif is_ultra_beast:
+            special_category = "ultra_beast"
         elif rarity == "very_rare":
             special_category = "very_rare"
         elif rarity == "rare":
@@ -492,7 +495,7 @@ def build_species_profiles(raw: list[dict[str, Any]], species_metadata: dict[str
         else:
             special_category = "normal"
 
-        is_special = is_legendary or is_mythical or rarity == "very_rare"
+        is_special = is_legendary or is_mythical or is_ultra_beast or rarity == "very_rare"
 
         profiles[pokemon] = {
             "species": pokemon,
@@ -502,7 +505,8 @@ def build_species_profiles(raw: list[dict[str, Any]], species_metadata: dict[str
                 "category": special_category,
                 "is_legendary": is_legendary,
                 "is_mythical": is_mythical,
-                "requires_special_handling": is_legendary or is_mythical or rarity == "very_rare",
+                "is_ultra_beast": is_ultra_beast,
+                "requires_special_handling": is_special,
             },
             "generations_seen": sorted(generations),
             "native_versions": sorted(versions),
@@ -599,6 +603,7 @@ def build_special_spawns(profiles: dict[str, dict[str, Any]]) -> dict[str, Any]:
         "selection_policy": {
             "legendary": "protected_by_default",
             "mythical": "protected_by_default",
+            "ultra_beast": "protected_by_default",
             "very_rare": "allowed_only_when_explicitly_enabled",
             "rare": "normal_rarity_handling",
         },
@@ -660,6 +665,9 @@ def build_target_game_reference(raw: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 LUA_PROFILE_VERSION = 1
+# The Ultra Beasts (Bulbapedia's list): PokeAPI marks them neither legendary nor mythical, but
+# they are kept out of the wild like those two ("ultra_beast"), LEGENDARIES' rare roll only.
+ULTRA_BEASTS = frozenset({793, 794, 795, 796, 797, 798, 799, 803, 804, 805, 806})
 RARITY_CODE = {"common": "c", "uncommon": "u", "rare": "r", "very_rare": "v"}
 # A habitat must appear on at least this share of a species' wild records to
 # be exported, so one odd location does not make a Pidgey a cave dweller.
@@ -723,6 +731,8 @@ def build_lua_profiles(raw: list[dict[str, Any]],
             special_out[dex] = "legendary"
         elif meta.get("is_mythical"):
             special_out[dex] = "mythical"
+        elif dex in ULTRA_BEASTS:
+            special_out[dex] = "ultra_beast"
 
         rows = wild_by_pokemon.get(name)
         if not rows:
@@ -963,7 +973,7 @@ def build_time_of_day(api: API, raw: list[dict[str, Any]],
     for dex in sorted(default_by_dex):
         name = default_by_dex[dex]
         meta = species_metadata.get(name, {})
-        if meta.get("is_legendary") or meta.get("is_mythical"):
+        if meta.get("is_legendary") or meta.get("is_mythical") or dex in ULTRA_BEASTS:
             special.add(dex)
             continue
         rows = by_pokemon.get(name, [])

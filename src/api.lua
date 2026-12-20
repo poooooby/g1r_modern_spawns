@@ -160,7 +160,7 @@ return function(deps)
     Runtime.pinPeriod(period)
   end
 
-  -- Where legendaries/mythicals may appear when LEGENDARIES is ON:
+  -- Where legendaries/mythicals/Ultra Beasts may appear when LEGENDARIES is ON:
   -- { [mapId] = { grass = { {id, score, category}, ... }, water = {...} } }.
   -- Answered whatever LEGENDARIES is set to (nil only while inactive), so a
   -- consumer can show where they would be. Rates: SpawnConfig.legendary.
@@ -234,7 +234,7 @@ return function(deps)
   --        sections = { { method = "grass"|"cave"|"surf"|"old"|"good"|"super"|"rock",
   --                       kind, time?, rate,
   --                       mons = { { id, chance (0-100), minLevel, maxLevel, pooled } } } },
-  --        rare = { { id, category = "legendary"|"mythical", method, odds (1 in odds) } } }
+  --        rare = { { id, category = "legendary"|"mythical"|"ultra_beast", method, odds (1 in odds) } } }
   -- RANDOM (`random` true) has no fixed walking/surfing/rod lists, so only
   -- the game's own sections (the Old Rod, Rock Smash) are listed.
   exports.encounters = function(mapId, opts)
@@ -260,8 +260,8 @@ return function(deps)
     return deepCopy(Runtime.mapsWithSpecies(speciesId))
   end
 
-  -- The LEGENDARIES roll for such a pick: a legendary (1/1024) or mythical
-  -- (1/2048) species id hosted on this map and not yet owned, or nil. Call it
+  -- The LEGENDARIES roll for such a pick: a legendary (1/1024), mythical
+  -- (1/2048) or Ultra Beast (1/1024) species id hosted on this map and not yet owned, or nil. Call it
   -- once per pick and use the species in place of the table's.
   exports.legendaryFor = function(mapId, terrain)
     return Runtime.legendaryFor(mapId, terrain or "grass")
@@ -282,7 +282,7 @@ return function(deps)
   -- Candidate pool entries. opts (all optional): maxGeneration, generations
   -- (a list: only these), terrain
   -- ("grass"|"cave"|"water"|"fish"), minLevel/maxLevel (overlap), habitat,
-  -- includeSpecial (legendary/mythical are left out unless true).
+  -- includeSpecial (legendary/mythical/Ultra Beasts are left out unless true).
   exports.candidates = function(opts)
     opts = opts or {}
     local pool = Runtime.pool()

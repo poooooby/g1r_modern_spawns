@@ -9,7 +9,7 @@
 --     151) and, for the species national_dex registers with none, from its
 --     evolutionsOf export;
 --   * only what the runtime cannot answer -- observed wild level window,
---     habitats, terrains, rarity, legendary/mythical -- comes from the
+--     habitats, terrains, rarity, legendary/mythical/Ultra Beast -- comes from the
 --     generated spawn_profiles.lua, keyed by dex number;
 --   * a species PokéAPI has no wild data for (all of Gen 9, some of Gen 8)
 --     gets an ESTIMATED profile from its evolution stage, base stats and

@@ -165,45 +165,35 @@ table.sort(missing)
 T.eq(table.concat(missing, " ", 1, math.min(#missing, 8)), "",
      "COMPLETE STRICT: every species can be caught at some time, or evolves from one (" .. #missing .. " missing)")
 
--- and each wild species has a 5% chance or more at its best time somewhere:
--- a pool draws a species of its own time (or of none) 3 to 1 over one of the
--- other time, and STRICT never draws an "only" species at the other time; a
--- role with room for one species keeps its day pick at night
-local ODDS = { land = { 20, 20, 10, 10, 10, 10, 5, 5, 4, 4, 1, 1 }, water = { 60, 30, 5, 4, 1 },
-               ["fish.good"] = { 60, 20, 20 }, ["fish.super"] = { 40, 40, 15, 4, 1 } }
--- a look (SINISTEA_ANTIQUE) counts toward its species
-local lookOf = {}
-for id, c in pairs(em.profile) do
-  for _, v in ipairs(c.variants or {}) do lookOf[v] = id end
-end
-local bestChance = {}
-for _, period in ipairs({ "day", "night" }) do
-  for _, m in ipairs(em.maps) do
-    for t, odds in pairs(ODDS) do
-      local chance = {}
-      for i, list in pairs(api.poolFor(m, t, period) or {}) do
-        local w, total = {}, 0
-        for k, id in ipairs(list) do
-          local c = em.profile[id]
-          w[k] = (not (c and c.timeOfDay) or c.timeOfDay == period) and 3 or 1
-          total = total + w[k]
+-- and each wild species has a 5% chance or more at its best time somewhere,
+-- by the odds the game draws with (exports.encounters, what the WoobNav shows:
+-- the pool's 3:1 lean towards the hour, floored at `complete.min_share`, a small
+-- slot's other-time pick stepping aside; looks folded into their species). The
+-- cart's own Old Rod and Rock Smash tables are not COMPLETE's and are left out.
+local POOLED = { grass = true, cave = true, surf = true, good = true, super = true }
+local function bestChances(into)
+  for _, period in ipairs({ "day", "night" }) do
+    for _, m in ipairs(em.maps) do
+      local e = api.encounters(m, { period = period })
+      for _, sec in ipairs(e and e.sections or {}) do
+        if POOLED[sec.method] then
+          for _, mon in ipairs(sec.mons) do
+            if mon.chance > (into[mon.id] or 0) then into[mon.id] = mon.chance end
+          end
         end
-        for k, id in ipairs(list) do
-          local base = lookOf[id] or id
-          chance[base] = (chance[base] or 0) + (odds[i] or 0) * w[k] / total
-        end
-      end
-      for id, c in pairs(chance) do
-        if c > (bestChance[id] or 0) then bestChance[id] = c end
       end
     end
   end
+  return into
 end
-local rare = {}
+local bestChance = bestChances({})
+local rare, counted = {}, 0
 for id, c in pairs(bestChance) do
+  counted = counted + 1
   if c < 5 - 1e-6 then rare[#rare + 1] = id .. string.format("=%.1f%%", c) end
 end
 table.sort(rare)
+T.check(counted > 400, "COMPLETE STRICT: the odds list the wild species (" .. counted .. ")")
 T.eq(table.concat(rare, " ", 1, math.min(#rare, 6)), "",
      "COMPLETE STRICT: every wild species has a 5% chance or more at its time somewhere")
 
@@ -237,31 +227,61 @@ local nightRatio = (s.night.night / s.night.n) / math.max(s.day.night / s.day.n,
 T.check(dayRatio >= 2, ("PREFER: day species %.1fx as common in the day roster"):format(dayRatio))
 T.check(nightRatio >= 2, ("PREFER: night species %.1fx as common in the night roster"):format(nightRatio))
 
--- COMPLETE picks from a slot's pool: weighted toward the period, never filtered
+-- COMPLETE picks from a slot's pool: weighted toward the period, never filtered.
+-- The lean is measured on the odds the game draws with (exports.encounters,
+-- walking: each slot by how often it comes up), then the draws themselves are
+-- checked against those odds. (Counting draws slot by slot weighs a 1% slot,
+-- floored to one species, like a 20% one, and 3 rounds of them swing by +-0.1.)
 em.set("spawn_mode", "complete")
 em.loader.modSave.modern_spawns = { seed = "NIGHTS" }
 api.invalidate()
-local picks = { day = { night = 0, n = 0 }, night = { night = 0, n = 0 } }
+local nightShare = {}
+for _, period in ipairs({ "day", "night" }) do
+  local night, total = 0, 0
+  for _, m in ipairs(em.maps) do
+    local e = api.encounters(m, { period = period })
+    for _, sec in ipairs(e and e.sections or {}) do
+      if sec.method == "grass" or sec.method == "cave" then
+        for _, mon in ipairs(sec.mons) do
+          total = total + mon.chance
+          local c = em.profile[mon.id]
+          if c and c.timeOfDay == "night" then night = night + mon.chance end
+        end
+      end
+    end
+  end
+  nightShare[period] = night / math.max(total, 1e-9)
+end
+local oddsRatio = nightShare.night / math.max(nightShare.day, 1e-9)
+-- pools hold only as many species as keep 5% each (many a slot its primary
+-- alone), so there is less to weigh than with 0.14's wider pools
+T.check(oddsRatio >= 1.5 and oddsRatio <= 8,
+        ("COMPLETE PREFER: night species %.2fx as likely to be met at night"):format(oddsRatio))
+local SLOT_ODDS = { 20, 20, 10, 10, 10, 10, 5, 5, 4, 4, 1, 1 }
+local picks = { day = { night = 0, n = 0, all = 0 }, night = { night = 0, n = 0, all = 0 } }
 for _, period in ipairs({ "day", "night" }) do
   api._pinPeriod(period)
-  for round = 1, 3 do
+  for round = 1, 10 do
     for _, m in ipairs(em.maps) do
       local draw = api.drawFor(m, "land")
-      for _, slot in ipairs(draw and draw.slots or {}) do
+      for i, slot in ipairs(draw and draw.slots or {}) do
         local c = em.profile[speciesId(slot.species)]
-        picks[period].n = picks[period].n + 1
-        if c and c.timeOfDay == "night" then picks[period].night = picks[period].night + 1 end
+        local w = SLOT_ODDS[i] or 0
+        picks[period].all = picks[period].all + w
+        if c and c.timeOfDay == "night" then
+          picks[period].n = picks[period].n + 1
+          picks[period].night = picks[period].night + w
+        end
       end
     end
   end
 end
 api._pinPeriod(nil)
-local pickRatio = (picks.night.night / picks.night.n) / math.max(picks.day.night / picks.day.n, 1e-9)
--- pools hold only as many species as keep 5% each (many a slot its primary
--- alone), so there is less to weigh than with 0.14's wider pools
-T.check(pickRatio >= 1.5 and pickRatio <= 8,
-        ("COMPLETE PREFER: night species %.1fx as likely to be drawn at night"):format(pickRatio))
-T.check(picks.day.night > 0, "PREFER rules nothing out: night species are still drawn by day")
+local pickRatio = (picks.night.night / math.max(picks.night.all, 1e-9))
+  / math.max(picks.day.night / math.max(picks.day.all, 1e-9), 1e-9)
+T.check(math.abs(pickRatio - oddsRatio) <= 0.15 * oddsRatio,
+        ("COMPLETE PREFER: the draws lean as the odds say (%.2fx drawn, %.2fx by the odds)"):format(pickRatio, oddsRatio))
+T.check(picks.day.n > 0, "PREFER rules nothing out: night species are still drawn by day")
 
 -- ------- the clock follows WoobleDex's Clock Source; a turn re-writes live sync
 
