@@ -5,6 +5,8 @@ All notable changes to this mod are documented here, in
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-12-20
+
 ### Changed
 
 - **The Ultra Beasts are treated like legendaries.** Nihilego, Buzzwole, Pheromosa, Xurkitree,
