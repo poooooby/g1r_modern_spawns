@@ -185,14 +185,17 @@ local keys = {}
 for i, row in ipairs(schema) do keys[i] = row.key end
 T.eq(table.concat(keys, ","),
      "enabled,max_generation,gen_1,gen_2,gen_3,gen_4,gen_5,gen_6,gen_7,gen_8,gen_9,gen_x,"
-       .. "spawn_mode,time_of_day,legendaries,shiny_chain,trainer_teams,boss_power,seed,reroll_seed,language",
+       .. "spawn_mode,time_of_day,legendaries,shiny_chain,trainer_teams,trainer_levels,boss_power,seed,reroll_seed,language",
      "the Mod Manager schema carries every setting, in menu order")
 T.eq(byKey.enabled.label, "MODERN SPAWNS", "MODERN SPAWNS row")
 T.eq(byKey.max_generation.label, "GENERATIONS", "GENERATIONS row")
 T.eq(byKey.time_of_day.label, "TIME OF DAY SPAWNS", "TIME OF DAY SPAWNS row")
 T.eq(byKey.time_of_day.default, "off", "TIME OF DAY SPAWNS is off by default")
-T.eq(byKey.trainer_teams.label, "TRAINER TEAMS", "TRAINER TEAMS row")
-T.eq(byKey.trainer_teams.default, "off", "TRAINER TEAMS is off by default")
+T.eq(byKey.trainer_teams.label, "MODERN TRAINERS", "MODERN TRAINERS row (key trainer_teams)")
+T.eq(byKey.trainer_teams.default, "off", "MODERN TRAINERS is off by default")
+T.eq(byKey.trainer_levels.label, "TRAINER LEVELS", "TRAINER LEVELS row")
+T.eq(byKey.trainer_levels.default, "off", "TRAINER LEVELS is off by default")
+T.check(byKey.trainer_levels.visible_if == nil, "TRAINER LEVELS is always shown (works with MODERN TRAINERS off)")
 T.eq(byKey.seed.type, "text", "SEED is a text row")
 T.eq(byKey.seed.maxLen, 10, "with room for a 10-character seed")
 

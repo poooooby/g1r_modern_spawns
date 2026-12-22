@@ -176,10 +176,20 @@ return function(reg, mod)
     return type(held) == "table" and type(held.byId) == "table" and held.byId[name] ~= nil
   end
 
+  -- TRAINER LEVELS: the player's party levels (eggs left out)
+  function A.playerLevels(game)
+    local out = {}
+    for _, mon in ipairs(game and game.save and game.save.party or {}) do
+      local level = type(mon) == "table" and not mon.isEgg and tonumber(mon.level)
+      if level then out[#out + 1] = level end
+    end
+    return out
+  end
+
   local TRAINER_DVS = { attack = 9, defense = 8, speed = 8, special = 8 }
 
-  -- The party with each changed slot rebuilt; unchanged slots keep their own
-  -- built Pokemon.
+  -- The party with each changed slot rebuilt (a new species, item or TRAINER LEVELS level);
+  -- unchanged slots keep their own built Pokemon.
   function A.write(party, battle, species, items)
     local Mon = engine("src.battle.gen2.Mon")
     local d = data()
@@ -188,10 +198,19 @@ return function(reg, mod)
     for i, mon in ipairs(party) do
       local newSpecies = species[i] or mon.species
       local item = items and items[i]
-      if newSpecies ~= mon.species or item then
+      local level = battle.levels and battle.levels[i] or mon.level
+      if newSpecies ~= mon.species or item or level ~= mon.level then
         local moves
-        if battle.rows[i].customMoves and A.Planner then
-          local built = A.builtSet(A.Planner, newSpecies, mon.level)
+        if battle.rows[i].customMoves and newSpecies == mon.species and type(mon.moves) == "table" then
+          -- the game's own moves for its own Pokemon, at any level
+          moves = {}
+          for j, m in ipairs(mon.moves) do
+            local copy = {}
+            for k, v in pairs(m) do copy[k] = v end
+            moves[j] = copy
+          end
+        elseif battle.rows[i].customMoves and A.Planner then
+          local built = A.builtSet(A.Planner, newSpecies, level)
           if built then
             moves = {}
             for _, id in ipairs(built) do
@@ -202,7 +221,7 @@ return function(reg, mod)
         end
         local dvs = {}
         for k, v in pairs(TRAINER_DVS) do dvs[k] = v end
-        local rebuilt = Mon.new(d, newSpecies, mon.level, {
+        local rebuilt = Mon.new(d, newSpecies, level, {
           moves = moves, item = item or mon.item, dvs = dvs, nickname = mon.nickname })
         out[i] = rebuilt or mon
       else

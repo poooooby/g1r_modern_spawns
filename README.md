@@ -50,16 +50,19 @@ to it, like Gold, Silver and Crystal.
 
 ➡️ [How day and night work](docs/day-and-night.md)
 
-### 🥊 Modern trainer teams
+### 🥊 Modern trainers
 
 Trainers, Gym Leaders, the Elite Four and your rival can field Pokémon from the generations you
-allow. They keep their types and their levels. Your rival's starter is one yours can beat, and
-the battle facilities join in too. Add held items that grow with your journey, so early battles
-stay fair. With [WoobleDex](https://github.com/poooooby/national_dex_gen3), story bosses answer
-your Mega Evolution, Z-Moves and Terastallization with one of their own ⚡, never before you
-could.
+allow, and they keep their types. Your rival's starter is one yours can beat, and the battle
+facilities join in too. Add held items that grow with your journey, so early battles stay fair.
+With [WoobleDex](https://github.com/poooooby/national_dex_gen3), story bosses answer your Mega
+Evolution, Z-Moves and Terastallization with one of their own ⚡, never before you could.
 
-➡️ [Trainer teams, your rival, the battle facilities and held items](docs/trainer-teams.md)
+📈 Out-leveled the story? Trainer levels raise any team weaker than yours to your party's
+average, with the bosses a step above if you like. Their Pokémon evolve as they climb, with or
+without the modern teams.
+
+➡️ [Modern trainers, trainer levels, your rival, the battle facilities and held items](docs/trainer-teams.md)
 
 ### 👑 Rare finds
 
@@ -103,8 +106,9 @@ Open **OPTIONS → WOOBLESPAWNS**, the shortcut at the bottom of the game's own 
 | **TIME OF DAY SPAWNS** | OFF / PREFER / STRICT | OFF | Day and night rosters. |
 | **LEGENDARIES** | OFF / ON | OFF | Rare legendaries, mythicals and Ultra Beasts after the Hall of Fame. |
 | **SHINY CHAINS** | ON / OFF | ON | OFF pauses your chain and keeps it. |
-| **TRAINER TEAMS** | OFF / ON / ON + ITEMS | OFF | Modern Pokémon for trainers; ON + ITEMS adds held items. |
-| **BOSS POWER-UPS** | ON / OFF | ON | With TRAINER TEAMS and WoobleDex: bosses Mega Evolve, use Z-Moves or Terastallize once a battle. |
+| **MODERN TRAINERS** | OFF / ON / ON + ITEMS | OFF | Modern Pokémon for trainers; ON + ITEMS adds held items. |
+| **TRAINER LEVELS** | OFF / MATCH / TOUGH | OFF | Raises weaker trainers' teams to your party's average level; TOUGH puts the bosses a few levels above. |
+| **BOSS POWER-UPS** | ON / OFF | ON | With MODERN TRAINERS and WoobleDex: bosses Mega Evolve, use Z-Moves or Terastallize once a battle. |
 | **SEED** | up to 10 letters | your save's | Type a seed to share or replay a world. |
 | **REROLL SEED** | - / REROLL | - | Draw a new random seed for this save. |
 | **LANGUAGE** | ENGLISH / DEUTSCH / ESPANOL / FRANCAIS / ITALIANO / JAPANESE / PORTUGUES (BR) | ENGLISH | The WoobNav's language. |

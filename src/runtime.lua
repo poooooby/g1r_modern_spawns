@@ -1497,9 +1497,9 @@ return function(deps)
         return
       end
       if ev.mod ~= mod.id then return end
-      -- TRAINER TEAMS never touches the wild tables (src/trainer_runtime.lua
-      -- handles its own change)
-      if ev.key == "trainer_teams" then return end
+      -- MODERN TRAINERS, TRAINER LEVELS and BOSS POWER-UPS never touch the wild tables
+      -- (src/trainer_runtime.lua handles their change)
+      if ev.key == "trainer_teams" or ev.key == "trainer_levels" or ev.key == "boss_power" then return end
       -- LANGUAGE only changes the WoobNav's words (src/woobnav/init.lua): no table is
       -- dropped, so EVERY MAP's rosters and the session memory stay as they are
       if ev.key == "language" then return end

@@ -217,5 +217,38 @@ T.check(BattleTower.roster(data) == own, "back OFF: the tower's own roster")
 T.eq(api.facilitySpecies("crystal_battle_tower"), nil, "OFF: no facility map")
 T.eq(Runtime.wantsHook("trainer.party"), false, "back OFF: the wrapper is gone")
 
+-- ------- TRAINER LEVELS (MATCH), MODERN TRAINERS OFF then ON
+
+set("trainer_levels", "match")
+T.eq(Runtime.wantsHook("trainer.party"), true, "TRAINER LEVELS alone wraps trainer.party")
+game.save.party = { { species = "CYNDAQUIL", level = 40 }, { species = "EGG", level = 1, isEgg = true } }
+local lv, lvOwn, lvMember = battle("FALKNER", "FALKNER1")
+local spread = lvOwn[#lvOwn].level - lvOwn[1].level
+local sum = 0
+for i, mon in ipairs(lv) do
+  sum = sum + mon.level
+  T.check(mon.level > lvOwn[i].level, "Falkner's " .. mon.species .. " is raised (Lv " .. mon.level .. ")")
+  T.eq(mon.name, data.pokemon[mon.species].name, "rebuilt as " .. mon.species)
+  T.check(mon.hp == mon.maxHp and mon.maxHp > lvOwn[i].maxHp, mon.species .. " has its raised stats")
+  local own = lvMember.party[i]
+  if own.moves and #own.moves > 0 and mon.species == lvOwn[i].species then
+    for j, m in ipairs(lvOwn[i].moves) do T.eq(mon.moves[j].id, m.id, "its own custom moves kept") end
+  end
+end
+T.eq(math.floor(sum / #lv + 0.5), 40, "Falkner's team averages the party's 40 (the egg left out)")
+T.eq(lv[#lv].level - lv[1].level, spread, "the spread stays")
+T.eq(lv[#lv].species, "PIDGEOT", "a Lv " .. lv[#lv].level .. " Pidgeotto evolves")
+set("trainer_teams", "on")
+local both = battle("FALKNER", "FALKNER1")
+for i, mon in ipairs(both) do
+  T.eq(mon.level, lv[i].level, "MODERN TRAINERS + MATCH: the same raised level")
+  T.check(types(mon.species).FLYING, "Falkner's raised " .. mon.species .. " is still a Flying type")
+end
+T.check(BattleTower.roster(data) ~= own, "the Battle Tower follows MODERN TRAINERS")
+set("trainer_teams", "off")
+T.check(BattleTower.roster(data) == own, "TRAINER LEVELS leaves the Battle Tower alone")
+set("trainer_levels", "off")
+T.eq(Runtime.wantsHook("trainer.party"), false, "both OFF: no wrapper")
+
 run.release()
 T.finish("modern_spawns trainers (Crystal)")

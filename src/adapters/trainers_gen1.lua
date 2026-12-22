@@ -90,13 +90,25 @@ return function(reg)
     return info.trainerClass .. "#" .. tostring(info.trainerId or 1)
   end
 
-  -- New rows (the data rows are shared: never changed in place).
+  -- TRAINER LEVELS: the player's party levels (eggs left out)
+  function A.playerLevels(game)
+    local out = {}
+    for _, mon in ipairs(game and game.save and game.save.party or {}) do
+      local level = type(mon) == "table" and not mon.isEgg and tonumber(mon.level)
+      if level then out[#out + 1] = level end
+    end
+    return out
+  end
+
+  -- New rows (the data rows are shared: never changed in place); TRAINER LEVELS' new levels
+  -- in battle.levels.
   function A.write(party, battle, species)
     local out = {}
     for i, slot in ipairs(party) do
       local row = {}
       for k, v in pairs(slot) do row[k] = v end
       row.species = species[i] or slot.species
+      if battle.levels and battle.levels[i] then row.level = battle.levels[i] end
       out[i] = row
     end
     return out

@@ -5,6 +5,29 @@ All notable changes to this mod are documented here, in
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-21
+
+### Added
+
+- **TRAINER LEVELS** (option, OFF / MATCH / TOUGH, default OFF; `trainer_levels`,
+  `Config.trainerLevels`): a story trainer whose team is weaker than the player's party is
+  raised, by one amount for its whole team, until the team's average level meets the party's
+  (eggs left out). TOUGH puts Gym Leaders, the rival, villain leaders and other story bosses 2
+  levels above, and the Elite Four, the Champion and the rival's last battle 4 above
+  (`TrainerConfig.levels`). Never lowered, never past Lv 100. A raised Pokémon evolves by its new
+  level (stone, trade and friendship evolutions from Lv 25 / 35), the rival's starter too; with
+  MODERN TRAINERS off, within the cart's own generations. Works with MODERN TRAINERS on or off;
+  the facilities keep their levels. Held items still follow the game's own levels. Off, every
+  team is byte-identical; wild tables are never touched. `settings().trainerLevels` and
+  `trainerTeams().levels` report it.
+
+### Changed
+
+- **TRAINER TEAMS is shown as MODERN TRAINERS.** The stored option key stays `trainer_teams`,
+  so every player keeps their setting.
+- Changing TRAINER LEVELS or BOSS POWER-UPS no longer drops the wild tables (under EVERY MAP that
+  redrew the rosters).
+
 ## [0.23.0] - 2026-12-20
 
 ### Changed

@@ -357,7 +357,8 @@ function Trainers.team(ctx, ix, plan, rows)
       local original = ix.root[c.id]
       local family = plan.map[original]
       if family then
-        local maxStage = plan.exact and plan.exact[original] and (c.stage or 1) or nil
+        -- (a row TRAINER LEVELS raised evolves by its new level, the rival's starter too)
+        local maxStage = not row.raised and plan.exact and plan.exact[original] and (c.stage or 1) or nil
         newId = Trainers.stageFor(ix, ctx.config, family, row.level, c.stage or 1, plan.branch, maxStage)
       end
     end

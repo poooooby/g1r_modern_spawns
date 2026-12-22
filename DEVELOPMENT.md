@@ -61,7 +61,7 @@ exports don't bump it, so test for a newer one by presence,
 | `candidates(opts)` | the candidate pool, filterable by generation (`maxGeneration`, or `generations` = a list), terrain, level range and habitat |
 | `profileOf(speciesId)` | one species' spawn profile (with `candidates`: `timeOfDay` `"day"`/`"night"`/nil, `timeOfDayOnly` when it only comes out then, and `evolvesFrom`, the species it evolves from) |
 | `invalidate()` | drop cached tables |
-| `trainerTeams()` | TRAINER TEAMS: `{ mode, maxGeneration, generations, active }`; `active` while it is not OFF and species are registered (independent of MODERN SPAWNS) |
+| `trainerTeams()` | TRAINER TEAMS (shown as MODERN TRAINERS): `{ mode, maxGeneration, generations, active, levels }`; `active` while it is not OFF and species are registered (independent of MODERN SPAWNS); `levels` is TRAINER LEVELS (`off` / `match` / `tough`) |
 | `trainerTeamFor(class, id, party)` | with the `trainer.party` hook's own arguments for the running game: a copy of the team that battle fields, or nil when TRAINER TEAMS leaves it alone |
 | `trainerIdentity(class, id, party)` | who that battle's trainer is (`"rival"`, `"LEADER:ROXANNE"`, `"FALKNER:FALKNER"`, ...): rematches and rounds share one identity and so one family map; nil when left alone |
 | `facilitySpecies(name)` | a battle facility's one-to-one species map for this save, `{ [original id] = new id }`, or nil (OFF, or no such facility on this cart). Names: `crystal_battle_tower`, `emerald_frontier` (every Frontier facility, the Battle Tents, Pyramid and Pike wild Pokémon), `trainer_hill`, `rs_battle_tower`, `frlg_trainer_tower` |
@@ -270,7 +270,8 @@ SHOT_DIR=<dir> POKEPORT_GAME=crystal POKEPORT_VERSION=crystal WOOBNAV_MAP=ROUTE_
 
 ## Trainer teams
 
-TRAINER TEAMS (OFF / ON / ON + ITEMS, default OFF) lives apart from the wild tables:
+TRAINER TEAMS (option key `trainer_teams`, shown as MODERN TRAINERS; OFF / ON / ON + ITEMS,
+default OFF) lives apart from the wild tables:
 [src/trainers.lua](src/trainers.lua) (pure planner), [src/trainer_items.lua](src/trainer_items.lua)
 (item catalog), [src/trainer_runtime.lua](src/trainer_runtime.lua) (option, cache, hook),
 `src/adapters/trainers_gen<N>.lua` (each game's trainer data and party shape) and
@@ -278,8 +279,22 @@ TRAINER TEAMS (OFF / ON / ON + ITEMS, default OFF) lives apart from the wild tab
 not MODERN SPAWNS, and never touches the wild generator's RNG keys or memory: wild output is
 identical with it ON or OFF.
 
-- **The hook.** `trainer.party` is wrapped at priority -100 only while the option is not OFF,
-  and unwrapped when it goes OFF (on Gen 3 any wrapper reroutes every battle through the
+- **TRAINER LEVELS** (`trainer_levels`, OFF / MATCH / TOUGH, default OFF, independent of
+  TRAINER TEAMS): `trainer_runtime.lua` `levelsFor(battle)` raises a story battle's rows by one
+  amount until the team's mean meets the player's party mean (`adapter.playerLevels(game)`:
+  Gen 1/2 `save.party`, Gen 3 `session.party`, eggs out) plus TOUGH's `bonusOf` (Elite Four,
+  Champion, the rival's `lastTop` battle +4; a Gym, the rival, a villain leader, Gen 3 `story`
+  else Gen 1/2 `boss` +2; `TrainerConfig.levels`). Never lowered, capped at Lv 100; nil when no
+  row rises, so OFF and an already-strong team are byte-identical. The raised levels go to
+  `battle.levels`, which each adapter's `write` applies (Gen 2 rebuilds the Mon and keeps its
+  own custom moves while the species stays). With TRAINER TEAMS on, the planner gets rows at
+  the raised levels with `raised = true` (`Trainers.team` then drops the rival starter's
+  `exact` stage pin, so it evolves); with it off, `evolveOwn` walks `Trainers.stageFor` over an
+  index of the cart's own generations (`ownState`). Held items keep the game's own levels.
+  Facilities never scale. Tests: `tests/trainer_levels_test.lua` (Red) and the TRAINER LEVELS
+  blocks of `trainers_gen2_test` (Crystal) and `trainers_gen3_test` (Emerald).
+- **The hook.** `trainer.party` is wrapped at priority -100 only while TRAINER TEAMS or TRAINER
+  LEVELS is not OFF, and unwrapped when both are OFF (on Gen 3 any wrapper reroutes every battle through the
   engine's mod path). Story trainers only: Gen 2's Battle Tower call (member id 1), link
   battles, Gen 3's trainer ids 0, 1024 and nil pass through.
 - **Identity and families.** A trainer's rematches share an identity (the rival is one across

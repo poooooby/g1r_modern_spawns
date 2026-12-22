@@ -34,7 +34,8 @@ local function load(game)
       idOfSlot[rec.index] = idOfSlot[rec.index] or id
     end
   end
-  local g = { run = run, loader = loader, set = set, api = loader.exports.modern_spawns, data = data }
+  local g = { run = run, loader = loader, set = set, api = loader.exports.modern_spawns, data = data,
+              game = game_ }
   function g.find(className, name)
     local out = {}
     for id, t in pairs(Trainers.pack().trainers) do
@@ -184,6 +185,41 @@ T.check(items >= #roxanne, "Roxanne's Pokemon hold items (" .. items .. ")")
 T.eq(table.concat(wrong, " "), "", "every item is a number in heldItem and item, and does something")
 em.set("trainer_teams", "off")
 T.eq(Runtime.wantsHook("trainer.party"), false, "back OFF: the wrapper is gone")
+
+-- ------- TRAINER LEVELS (MATCH): the game's own team raised, then the modern one
+em.set("trainer_levels", "match")
+T.eq(Runtime.wantsHook("trainer.party"), true, "TRAINER LEVELS alone wraps trainer.party")
+em.game.session = { party = { { species = 280, level = 40 }, { species = 412, level = 5, isEgg = true } } }
+local roxId = em.find("LEADER", "ROXANNE")[1]
+local rox, roxOwn = em.battle(roxId)
+local sum = 0
+for i, row in ipairs(rox) do
+  sum = sum + row.level
+  T.check(row.level > roxOwn[i].level, "Roxanne's #" .. i .. " is raised (Lv " .. row.level .. ")")
+  local sid = em.speciesOf(row)
+  T.check(em.loader.content.pokemon:get(sid) ~= nil, tostring(sid) .. " is registered")
+  T.check(em.api.profileOf(sid) and em.api.profileOf(sid).generation <= 3,
+    tostring(sid) .. " is one of Emerald's own (MODERN TRAINERS off)")
+  if row.species == roxOwn[i].speciesId and type(roxOwn[i].moves) == "table" and #roxOwn[i].moves > 0 then
+    T.eq(H.serialize(row.moves), H.serialize(roxOwn[i].moves), tostring(sid) .. " keeps its own custom moves")
+  end
+end
+T.eq(math.floor(sum / #rox + 0.5), 40, "Roxanne's team averages the party's 40 (the egg left out)")
+T.eq(em.speciesOf(rox[1]), rox[1].level >= 35 and "GOLEM" or "GRAVELER", "a raised Geodude evolves (Lv " .. rox[1].level .. ")")
+em.set("trainer_levels", "tough")
+local roxT = em.battle(roxId)
+local sumT = 0
+for _, row in ipairs(roxT) do sumT = sumT + row.level end
+T.eq(math.floor(sumT / #roxT + 0.5), 42, "TOUGH: Roxanne aims 2 above")
+em.set("trainer_teams", "on")
+local roxM = em.battle(roxId)
+for i, row in ipairs(roxM) do
+  T.eq(row.level, roxT[i].level, "MODERN TRAINERS + TOUGH: the same raised level")
+  T.check(em.types(em.speciesOf(row)).ROCK, "Roxanne's raised " .. tostring(em.speciesOf(row)) .. " is a Rock type")
+end
+em.set("trainer_teams", "off")
+em.set("trainer_levels", "off")
+T.eq(Runtime.wantsHook("trainer.party"), false, "both OFF: no wrapper")
 em.run.release()
 
 -- ======================================================== FireRed

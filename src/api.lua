@@ -95,17 +95,17 @@ return function(deps)
              generations = picked,
              spawnMode = Config.spawnMode(mod), legendaries = Config.legendaries(mod),
              shinyChain = Config.shinyChain(mod), timeOfDay = Runtime.timeOfDay(),
-             trainerTeams = Config.trainerTeams(mod) }
+             trainerTeams = Config.trainerTeams(mod), trainerLevels = Config.trainerLevels(mod) }
   end
 
-  -- TRAINER TEAMS (since 0.15.0): { mode = "off"|"on"|"items", maxGeneration,
-  -- generations, active } -- active while ON with species to draw from
-  -- (independent of MODERN SPAWNS).
+  -- TRAINER TEAMS (since 0.15.0; MODERN TRAINERS in the options): { mode = "off"|"on"|"items",
+  -- maxGeneration, generations, active, levels } -- active while ON with species to draw from
+  -- (independent of MODERN SPAWNS); levels = TRAINER LEVELS "off"|"match"|"tough" (0.24.0).
   local Trainers = deps.Trainers
   exports.trainerTeams = function()
     local gs = Trainers and Trainers.generations and Trainers.generations() or nil
     return { mode = Config.trainerTeams(mod), maxGeneration = gs and gs.max or nil,
-             generations = listOf(gs), active = gs ~= nil }
+             generations = listOf(gs), active = gs ~= nil, levels = Config.trainerLevels(mod) }
   end
   -- Test seam: the moves (with their physical / special category) TRAINER
   -- TEAMS' held items are chosen by for species `id` at `level`, or nil.

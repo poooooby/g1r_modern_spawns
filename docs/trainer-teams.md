@@ -1,6 +1,7 @@
-# 🥊 Trainer Teams
+# 🥊 Modern Trainers
 
-With **TRAINER TEAMS** on, the trainers you battle field Pokémon from the generations you allow.
+With **MODERN TRAINERS** on, the trainers you battle field Pokémon from the generations you allow.
+**TRAINER LEVELS** keeps them a match for your team as you go.
 [Back to the README](../README.md)
 
 ## Teams that still feel right
@@ -10,9 +11,10 @@ teams. Every Gym Leader and Elite Four member keeps their type, so Brock still t
 types and Phoebe Ghosts, and they favour the stronger Pokémon of that type for their level.
 🌋 Team Magma and 🌊 Team Aqua keep their element too: Maxie, his admins and his grunts send out
 Fire and Ground types and never a Water one, while Archie's side fields Water types and never a
-Fire one. Levels and team sizes stay the game's own, and legendaries and Ultra Beasts never join a trainer's team.
+Fire one. Team sizes stay the game's own, and so do levels unless TRAINER LEVELS is on.
+Legendaries and Ultra Beasts never join a trainer's team.
 
-TRAINER TEAMS works whether MODERN SPAWNS is on or off. It follows your save's seed, so the same
+MODERN TRAINERS works whether MODERN SPAWNS is on or off. It follows your save's seed, so the same
 seed always gives the same teams.
 
 ## A rival who grows with you
@@ -33,9 +35,29 @@ seed always gives the same teams.
 
 Each Pokémon there keeps its set's item, nature and training, and gets moves of its own species.
 
-- Switching TRAINER TEAMS in the middle of a challenge changes the opponents still to come.
+- Switching MODERN TRAINERS in the middle of a challenge changes the opponents still to come.
 - With only a few generations allowed there are fewer Pokémon to swap in, so the facilities
   change less.
+
+## 📈 Trainer levels
+
+Grinding ahead, or catching up with a team from the box? With **TRAINER LEVELS** on, a story
+trainer whose team is weaker than yours brings it up to your level as the battle starts.
+
+- **MATCH:** the team's average level meets your party's average. Eggs don't count.
+- **TOUGH:** the same, with Gym Leaders, your rival and the villain team leaders 2 levels above
+  your average, and the Elite Four, the Champion and your rival's last battle 4 above.
+- **Only ever up.** A team that's already as strong as yours keeps its own levels, and the whole
+  team rises together, so its ace stays its ace.
+- **They evolve as they climb.** A Pidgey raised to Lv 30 battles as a Pidgeotto, and your
+  rival's starter evolves too. Evolutions by stone, trade or friendship happen from Lv 25 for a
+  second stage and Lv 35 for a third.
+- With MODERN TRAINERS off, the game's own Pokémon rise and evolve within your game's own
+  generations: on Red, Onix stays an Onix.
+- A Pokémon with special moves of its own keeps them while it stays the same species. One that
+  evolves gets moves of its new form.
+- Story trainers only: the Battle Tower, the Battle Frontier, Trainer Hill and the Trainer Tower
+  keep their own levels.
 
 ## 🎒 Held items (ON + ITEMS)
 

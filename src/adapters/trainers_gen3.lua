@@ -272,6 +272,18 @@ return function(reg, mod, world)
     return ok and tonumber(num) or nil
   end
 
+  -- TRAINER LEVELS: the player's party levels (eggs left out)
+  function A.playerLevels(game)
+    local out = {}
+    local party = game and game.session and game.session.party
+    for _, mon in ipairs(type(party) == "table" and party or {}) do
+      local sp = type(mon) == "table" and tonumber(mon.species or mon.speciesId) or 0
+      local level = type(mon) == "table" and tonumber(mon.level)
+      if level and sp ~= 0 and sp ~= 412 and not mon.isEgg and not mon.egg then out[#out + 1] = level end
+    end
+    return out
+  end
+
   -- ------------------------------------------------------------ write
 
   function A.write(party, battle, species, items)
@@ -280,13 +292,15 @@ return function(reg, mod, world)
       local copy = {}
       for k, v in pairs(row) do copy[k] = v end
       local newId = species[i]
+      local level = battle.levels and battle.levels[i] or battle.rows[i].level
+      if battle.levels and battle.levels[i] then copy.level = level end
       if newId and newId ~= battle.rows[i].species then
         local slot = slotOf(newId)
         if slot then
           copy.species, copy.speciesId = slot, slot
           copy.nickname = nil
           if battle.rows[i].customMoves and A.Planner then
-            copy.moves = A.builtSet(A.Planner, newId, battle.rows[i].level)
+            copy.moves = A.builtSet(A.Planner, newId, level)
           else
             copy.moves = nil
           end

@@ -26,7 +26,7 @@ return {
       { "GEN 1-7", "7" }, { "GEN 1-8", "8" }, { "GEN 1-9", "9" },
       { "CUSTOM", "custom" },
     },
-    description = "Which generations wild Pokemon (and, with TRAINER TEAMS, trainers' Pokemon) may come from. GEN 1-N: Gen 1 through N. CUSTOM: any mix (Gen 3-8, or Gen 1, 3 and 6), picked with the GEN 1 .. GEN 9 rows that appear below it. With only the game's own Pokemon (no species mod), GEN 1 shuffles Red/Blue/Yellow's 151, Gold/Silver/Crystal mix their 251 and the Gen 3 games their 386. A species mod adds more: national_dex (Red/Blue/Yellow), national_dex_gen3 (FireRed to Emerald). MODERN SPAWNS OFF gives the original tables.",
+    description = "Which generations wild Pokemon (and, with MODERN TRAINERS, trainers' Pokemon) may come from. GEN 1-N: Gen 1 through N. CUSTOM: any mix (Gen 3-8, or Gen 1, 3 and 6), picked with the GEN 1 .. GEN 9 rows that appear below it. With only the game's own Pokemon (no species mod), GEN 1 shuffles Red/Blue/Yellow's 151, Gold/Silver/Crystal mix their 251 and the Gen 3 games their 386. A species mod adds more: national_dex (Red/Blue/Yellow), national_dex_gen3 (FireRed to Emerald). MODERN SPAWNS OFF gives the original tables.",
   },
   -- CUSTOM's picks: shown only while GENERATIONS is CUSTOM (the Manager has no
   -- checkbox list; visible_if keeps them in the schema and stored options)
@@ -115,12 +115,21 @@ return {
     description = "ON: win or catch the same species again and again to build a chain. The longer it gets, the more often that species appears (every encounter from 9 in a row), the likelier it is to be shiny, and from 10 / 25 / 40 it has 1 / 2 / 3 perfect stats. Running from it or blacking out ends the chain. Shinies and stats need a mod that applies them (Wilds of Hoenn). OFF: nothing is counted or changed; a chain you had is kept for later.",
   },
   {
+    -- shown as MODERN TRAINERS; the stored key stays trainer_teams so settings carry over
     key = "trainer_teams",
-    label = "TRAINER TEAMS",
+    label = "MODERN TRAINERS",
     type = "choice",
     default = "off",
     choices = { { "OFF", "off" }, { "ON", "on" }, { "ON + ITEMS", "items" } },
     description = "ON: trainers, gym leaders, the Elite Four, the rival and the end-game facilities field Pokemon from the generations GENERATIONS allows, chosen to fit their original teams. A gym keeps its type, and the rival's Pokemon stay the same lines from fight to fight, evolving as they level up. Levels and team sizes are the game's own. ON + ITEMS: they also hold fitting items, more as the game goes on: nothing new in the rival's first battle or from ordinary trainers early on, a Berry or booster on an early Gym Leader's strongest Pokemon, competitive items from about Lv 35, and items on every Pokemon of the Elite Four, the Champion and the rival's last battle (Gold/Silver/Crystal and the Gen 3 games; newer items like Life Orb or Eviolite need WoobleDex and a GENERATIONS range that includes them). Works whether MODERN SPAWNS is on or off, from the save's seed. OFF: the game's own teams.",
+  },
+  {
+    key = "trainer_levels",
+    label = "TRAINER LEVELS",
+    type = "choice",
+    default = "off",
+    choices = { { "OFF", "off" }, { "MATCH", "match" }, { "TOUGH", "tough" } },
+    description = "MATCH: when a trainer's team is weaker than yours, its levels go up until its average meets your party's average level; a team already as strong keeps its own levels. Its Pokemon evolve when they reach their new levels (an evolution by stone, trade or friendship from Lv 25 for a second stage and 35 for a third). TOUGH: the same, with Gym Leaders, the rival and villain leaders 2 levels above your average, and the Elite Four, the Champion and the rival's last battle 4 above. Story trainers only: the Battle Tower, the Battle Frontier and other facilities keep their own levels. Works with MODERN TRAINERS on or off. OFF: the game's own levels.",
   },
   {
     key = "boss_power",

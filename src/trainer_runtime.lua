@@ -1,5 +1,6 @@
--- TRAINER TEAMS wiring: the option, the generation cap, the save's seed, the
--- trainer.party hook and the facility wrappers.
+-- TRAINER TEAMS wiring (MODERN TRAINERS in the options): the option, the generation cap, the
+-- save's seed, the trainer.party hook and the facility wrappers; and TRAINER LEVELS, which
+-- raises a story trainer's levels to the player's party (with MODERN TRAINERS on or off).
 --
 -- Independent of MODERN SPAWNS (the wild tables): it follows GENERATIONS and
 -- the save's seed only. The hook is wrapped only while TRAINER TEAMS is ON,
@@ -23,6 +24,8 @@ return function(deps)
   local identities -- the cart's trainer data, read once
 
   local function mode() return Config.trainerTeams(mod) end
+  local function levelsMode() return Config.trainerLevels(mod) end
+  local own = { key = nil } -- TRAINER LEVELS with MODERN TRAINERS off: the cart's own families
 
   -- The generations in force (a Config.genSet), or nil (OFF, no species at
   -- all, or none of the picked generations registered). MODERN SPAWNS
@@ -38,7 +41,10 @@ return function(deps)
     return gs and gs.max or nil
   end
 
-  function TR.invalidate() cache = { key = nil } end
+  function TR.invalidate()
+    cache = { key = nil }
+    own = { key = nil }
+  end
 
   local function state()
     local gs = TR.generations()
@@ -241,20 +247,126 @@ return function(deps)
     if api and api.setTrainerPlanner then pcall(api.setTrainerPlanner, TR.powerAsked) end
   end
 
+  -- ------------------------------------------------------- TRAINER LEVELS
+
+  -- The player's party average level (eggs left out), or nil.
+  local function playerAverage()
+    if not adapter.playerLevels then return nil end
+    local ok, levels = pcall(adapter.playerLevels, mod.game)
+    if not ok or type(levels) ~= "table" or #levels == 0 then return nil end
+    local sum = 0
+    for _, l in ipairs(levels) do sum = sum + l end
+    return sum / #levels
+  end
+  TR.playerAverage = playerAverage
+
+  -- How many levels above the player's average a battle aims under TOUGH: the Elite Four, the
+  -- Champion and the rival's last battle `elite`; a Gym Leader, the rival, a villain leader or
+  -- another story boss `boss`; everyone else 0.
+  local function bonusOf(battle)
+    local rules = Config.TrainerConfig.levels.tough
+    local info = identityInfo(battle.identity)
+    local rival = battle.identity == "rival" or battle.rival or (info and info.rival)
+    if battle.elite then return rules.elite end
+    if rival and info and info.lastTop then
+      local top = 0
+      for _, row in ipairs(battle.rows) do top = math.max(top, row.level) end
+      if top >= info.lastTop then return rules.elite end
+    end
+    -- (Gen 3 `story`: its `boss` also takes in every COOLTRAINER)
+    local boss
+    if battle.story ~= nil then boss = battle.story else boss = battle.boss end
+    if boss or rival or battle.gymType or battle.villain == "leader" then return rules.boss end
+    return 0
+  end
+
+  -- TRAINER LEVELS: the battle's new level per row ({ [i] = level }), or nil to keep the game's
+  -- own. The team is raised by one amount for every Pokemon, so its spread stays, until its
+  -- average meets the player's (plus TOUGH's bonus); never lowered.
+  local function levelsFor(battle)
+    local lm = levelsMode()
+    if lm == "off" then return nil end
+    local avg = playerAverage()
+    if not avg then return nil end
+    local sum = 0
+    for _, row in ipairs(battle.rows) do sum = sum + row.level end
+    local target = avg + (lm == "tough" and bonusOf(battle) or 0)
+    local raise = math.floor(target - sum / #battle.rows + 0.5)
+    if raise <= 0 then return nil end
+    local cap = Config.TrainerConfig.levels.max_level
+    local out = {}
+    for i, row in ipairs(battle.rows) do out[i] = math.min(cap, row.level + raise) end
+    return out
+  end
+  TR.levelsFor = levelsFor
+
+  -- MODERN TRAINERS off: the cart's own species and generations (Golbat becomes Crobat on Gold,
+  -- never on Red), for evolving a raised Pokemon.
+  local function ownState()
+    local pool = Runtime.pool()
+    if not pool then return nil end
+    local seed = Runtime.seed()
+    local cart = adapter.cartGeneration or 1
+    local key = table.concat({ seed, cart, Runtime.dataVersion(), ALGO }, ":")
+    if own.key == key then return own end
+    local gens = {}
+    for g = 1, cart do gens[g] = true end
+    own = { key = key, seed = seed, ix = Planner.index(pool, tostring(cart), gens) }
+    return own
+  end
+
+  -- The game's own Pokemon at their new levels: each evolves as far as its level reaches (a
+  -- branching one, Eevee, the same way for one trainer every time).
+  local function evolveOwn(battle, levels)
+    local os_ = ownState()
+    local species = {}
+    for i, row in ipairs(battle.rows) do
+      local c = os_ and os_.ix.byId[row.species]
+      local newId
+      if c then
+        local identity = row.identity or battle.identity
+        local function branch(nodeId, n)
+          local rng = Rng.new(Rng.hash(os_.seed, "trainers", "levels", identity, "branch", nodeId))
+          return rng:int(1, n)
+        end
+        newId = Planner.stageFor(os_.ix, Config.TrainerConfig, c.id, levels[i], c.stage or 1, branch)
+      end
+      species[i] = newId or row.species
+    end
+    return species
+  end
+
   -- The new party for a battle, or nil to leave it as it is.
   function TR.party(class, id, party)
-    local st = state()
-    if not st then return nil end
     local battle = adapter.read(class, id, party)
     if not battle then return nil end
+    local levels = levelsFor(battle)
+    local st = state()
+    if not st then
+      -- MODERN TRAINERS off (or nothing to draw from): only TRAINER LEVELS
+      if not levels then return nil end
+      battle.levels = levels
+      return adapter.write(party, battle, evolveOwn(battle, levels))
+    end
+    -- the rows the team is planned at: raised ones evolve by their new level
+    local rows = battle.rows
+    if levels then
+      rows = {}
+      for i, row in ipairs(battle.rows) do
+        local r = {}
+        for k, v in pairs(row) do r[k] = v end
+        r.level, r.raised = levels[i], levels[i] ~= row.level or nil
+        rows[i] = r
+      end
+    end
     local plan = planFor(st, battle.identity,
       { appearances = battle.rows, gymType = battle.gymType, rival = battle.rival, team = battle.team })
-    local species = Planner.team(st.ctx, st.ix, plan, battle.rows)
+    local species = Planner.team(st.ctx, st.ix, plan, rows)
     -- a two-opponent battle: a row of the other trainer follows that trainer's plan
     for i, row in ipairs(battle.rows) do
       if row.identity and row.identity ~= battle.identity then
         local other = planFor(st, row.identity, { appearances = { row } })
-        species[i] = Planner.team(st.ctx, st.ix, other, { row })[1]
+        species[i] = Planner.team(st.ctx, st.ix, other, { rows[i] })[1]
       end
     end
     local items = itemsFor(st, battle, species)
@@ -272,6 +384,7 @@ return function(deps)
       end
       offerPlanner()
     end
+    battle.levels = levels
     return adapter.write(party, battle, species, items, st)
   end
 
@@ -303,12 +416,14 @@ return function(deps)
     return out
   end
 
-  -- Wrap the hook while ON, unwrap it while OFF; the facilities likewise.
+  -- Wrap the hook while MODERN TRAINERS or TRAINER LEVELS is on, unwrap it while both are OFF;
+  -- the facilities follow MODERN TRAINERS only (TRAINER LEVELS leaves them alone).
   function TR.sync()
     local on = mode() ~= "off"
-    if on and not unwrap then
+    local hooked = on or levelsMode() ~= "off"
+    if hooked and not unwrap then
       unwrap = mod.hooks:wrap("trainer.party", onParty, HOOK_PRIORITY)
-    elseif not on and unwrap then
+    elseif not hooked and unwrap then
       pcall(unwrap)
       unwrap = nil
     end
