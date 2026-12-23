@@ -13,6 +13,7 @@ return function(deps)
   local mod, Config, Rng, Runtime, Planner, Items, adapter =
     deps.mod, deps.Config, deps.Rng, deps.Runtime, deps.Planner, deps.Items, deps.adapter
   local facilities = deps.facilities
+  local Starters = deps.Starters -- STARTER CHOICE's lines (src/starters.lua), optional
   local Power = deps.Power -- BOSS POWER-UPS (src/trainer_power.lua), optional
   local log = mod.log
   local HOOK_PRIORITY = -100
@@ -26,6 +27,7 @@ return function(deps)
   local function mode() return Config.trainerTeams(mod) end
   local function levelsMode() return Config.trainerLevels(mod) end
   local own = { key = nil } -- TRAINER LEVELS with MODERN TRAINERS off: the cart's own families
+  local swap = { key = nil } -- STARTER CHOICE with MODERN TRAINERS off: every registered family
 
   -- The generations in force (a Config.genSet), or nil (OFF, no species at
   -- all, or none of the picked generations registered). MODERN SPAWNS
@@ -44,6 +46,7 @@ return function(deps)
   function TR.invalidate()
     cache = { key = nil }
     own = { key = nil }
+    swap = { key = nil }
   end
 
   local function state()
@@ -71,14 +74,36 @@ return function(deps)
     return identities[identity]
   end
 
+  -- STARTER CHOICE: the player's pick from another region ({ dex, gen, ball }), or nil
+  -- (src/starter_choice/init.lua sets the source; none, or the cart's own pick, = nil)
+  local starterPick = function() return nil end
+  function TR.setStarterSource(fn)
+    starterPick = type(fn) == "function" and fn or function() return nil end
+  end
+  local function pick()
+    local ok, p = pcall(starterPick)
+    return ok and type(p) == "table" and tonumber(p.dex) and p or nil
+  end
+
+  local function isRival(identity, fallback)
+    local info = identityInfo(identity) or fallback
+    return identity == "rival" or (info and info.rival == true) or false
+  end
+
   local function planFor(st, identity, fallback)
-    local plan = st.plans[identity]
+    -- the rival's line from the region of a STARTER CHOICE pick (MODERN TRAINERS' fair rule:
+    -- yours beats the rival's); nil, the plan is exactly as before
+    local p = pick()
+    local hint = p and isRival(identity, fallback) and Starters
+      and Starters.counterOf(p.dex, "fair") or nil
+    local key = hint and (identity .. ":starter:" .. hint) or identity
+    local plan = st.plans[key]
     if plan then return plan end
     local info = identityInfo(identity) or fallback
     plan = Planner.planIdentity(st.ctx, st.ix, identity, info.appearances, info.gymType,
                                 identity == "rival" or info.rival == true,
-                                info.team and Planner.TEAM_THEMES[info.team] or nil)
-    st.plans[identity] = plan
+                                info.team and Planner.TEAM_THEMES[info.team] or nil, hint)
+    st.plans[key] = plan
     return plan
   end
 
@@ -336,6 +361,52 @@ return function(deps)
     return species
   end
 
+  -- STARTER CHOICE with MODERN TRAINERS off: every species registered, so the rival can take
+  -- the counter line of any region (`swap`, declared above).
+  local function swapIndex()
+    local pool = Runtime.pool()
+    if not pool then return nil end
+    local key = Runtime.dataVersion()
+    if swap.key == key then return swap.ix end
+    local gens = {}
+    for _, c in ipairs(pool.list) do gens[c.gen] = true end
+    swap = { key = key, ix = Planner.index(pool, "starter", gens) }
+    return swap.ix
+  end
+
+  -- The rival's starter line becomes the line from the region of the player's STARTER CHOICE
+  -- pick that beats it (the game's own rule), at the same stage, in place in `species`.
+  -- Returns true when a Pokemon changed.
+  local function rivalSwap(battle, species)
+    local p = pick()
+    if not (p and Starters) then return false end
+    if not isRival(battle.identity, { rival = battle.rival }) then return false end
+    local ix = swapIndex()
+    local toDex = Starters.counterOf(p.dex, "beats")
+    if not (ix and toDex) then return false end
+    local toRoot
+    for _, r in ipairs(ix.roots) do
+      if ix.byId[r] and ix.byId[r].dex == toDex then toRoot = r break end
+    end
+    if not toRoot then return false end
+    local seed = Runtime.seed()
+    local function branch(nodeId, n)
+      return Rng.new(Rng.hash(seed, "trainers", "starter", nodeId)):int(1, n)
+    end
+    local changed = false
+    for i, row in ipairs(battle.rows) do
+      if not (row.identity and row.identity ~= battle.identity) then
+        local new = Planner.starterSwap(ix, Config.TrainerConfig, species[i], toRoot, branch)
+        if new then
+          species[i] = new
+          changed = true
+        end
+      end
+    end
+    return changed
+  end
+  TR.rivalSwap = rivalSwap
+
   -- The new party for a battle, or nil to leave it as it is.
   function TR.party(class, id, party)
     local battle = adapter.read(class, id, party)
@@ -343,10 +414,18 @@ return function(deps)
     local levels = levelsFor(battle)
     local st = state()
     if not st then
-      -- MODERN TRAINERS off (or nothing to draw from): only TRAINER LEVELS
-      if not levels then return nil end
+      -- MODERN TRAINERS off (or nothing to draw from): TRAINER LEVELS and STARTER CHOICE's rival
+      local species
+      if levels then
+        species = evolveOwn(battle, levels)
+      else
+        species = {}
+        for i, row in ipairs(battle.rows) do species[i] = row.species end
+      end
+      local swapped = rivalSwap(battle, species)
+      if not levels and not swapped then return nil end
       battle.levels = levels
-      return adapter.write(party, battle, evolveOwn(battle, levels))
+      return adapter.write(party, battle, species)
     end
     -- the rows the team is planned at: raised ones evolve by their new level
     local rows = battle.rows
@@ -420,7 +499,7 @@ return function(deps)
   -- the facilities follow MODERN TRAINERS only (TRAINER LEVELS leaves them alone).
   function TR.sync()
     local on = mode() ~= "off"
-    local hooked = on or levelsMode() ~= "off"
+    local hooked = on or levelsMode() ~= "off" or pick() ~= nil
     if hooked and not unwrap then
       unwrap = mod.hooks:wrap("trainer.party", onParty, HOOK_PRIORITY)
     elseif not hooked and unwrap then
@@ -433,6 +512,10 @@ return function(deps)
   function TR.install()
     TR.sync()
     Runtime.onInvalidate(TR.invalidate)
+    -- a STARTER CHOICE pick lives in the save: another save may need the hook (or not)
+    for _, name in ipairs({ "save.loaded", "save.created", "checkpoint.restored" }) do
+      mod.events:on(name, function() TR.sync() end)
+    end
     mod.events:on("mod.options_changed", function(ev)
       if type(ev) == "table" and ev.mod == mod.id then
         TR.invalidate()

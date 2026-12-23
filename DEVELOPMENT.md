@@ -39,7 +39,7 @@ exports don't bump it, so test for a newer one by presence,
 | `generation()` | `1` (Red/Blue/Yellow), `2` (Gold/Silver/Crystal) or `3` (FireRed/LeafGreen/Ruby/Sapphire/Emerald): which shapes the table functions return |
 | `maxGeneration()` | the highest generation in force, or nil |
 | `generations()` | the generations in force, ascending (`{ 1, 3, 6 }` under CUSTOM), or nil while inactive |
-| `settings()` | `{ enabled, maxGeneration, generations, spawnMode, legendaries, shinyChain, timeOfDay, trainerTeams }` as the player set them (`timeOfDay`: `"off"`, `"prefer"` or `"strict"`; `trainerTeams`: `"off"`, `"on"` or `"items"`) |
+| `settings()` | `{ enabled, maxGeneration, generations, spawnMode, legendaries, shinyChain, timeOfDay, trainerTeams, starterChoice }` as the player set them (`timeOfDay`: `"off"`, `"prefer"` or `"strict"`; `trainerTeams`: `"off"`, `"on"` or `"items"`) |
 | `period()` | `"day"` or `"night"` on the clock TIME OF DAY SPAWNS follows (WoobleDex's Clock Source on Ruby/Sapphire/Emerald, the device's on FireRed/LeafGreen and Red/Blue/Yellow, the cart's on Gold/Silver/Crystal), whatever the option is set to; nil without a clock |
 | `spawnMode()` | `"seeded"` (LIMITED), `"map"`, `"random"` or `"complete"`; under RANDOM there is no fixed table, so `tableFor` / `superRodFor` / `explain` return nil |
 | `seed()` / `setSeed(text)` / `rerollSeed()` | read or change the loaded save's seed |
@@ -65,10 +65,14 @@ exports don't bump it, so test for a newer one by presence,
 | `trainerTeamFor(class, id, party)` | with the `trainer.party` hook's own arguments for the running game: a copy of the team that battle fields, or nil when TRAINER TEAMS leaves it alone |
 | `trainerIdentity(class, id, party)` | who that battle's trainer is (`"rival"`, `"LEADER:ROXANNE"`, `"FALKNER:FALKNER"`, ...): rematches and rounds share one identity and so one family map; nil when left alone |
 | `facilitySpecies(name)` | a battle facility's one-to-one species map for this save, `{ [original id] = new id }`, or nil (OFF, or no such facility on this cart). Names: `crystal_battle_tower`, `emerald_frontier` (every Frontier facility, the Battle Tents, Pyramid and Pike wild Pokémon), `trainer_hill`, `rs_battle_tower`, `frlg_trainer_tower` |
+| `starter()` | the save's STARTER CHOICE pick from another region: `{ dex, generation, ball, species }` (`ball` `"grass"`/`"fire"`/`"water"`, `species` the registry id), or nil (no pick, or the cart's own starter). Since 0.25.0 |
+| `starterChoice()` | `{ enabled }`: STARTER CHOICE's option (false on Yellow). Since 0.25.0 |
 
 Every return value is a copy. The event `mod.modern_spawns.tables_changed` fires whenever
 tables are regenerated, and `mod.modern_spawns.period_changed { period, previous }` when TIME OF
-DAY SPAWNS sees the clock turn (a mod holding visible spawns can redraw them). WoobleSpawns wraps `encounter.roll`, `encounter.fishing`,
+DAY SPAWNS sees the clock turn (a mod holding visible spawns can redraw them), and
+`mod.modern_spawns.starter_chosen { dex, gen, ball }` when the player takes a starter on a
+STARTER CHOICE screen. WoobleSpawns wraps `encounter.roll`, `encounter.fishing`,
 `encounter.table` and `encounter.species` as the innermost wrapper (priority -100), so its
 tables are what the engine rolls; outer mods can still suppress an encounter or post-process
 it through `encounter.species` (see "Changing species on top" below).
@@ -267,6 +271,42 @@ stand-in Store hook where the Gear is switched off on the machine):
 ```sh
 SHOT_DIR=<dir> POKEPORT_GAME=crystal POKEPORT_VERSION=crystal WOOBNAV_MAP=ROUTE_29   POKEPORT_DRIVER=mods/modern_spawns/tests/drivers/woobnav_probe.lua love .
 ```
+
+## Starter choice
+
+`src/starters.lua` (pure: lines by generation, `candidates`, `counterOf`) and
+`src/starter_choice/` (loaded optionally from `main.lua`; a failure leaves everything else
+working):
+
+| File | What it does |
+|---|---|
+| `init.lua` | the lists (`S.list(ball)`: registered first stages of the ball's element within `Runtime.registeredGenerations()`, plus the cart's own, opening on it), the picker (`S.open`, `tick` with hold-repeat 0.35 / 0.14 s, the cry once settled, `slide()` over 0.18 s), per-ball session memory, the save record (`mod.save` `starter` = `{ dex, gen, ball }`, cleared for the cart's own) and the rival's line (`S.rivalDex(p)`: `counterOf` `beats`, or `fair` under MODERN TRAINERS) |
+| `view.lua` | the region card / arrow column (or, on RSE, a taller card with its dots and an arrow chip beside it) in `render.hud` at priority 110, game pixels mapped by `compat.lua`; `withSlide` turns the game's one draw of the picture into two quad-cropped draws (old leaving, new arriving), and centres a settled picture in its box (`measure` / `offsetOf`, by species where the pack animates); `input.pointer` taps on the arrows. Both hooks are wrapped only while a picker is open (`attach` / `detach`) |
+| `compat.lua` | WoobleView `uiMap()`, OmniUI's exports / `overlay` option, WoobleOS layers on top (`woobBusy`) |
+| `omni.lua` | OmniUI: `registerScreen("modern_spawns_starter")` (picked over OmniUI's own kinds) drawing a card per ball in its theme from `Host.omniModel(state)`; the game's own screen keeps the input. Also keeps OmniUI's own starter renderer (which calls `onDone` itself and so gave the starter twice) off our bag |
+| `gen1.lua` | Red/Blue `oaks_lab.lua` rows through `script.command`: `push_screen DexEntryMenu` (the page's `update` / `draw` overridden on the instance, the species swapped in place), `ask`, `_OaksLabReceivedMonText`, `give_pokemon`, the rival's line; `load_player_starter_name` |
+| `gen2.lua` | Elm's `pokepic` / `cry` / `waitbutton` (the instance's `pollWaitButton` ticks the picker) / `writetext` (the name swapped in `vm.text` for that box) / `getmonname` / `givepoke` |
+| `frlg.lua` | after `showmonpic VAR_TEMP_2` a native wait (`ctx.mode = "native"`, `nativePoll`) ticks the picker; A writes `VAR_TEMP_2` / `VAR_TEMP_3` (the rival) through `setvar` rows; the confirm text goes through our own text key; `MonPic.draw` wrapped once (`__modernSpawnsStarter`) to slide, centre and refresh the animated frame |
+| `rse.lua` | the engine's `StarterChoose` wrapped once and re-pointed: `species` (label, picture, Emerald's give, `IsStarterInParty`, the credits: the open bag's picker, else the saved pick for that ball), `frame` (up / down in `input`), `open` (records the pick before the screen's `onDone`, arms a one-shot `Party.giveMonToPlayer` swap for Ruby/Sapphire's named gift) |
+
+After the pick the game's flags stay the ball's (Red `EVENT_CHOSE_*`, Crystal
+`EVENT_GOT_*_FROM_ELM`, Gen 3 `VAR_STARTER_MON`: the rival, the roamer). What names the
+starter later is answered with the pick: Red `load_player_starter_name` (`gen1.lua`), FR/LG
+`specialvar GetStarterSpecies` (`frlg.lua`), RSE's type lesson `loadword` and Ruby/Sapphire's
+`specialvar IsStarterInParty` (`rse.lua` `H.sync`, a `script.command` wrap only while a pick is
+saved; Emerald's goes through `StarterChoose.species`).
+
+Trainers: `trainer_runtime.lua` wraps `trainer.party` while a pick exists; with MODERN TRAINERS
+off `rivalSwap` swaps the rival's starter-line rows for the counter line at the same stage
+(`Trainers.starterSwap`); on, `planIdentity`'s 8th argument `hint` makes the rival's tier 1
+that line when every appearance fits. No pick: teams byte-identical, no `ALGO` bump.
+
+Tests: `tests/starter_choice_test.lua` (Red: lists, GENERATIONS / CUSTOM / OFF / Yellow, the Oak's
+Lab rows, the rival with MODERN TRAINERS off and on), `tests/starter_choice_gen3_test.lua`
+(Emerald and Ruby through the real `StarterChoose`, FireRed's lists). The engine probe
+`tests/drivers/starter_probe.lua` (Red, Crystal, FireRed, Ruby, Emerald) shoots each screen,
+mid-slide included; `STARTER_ONLY=3`, `STARTER_NOPACK=1` (Gen 3: the engine's own pictures),
+`STARTER_NOOMNI=1` (OmniUI's overlay off in memory).
 
 ## Trainer teams
 

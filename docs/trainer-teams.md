@@ -23,7 +23,8 @@ seed always gives the same teams.
   evolves as its level rises. Rematches and repeat trainers keep their lines too.
 - ⚖️ **A fair first battle:** your rival leads with a modern starter that YOUR starter beats
   (pick a Grass starter and your rival leads with a Water one). It evolves exactly when the
-  original rival's starter would.
+  original rival's starter would. Took a starter from another region with
+  [STARTER CHOICE](starters.md)? His comes from that same region.
 
 ## The end game too
 

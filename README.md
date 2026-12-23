@@ -26,7 +26,8 @@ Emerald**.
 - 📚 **Catch them all in the region you grew up in.** By default every first-stage Pokémon in
   your range lives somewhere in the wild, and none of them is buried behind 1-in-500 odds.
 - 🎛️ **Make it your own.** Choose which generations appear, how often the wild changes, and
-  whether to add day and night rosters, modern trainer teams or legendaries.
+  whether to add day and night rosters, a starter from any region, modern trainer teams or
+  legendaries.
 
 ## ✨ What's inside
 
@@ -49,6 +50,14 @@ Ledyba keep to the daytime. Lean the odds towards each Pokémon's own hour, or k
 to it, like Gold, Silver and Crystal.
 
 ➡️ [How day and night work](docs/day-and-night.md)
+
+### 🎒 Choose your starter
+
+Open a ball at the professor's table and press up or down: you can look through the starters
+of every region you allow, each ball keeping its type. A card names the region, the Pokémon
+slides in, and your rival takes the starter from the same region.
+
+➡️ [Choosing your starter, region by region](docs/starters.md)
 
 ### 🥊 Modern trainers
 
@@ -102,6 +111,7 @@ Open **OPTIONS → WOOBLESPAWNS**, the shortcut at the bottom of the game's own 
 | **MODERN SPAWNS** | ON / OFF | ON | OFF keeps the game's original wild Pokémon. |
 | **GENERATIONS** | GEN 1 … GEN 1-9 / CUSTOM | GEN 1-9 | Which generations can appear, wild and on trainers' teams. CUSTOM lets you switch each one on or off. |
 | **GENERATION X** | ON / OFF | OFF | Adds WoobleDex's fan-made Generation X starters (Browt, Pombon, Gecqua and their evolutions) to whatever GENERATIONS picks. |
+| **STARTER CHOICE** | ON / OFF | ON | Press up or down on the starter screen to pick a starter from any region you allow. |
 | **SPAWN MODE** | LIMITED / EVERY MAP / RANDOM / COMPLETE | COMPLETE | How often the wild changes. |
 | **TIME OF DAY SPAWNS** | OFF / PREFER / STRICT | OFF | Day and night rosters. |
 | **LEGENDARIES** | OFF / ON | OFF | Rare legendaries, mythicals and Ultra Beasts after the Hall of Fame. |

@@ -82,6 +82,15 @@ return {
     description = "ON lets WoobleDex's fan-made Generation X starters (Browt, Pombon, Gecqua and their evolutions) appear alongside the generations GENERATIONS picks. OFF keeps them out of the wild and trainers' teams. Needs WoobleDex.",
   },
   {
+    -- src/starter_choice/: the starter screen's region card and up/down arrows
+    key = "starter_choice",
+    label = "STARTER CHOICE",
+    type = "choice",
+    default = "on",
+    choices = { { "ON", "on" }, { "OFF", "off" } },
+    description = "ON: when you look at a starter's Poke Ball, press up or down to swap it for the same type's starter from another region GENERATIONS allows (the Grass ball cycles Bulbasaur, Chikorita, Treecko and on), with a card naming its region. Your rival then takes the matching starter from that region. Starters past the game's own need WoobleDex. Red, Blue, Gold, Silver, Crystal, FireRed, LeafGreen, Ruby, Sapphire and Emerald; Yellow keeps its Pikachu. OFF: the game's own three.",
+  },
+  {
     key = "spawn_mode",
     label = "SPAWN MODE",
     type = "choice",

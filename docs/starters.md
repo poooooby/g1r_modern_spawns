@@ -1,0 +1,62 @@
+# 🎒 Choose your starter
+
+Any region's starter, right at the professor's table.
+[Back to the README](../README.md)
+
+With **STARTER CHOICE** on (it is by default), the starter screen opens just as it always has,
+on your game's own Pokémon. A small card above it names the region it comes from, and arrows
+beside it let you press **Up** or **Down** to look through the starters of every other region
+you allow. The Pokémon slides in, its cry plays, and the card follows along. Take the one you
+like the way you always would.
+
+## What you can pick
+
+- 🌱🔥💧 **Each ball keeps its type.** The Grass ball cycles through the Grass starters
+  (Bulbasaur, Chikorita, Treecko, Turtwig … Sprigatito), the Fire ball the Fire starters, the
+  Water ball the Water starters.
+- 🗺️ **The regions follow GENERATIONS.** Allow Gen 1-9 and you can pick from all nine regions;
+  pick CUSTOM with only Gen 3 and Red offers Kanto and Hoenn. Your game's own starter is always
+  there. With GENERATION X on, WoobleDex's fan-made starters join the list too.
+- 📦 **Only Pokémon your game has.** Newer starters need
+  [WoobleDex](https://github.com/poooooby/national_dex_gen3). Without it, the Gen 3 games
+  still offer the Kanto, Johto and Hoenn starters, and Gold, Silver and Crystal offer Kanto and
+  Johto.
+- 🧠 Each ball remembers the region you last looked at, so if you say NO and come back, it
+  opens where you left it.
+
+## In each game
+
+- **Red and Blue:** cycle on Professor Oak's Pokédex page, before he asks.
+- **Gold, Silver and Crystal:** cycle while Professor Elm shows you the Pokémon.
+- **FireRed and LeafGreen:** cycle while the Pokémon's picture is up, before Oak asks.
+- **Ruby, Sapphire and Emerald:** in Professor Birch's bag, move between the balls with left and
+  right as usual, and press up or down to change the one in your hand. The card above its name
+  shows the region.
+- **Yellow** keeps Pikachu.
+
+## Your rival
+
+Your rival picks the starter from the **same region** as yours:
+
+- Normally, his beats yours, just like the original game (take Turtwig and he takes Chimchar).
+- With **MODERN TRAINERS** on, the fairer rule applies: yours beats his (Turtwig against
+  Piplup).
+
+He keeps that line in every battle, evolved just as his original starter would be.
+
+## What stays the same
+
+Your starter arrives at the game's own level, with the moves it would have at that level, and
+you can still give it a nickname. The professor names it, your Pokédex logs it, and the Hall of
+Fame remembers it. Later lines that mention your starter use its name too: Professor Oak in
+the Champion's room on FireRed and LeafGreen, and the Littleroot boy's type lesson on Ruby,
+Sapphire and Emerald. Everything else about the game is untouched.
+
+## Good to know
+
+- 🎨 With [WoobleSpritePack](https://github.com/poooooby/g9-battle-sprites-gen3), the Pokémon
+  play their animations while you look through them.
+- 🖥️ It works with WoobleView's Fill Screen, with WoobleOS, and with OmniUI, whose starter page
+  shows the region card and arrows on every ball.
+- 👆 You can also tap or click the arrows.
+- Turn STARTER CHOICE off in the options for the original screen.

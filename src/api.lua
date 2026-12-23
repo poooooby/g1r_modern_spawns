@@ -95,7 +95,8 @@ return function(deps)
              generations = picked,
              spawnMode = Config.spawnMode(mod), legendaries = Config.legendaries(mod),
              shinyChain = Config.shinyChain(mod), timeOfDay = Runtime.timeOfDay(),
-             trainerTeams = Config.trainerTeams(mod), trainerLevels = Config.trainerLevels(mod) }
+             trainerTeams = Config.trainerTeams(mod), trainerLevels = Config.trainerLevels(mod),
+             starterChoice = Config.starterChoice(mod) }
   end
 
   -- TRAINER TEAMS (since 0.15.0; MODERN TRAINERS in the options): { mode = "off"|"on"|"items",
@@ -107,6 +108,23 @@ return function(deps)
     return { mode = Config.trainerTeams(mod), maxGeneration = gs and gs.max or nil,
              generations = listOf(gs), active = gs ~= nil, levels = Config.trainerLevels(mod) }
   end
+  -- STARTER CHOICE (0.25.0): the starter the player took from another region on its starter
+  -- screen, { dex, generation, ball = "grass"|"fire"|"water", species }, or nil (none taken
+  -- yet, the game's own region's, or a save from before). `enabled` says whether the screen
+  -- offers the choice (the STARTER CHOICE option, never on Yellow).
+  local SC = deps.StarterChoice
+  exports.starter = function()
+    if not SC then return nil end
+    local p = SC.pick()
+    if not p then return nil end
+    return { dex = p.dex, generation = p.gen, ball = p.ball, species = SC.speciesOfDex(p.dex) }
+  end
+  exports.starterChoice = function()
+    return { enabled = SC ~= nil and SC.enabled() or false }
+  end
+  -- Test seam: STARTER CHOICE's own state (drivers and tests only)
+  exports._starter = SC
+
   -- Test seam: the moves (with their physical / special category) TRAINER
   -- TEAMS' held items are chosen by for species `id` at `level`, or nil.
   exports._trainerMovesFor = function(id, level)

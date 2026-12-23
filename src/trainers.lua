@@ -206,7 +206,12 @@ end
 --   theme:       a villain team's Trainers.TEAM_THEMES entry (nil for anyone
 --                else): its types first, never its `avoid` types where any
 --                other family fits
-function Trainers.planIdentity(ctx, ix, identity, appearances, gymType, rival, theme)
+--   hint:        STARTER CHOICE (the rival only): the first stage's dex of the
+--                line the rival takes from the region of the player's pick; it
+--                wins over every other starter line where it has the type and
+--                stages the rival's starter needs. nil leaves the plan exactly
+--                as before.
+function Trainers.planIdentity(ctx, ix, identity, appearances, gymType, rival, theme, hint)
   local config, Rng = ctx.config, ctx.Rng
   local byRoot = {}
   for _, a in ipairs(appearances) do
@@ -269,6 +274,26 @@ function Trainers.planIdentity(ctx, ix, identity, appearances, gymType, rival, t
     local maxStageOf = weaker and function(a) return a.stage end or function() return nil end
     -- tier 1 (only the rival's starter): a starter line your starter beats
     local tiers = { {}, {}, {}, {}, {} }
+    local hinted -- STARTER CHOICE: the line from the region of the player's pick
+    if weaker and hint then
+      for _, family in ipairs(ix.roots) do
+        local fc = ix.byId[family]
+        if fc and fc.dex == hint and ix.usable[family] and not used[family] then
+          local fits = true
+          for _, a in ipairs(apps) do
+            local id = Trainers.stageFor(ix, config, family, a.level, a.stage, branchFor, a.stage)
+            local c = id and ix.byId[id]
+            if not c or not c.types[weaker] or (c.stage or 1) ~= a.stage
+               or (ctx.canShow and not ctx.canShow(id, a.level)) then
+              fits = false
+              break
+            end
+          end
+          if fits then hinted = family end
+          break
+        end
+      end
+    end
     for _, family in ipairs(ix.roots) do
       -- a gym may keep an original family of its type when too few others
       -- have it (Kanto alone has one Ghost line); anyone else always changes
@@ -329,8 +354,8 @@ function Trainers.planIdentity(ctx, ix, identity, appearances, gymType, rival, t
         end
       end
     end
-    local pick
-    for _, tier in ipairs(tiers) do
+    local pick = hinted
+    for _, tier in ipairs(hinted and {} or tiers) do
       if #tier > 0 then
         local rng = Rng.new(Rng.hash(ctx.seed, ctx.cap, "trainers", identity, original))
         pick = softmaxPick(tier, config.top, config.temperature, rng).id
@@ -365,6 +390,20 @@ function Trainers.team(ctx, ix, plan, rows)
     out[i] = newId or row.species
   end
   return out
+end
+
+-- STARTER CHOICE with MODERN TRAINERS off: a Pokemon of a starter line becomes the same stage
+-- of the line rooted at `toRoot` (Charmeleon -> Quilava), or nil when `id` isn't of a starter
+-- line or the new line has no such stage.
+function Trainers.starterSwap(ix, config, id, toRoot, branch)
+  local c = ix.byId[id]
+  if not c then return nil end
+  local rc = ix.byId[ix.root[c.id]]
+  if not (rc and Trainers.STARTERS[rc.dex]) or rc.id == toRoot then return nil end
+  local stage = c.stage or 1
+  local new = Trainers.stageFor(ix, config, toRoot, 100, stage, branch, stage)
+  if new and (ix.byId[new].stage or 1) == stage then return new end
+  return nil
 end
 
 -- ----------------------------------------------------------- facilities

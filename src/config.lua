@@ -329,6 +329,13 @@ function Config.bossPowerUps(mod)
   return value == "on" or value == true
 end
 
+-- STARTER CHOICE (src/starter_choice/): on by default. Each starter ball cycles its type's
+-- starter from every region GENERATIONS (and GENERATION X) allows.
+function Config.starterChoice(mod)
+  local value = get(mod, "starter_choice", "on")
+  return value == "on" or value == true
+end
+
 -- SHINY CHAINS (src/chain.lua): on by default.
 function Config.shinyChain(mod)
   local value = get(mod, "shiny_chain", "on")

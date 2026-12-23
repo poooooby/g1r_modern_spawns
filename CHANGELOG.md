@@ -5,6 +5,38 @@ All notable changes to this mod are documented here, in
 
 ## [Unreleased]
 
+### Added
+
+- **STARTER CHOICE** (option, ON / OFF, default ON; `starter_choice`, `Config.starterChoice`):
+  on the game's own starter screen, up / down cycle the ball's element through the starters of
+  every region GENERATIONS allows (GENERATION X included), opening on the cart's own; only
+  registered species, and nothing is shown when a ball has one entry. A region card above the
+  Pokémon and arrows with one dot per region beside it (on Ruby/Sapphire/Emerald a taller card
+  with its dots and an arrow chip), the picture sliding the way the list moved (0.18 s) and
+  centred in its window, the cry once the cycling settles, hold to repeat, tap the arrows.
+  Red/Blue (Oak's Pokédex page), Gold/Silver/Crystal (Elm's picture), FireRed/LeafGreen (Oak's
+  picture) and Ruby/Sapphire/Emerald (Birch's bag); Yellow keeps Pikachu. The confirm text, the
+  gift (game's level and moves), the nickname and the Champion's room name follow the pick, as
+  do the later lines that name it: FireRed/LeafGreen's `GetStarterSpecies` (Oak in the
+  Champion's room) and the Littleroot type lesson ("your TREECKO is a GRASS type"; Ruby/Sapphire's
+  `IsStarterInParty` checks the pick). The game's own flags and `VAR_STARTER_MON` stay keyed to
+  the ball, as the rival's battles and the roamer expect.
+- On Ruby/Sapphire/Emerald the bag's label gives a later region's starter its category from
+  WoobleDex ("TINY LEAF POKéMON"; the cart's Pokédex ends at #386). FireRed and LeafGreen find
+  Oak's question by the starter's name, not by FireRed's text addresses, so LeafGreen's follows
+  the pick too. On Gold/Silver/Crystal the picture is centred in Elm's whole window, and slides
+  and centres with WoobleSpritePack's art (which draws that window from its next release).
+  Saved per save (`mod.save` `starter`); `exports.starter()`, `exports.starterChoice()` and the
+  event `mod.modern_spawns.starter_chosen`.
+- The rival takes the counter line from the pick's region: his beats yours (the game's own
+  rule), or with MODERN TRAINERS yours beats his; same stage in every battle. Without a pick
+  from another region every team is byte-identical (no `ALGO` bump); wild tables are never
+  touched.
+- Works with WoobleView (Fill Screen placement, sharp sliding pictures), WoobleSpritePack (the
+  animation plays while cycling on FireRed/LeafGreen), WoobleOS (stands down under its layers)
+  and OmniUI (its starter page is replaced by one drawn in its theme with every ball's region;
+  that also stops OmniUI's own page from giving the starter twice).
+
 ## [0.24.0] - 2026-12-21
 
 ### Added
