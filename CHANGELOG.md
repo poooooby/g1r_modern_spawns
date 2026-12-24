@@ -5,6 +5,8 @@ All notable changes to this mod are documented here, in
 
 ## [Unreleased]
 
+## [0.25.1] - 2026-12-24 (beta prerelease)
+
 ### Fixed
 
 - **STARTER CHOICE on high-DPI screens** (Android, user report on an AYN Thor): the starter
