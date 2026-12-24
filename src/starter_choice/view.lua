@@ -133,7 +133,9 @@ return function(S, deps)
     local blank = false
     local ok, dy = pcall(function()
       local iw, ih = img:getDimensions()
-      local c = G.newCanvas(iw, ih)
+      -- DPI 1, said outright: a canvas left to its default takes the screen's DPI scale (about 3
+      -- on a phone), and its pixels would no longer be the picture's rows
+      local c = G.newCanvas(iw, ih, { dpiscale = 1 })
       G.push("all")
       G.setCanvas(c)
       G.clear(0, 0, 0, 0)
@@ -142,9 +144,11 @@ return function(S, deps)
       G.draw(img, 0, 0)
       G.pop()
       local data = c:newImageData()
+      -- (rows read back in the data's own pixels, counted in the picture's)
+      local dw, dh = data:getDimensions()
       local top, bottom
-      for y = 0, ih - 1 do
-        for x = 0, iw - 1 do
+      for y = 0, dh - 1 do
+        for x = 0, dw - 1 do
           local _, _, _, a = data:getPixel(x, y)
           if a > 0.1 then
             top = top or y
@@ -155,7 +159,8 @@ return function(S, deps)
       end
       c:release()
       if not top then blank = true return 0 end
-      return math.floor(ih / 2 - (top + bottom + 1) / 2)
+      local s = ih / dh
+      return math.floor(ih / 2 - (top + bottom + 1) * s / 2)
     end)
     dy = ok and tonumber(dy) or 0
     if blank then dy = nil end -- not drawn yet: measured again next time

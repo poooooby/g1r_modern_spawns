@@ -114,6 +114,13 @@ local function body(game, log, dir)
   local loader = game.mods
   local ex = loader and loader.exports and loader.exports.modern_spawns
   local S = ex and ex._starter
+  -- the probe's fresh save would open the first-run setup over the starter screen
+  local Setup = ex and ex._setup
+  if Setup then
+    Setup.pending = function() return false end
+    if Setup.session then Setup.close() end
+    Setup.syncTrigger()
+  end
   local states = {}
   for id, m in pairs(loader and loader.mods or {}) do
     if m.state == "loaded" or m.state == "active" then states[#states + 1] = id end
@@ -121,6 +128,24 @@ local function body(game, log, dir)
   table.sort(states)
   log("mods loaded:", table.concat(states, " "))
   if not S then log("FAIL no STARTER CHOICE") return end
+  -- STARTER_DPI=3: a canvas STARTER CHOICE makes without saying its DPI gets this scale, as on
+  -- a phone's high-DPI screen (only ours: the engine's own canvases keep theirs)
+  local dpi = tonumber(os.getenv("STARTER_DPI") or "")
+  local dpiOn = dpi ~= nil
+  if dpi then
+    local newCanvas = love.graphics.newCanvas
+    love.graphics.newCanvas = function(w, h, settings, ...)
+      local info = debug.getinfo(2, "S")
+      if dpiOn and info and tostring(info.source):find("starter_choice", 1, true) then
+        local st = {}
+        for k, v in pairs(type(settings) == "table" and settings or {}) do st[k] = v end
+        if st.dpiscale == nil then st.dpiscale = dpi end
+        return newCanvas(w, h, st, ...)
+      end
+      return newCanvas(w, h, settings, ...)
+    end
+    log("high DPI: STARTER CHOICE's canvases default to", dpi)
+  end
   -- the performance monitor's overlay (a dev mod) off: it polls F3 being held
   if loader.mods and loader.mods.performance_monitor then
     local isDown = love.keyboard.isDown
@@ -174,6 +199,35 @@ local function body(game, log, dir)
   local names = {}
   for i, e in ipairs(list or {}) do names[i] = e.gen .. ":" .. tostring(e.name) end
   log("version", tostring(S.version()), "cart region", S.cartRegion(), "list", table.concat(names, " "))
+  -- STARTER_MEASURE=1 (Gen 3, with STARTER_DPI): every starter's centring offset measured by the
+  -- real View.measure at DPI 1 and at STARTER_DPI; they must match. Ends the run.
+  if os.getenv("STARTER_MEASURE") == "1" then
+    local okP, Pokemon = pcall(require, "src.core.game3.pokemon")
+    local bad, n = 0, 0
+    for _, b in ipairs({ "grass", "fire", "water" }) do
+      for _, e in ipairs(S.list(b) or {}) do
+        local okF, pic = pcall(Pokemon.frontPic, e.species, nil, false, 0x8000, "overworld")
+        local img = okP and okF and type(pic) == "table" and pic.image
+        if img then
+          dpiOn = false
+          S.View.measure(img, "dpi1:" .. e.species)
+          dpiOn = dpi ~= nil
+          S.View.measure(img, "dpiN:" .. e.species)
+          local a = S.View.offsetOf(nil, "dpi1:" .. e.species)
+          local z = S.View.offsetOf(nil, "dpiN:" .. e.species)
+          n = n + 1
+          if a ~= z then bad = bad + 1 end
+          log(string.format("measure %-6s gen %-2s %-12s dpi1 %3s dpi%s %3s %s", b, tostring(e.gen),
+            tostring(e.name), tostring(a), tostring(dpi), tostring(z), a == z and "ok" or "MISMATCH"))
+        else
+          log("measure", b, tostring(e.name), "no picture")
+        end
+      end
+    end
+    log("measure done:", n, "pictures,", bad, "mismatches")
+    log("DONE")
+    return
+  end
 
   local gen = S.generation
   local SPECIES = { red = { grass = "BULBASAUR", fire = "CHARMANDER", water = "SQUIRTLE" } }

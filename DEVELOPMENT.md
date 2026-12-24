@@ -312,7 +312,10 @@ Lab rows, the rival with MODERN TRAINERS off and on), `tests/starter_choice_gen3
 (Emerald and Ruby through the real `StarterChoose`, FireRed's lists). The engine probe
 `tests/drivers/starter_probe.lua` (Red, Crystal, FireRed, Ruby, Emerald) shoots each screen,
 mid-slide included; `STARTER_ONLY=3`, `STARTER_NOPACK=1` (Gen 3: the engine's own pictures),
-`STARTER_NOOMNI=1` (OmniUI's overlay off in memory).
+`STARTER_NOOMNI=1` (OmniUI's overlay off in memory), `STARTER_DPI=3` (our canvases take a phone's
+DPI scale unless they name one), `STARTER_MEASURE=1` (Gen 3, with `STARTER_DPI`: every starter's
+centring offset at DPI 1 and at `STARTER_DPI`, which must match, then stops). `View.measure` must
+keep its canvas at `dpiscale = 1`. The probe keeps the first-run setup shut.
 
 ## First-run setup
 

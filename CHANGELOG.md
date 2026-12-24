@@ -5,6 +5,16 @@ All notable changes to this mod are documented here, in
 
 ## [Unreleased]
 
+### Fixed
+
+- **STARTER CHOICE on high-DPI screens** (Android, user report on an AYN Thor): the starter
+  pictures were cut off at the top or sat on the window's floor. `View.measure` drew each picture
+  to a canvas that took the screen's DPI scale (about 3x), so it scanned only the top-left third
+  in canvas pixels: a tall Pokémon read as far too high, a small one as blank (the cart's floor
+  seating). The canvas is now made at `dpiscale = 1` and the rows are scaled back to the
+  picture's own pixels. The probe can emulate it (`STARTER_DPI=3`) and no longer lets the
+  first-run setup open over the starter screen.
+
 ## [0.25.0] - 2026-12-23 (beta prerelease)
 
 ### Added
