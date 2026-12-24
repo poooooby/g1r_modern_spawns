@@ -5,6 +5,8 @@ All notable changes to this mod are documented here, in
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-12-23 (beta prerelease)
+
 ### Added
 
 - **STARTER CHOICE** (option, ON / OFF, default ON; `starter_choice`, `Config.starterChoice`):
