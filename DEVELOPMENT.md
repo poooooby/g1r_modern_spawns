@@ -39,7 +39,7 @@ exports don't bump it, so test for a newer one by presence,
 | `generation()` | `1` (Red/Blue/Yellow), `2` (Gold/Silver/Crystal) or `3` (FireRed/LeafGreen/Ruby/Sapphire/Emerald): which shapes the table functions return |
 | `maxGeneration()` | the highest generation in force, or nil |
 | `generations()` | the generations in force, ascending (`{ 1, 3, 6 }` under CUSTOM), or nil while inactive |
-| `settings()` | `{ enabled, maxGeneration, generations, spawnMode, legendaries, shinyChain, timeOfDay, trainerTeams, starterChoice }` as the player set them (`timeOfDay`: `"off"`, `"prefer"` or `"strict"`; `trainerTeams`: `"off"`, `"on"` or `"items"`) |
+| `settings()` | `{ enabled, maxGeneration, generations, spawnMode, legendaries, shinyChain, timeOfDay, trainerTeams, starterChoice, rivalStarter }` as the player set them (`timeOfDay`: `"off"`, `"prefer"` or `"strict"`; `trainerTeams`: `"off"`, `"on"` or `"items"`) |
 | `period()` | `"day"` or `"night"` on the clock TIME OF DAY SPAWNS follows (WoobleDex's Clock Source on Ruby/Sapphire/Emerald, the device's on FireRed/LeafGreen and Red/Blue/Yellow, the cart's on Gold/Silver/Crystal), whatever the option is set to; nil without a clock |
 | `spawnMode()` | `"seeded"` (LIMITED), `"map"`, `"random"` or `"complete"`; under RANDOM there is no fixed table, so `tableFor` / `superRodFor` / `explain` return nil |
 | `seed()` / `setSeed(text)` / `rerollSeed()` | read or change the loaded save's seed |
@@ -67,6 +67,7 @@ exports don't bump it, so test for a newer one by presence,
 | `facilitySpecies(name)` | a battle facility's one-to-one species map for this save, `{ [original id] = new id }`, or nil (OFF, or no such facility on this cart). Names: `crystal_battle_tower`, `emerald_frontier` (every Frontier facility, the Battle Tents, Pyramid and Pike wild Pokémon), `trainer_hill`, `rs_battle_tower`, `frlg_trainer_tower` |
 | `starter()` | the save's STARTER CHOICE pick from another region: `{ dex, generation, ball, species }` (`ball` `"grass"`/`"fire"`/`"water"`, `species` the registry id), or nil (no pick, or the cart's own starter). Since 0.25.0 |
 | `starterChoice()` | `{ enabled }`: STARTER CHOICE's option (false on Yellow). Since 0.25.0 |
+| `rivalRegion()` | RIVAL STARTER's region for this save (1 Kanto .. 9 Paldea, 10 Generation X; the cart's own under ORIGINAL), or nil while the rival keeps the game's own (SAME REGION without a pick, Yellow). Since 0.25.0 |
 
 Every return value is a copy. The event `mod.modern_spawns.tables_changed` fires whenever
 tables are regenerated, and `mod.modern_spawns.period_changed { period, previous }` when TIME OF
@@ -280,13 +281,13 @@ working):
 
 | File | What it does |
 |---|---|
-| `init.lua` | the lists (`S.list(ball)`: registered first stages of the ball's element within `Runtime.registeredGenerations()`, plus the cart's own, opening on it), the picker (`S.open`, `tick` with hold-repeat 0.35 / 0.14 s, the cry once settled, `slide()` over 0.18 s), per-ball session memory, the save record (`mod.save` `starter` = `{ dex, gen, ball }`, cleared for the cart's own) and the rival's line (`S.rivalDex(p)`: `counterOf` `beats`, or `fair` under MODERN TRAINERS) |
+| `init.lua` | the lists (`S.list(ball)`: registered first stages of the ball's element within `Runtime.registeredGenerations()`, plus the cart's own, opening on it), the picker (`S.open`, `tick` with hold-repeat 0.35 / 0.14 s, the cry once settled, `slide()` over 0.18 s), per-ball session memory, the save record (`mod.save` `starter` = `{ dex, gen, ball }`, cleared for the cart's own) and the rival (`S.rivalRegion(entry?)`: RIVAL STARTER's region or nil; `S.rivalDex(ball, entry?)` his first stage there, `beats` or, under MODERN TRAINERS, `fair`) |
 | `view.lua` | the region card / arrow column (or, on RSE, a taller card with its dots and an arrow chip beside it) in `render.hud` at priority 110, game pixels mapped by `compat.lua`; `withSlide` turns the game's one draw of the picture into two quad-cropped draws (old leaving, new arriving), and centres a settled picture in its box (`measure` / `offsetOf`, by species where the pack animates); `input.pointer` taps on the arrows. Both hooks are wrapped only while a picker is open (`attach` / `detach`) |
 | `compat.lua` | WoobleView `uiMap()`, OmniUI's exports / `overlay` option, WoobleOS layers on top (`woobBusy`) |
 | `omni.lua` | OmniUI: `registerScreen("modern_spawns_starter")` (picked over OmniUI's own kinds) drawing a card per ball in its theme from `Host.omniModel(state)`; the game's own screen keeps the input. Also keeps OmniUI's own starter renderer (which calls `onDone` itself and so gave the starter twice) off our bag |
-| `gen1.lua` | Red/Blue `oaks_lab.lua` rows through `script.command`: `push_screen DexEntryMenu` (the page's `update` / `draw` overridden on the instance, the species swapped in place), `ask`, `_OaksLabReceivedMonText`, `give_pokemon`, the rival's line; `load_player_starter_name` |
+| `gen1.lua` | Red/Blue `oaks_lab.lua` rows through `script.command`: `push_screen DexEntryMenu` (the page's `update` / `draw` overridden on the instance, the species swapped in place), `ask`, `_OaksLabReceivedMonText`, `give_pokemon`; `_OaksLabRivalReceivedMonText` (RIVAL STARTER, picker or not: the script names the ball he took); `load_player_starter_name` |
 | `gen2.lua` | Elm's `pokepic` / `cry` / `waitbutton` (the instance's `pollWaitButton` ticks the picker) / `writetext` (the name swapped in `vm.text` for that box) / `getmonname` / `givepoke` |
-| `frlg.lua` | after `showmonpic VAR_TEMP_2` a native wait (`ctx.mode = "native"`, `nativePoll`) ticks the picker; A writes `VAR_TEMP_2` / `VAR_TEMP_3` (the rival) through `setvar` rows; the confirm text goes through our own text key; `MonPic.draw` wrapped once (`__modernSpawnsStarter`) to slide, centre and refresh the animated frame |
+| `frlg.lua` | after `showmonpic VAR_TEMP_2` a native wait (`ctx.mode = "native"`, `nativePoll`) ticks the picker; A writes `VAR_TEMP_2` through a `setvar` row; after `givemon VAR_TEMP_2` (picker or not) `VAR_TEMP_3`, the rival's species, follows RIVAL STARTER; the confirm text goes through our own text key; `MonPic.draw` wrapped once (`__modernSpawnsStarter`) to slide, centre and refresh the animated frame |
 | `rse.lua` | the engine's `StarterChoose` wrapped once and re-pointed: `species` (label, picture, Emerald's give, `IsStarterInParty`, the credits: the open bag's picker, else the saved pick for that ball), `frame` (up / down in `input`), `open` (records the pick before the screen's `onDone`, arms a one-shot `Party.giveMonToPlayer` swap for Ruby/Sapphire's named gift) |
 
 After the pick the game's flags stay the ball's (Red `EVENT_CHOSE_*`, Crystal
@@ -296,10 +297,15 @@ starter later is answered with the pick: Red `load_player_starter_name` (`gen1.l
 `specialvar IsStarterInParty` (`rse.lua` `H.sync`, a `script.command` wrap only while a pick is
 saved; Emerald's goes through `StarterChoose.species`).
 
-Trainers: `trainer_runtime.lua` wraps `trainer.party` while a pick exists; with MODERN TRAINERS
-off `rivalSwap` swaps the rival's starter-line rows for the counter line at the same stage
-(`Trainers.starterSwap`); on, `planIdentity`'s 8th argument `hint` makes the rival's tier 1
-that line when every appearance fits. No pick: teams byte-identical, no `ALGO` bump.
+Trainers (RIVAL STARTER, `TR.setRivalSource(S.rivalRegion)`): `trainer_runtime.lua` wraps
+`trainer.party` while the rival's region differs from the cart's (or MODERN TRAINERS / TRAINER
+LEVELS is on). `rivalSwap` moves each rival row whose ORIGINAL species is a starter line to the
+region's line of the same element at the same stage (`Trainers.starterSwap`); with MODERN
+TRAINERS on, `planIdentity`'s 8th argument `hint` (a function of the weaker type -> dex) makes
+the rival's tier 1 that region's line when every appearance fits, and `rivalSwap` runs after
+the plan for a region outside GENERATIONS. RANDOM: `Rng.hash(seed, "starter_rival")` over the
+cart's own region and GENERATIONS' with every starter registered. SAME REGION without a pick:
+teams byte-identical, no `ALGO` bump.
 
 Tests: `tests/starter_choice_test.lua` (Red: lists, GENERATIONS / CUSTOM / OFF / Yellow, the Oak's
 Lab rows, the rival with MODERN TRAINERS off and on), `tests/starter_choice_gen3_test.lua`
@@ -307,6 +313,21 @@ Lab rows, the rival with MODERN TRAINERS off and on), `tests/starter_choice_gen3
 `tests/drivers/starter_probe.lua` (Red, Crystal, FireRed, Ruby, Emerald) shoots each screen,
 mid-slide included; `STARTER_ONLY=3`, `STARTER_NOPACK=1` (Gen 3: the engine's own pictures),
 `STARTER_NOOMNI=1` (OmniUI's overlay off in memory).
+
+## First-run setup
+
+`src/setup/` (loaded optionally from `main.lua`, after STARTER CHOICE; shares its `T`):
+
+| File | What it does |
+|---|---|
+| `init.lua` | the save's mark (`mod.save` `setup_pending`, set on `save.created`; a loaded save has its own bucket, so it never sees it), the trigger (a `render.hud` wrap at 105 only while marked: `Host.free` for 0.6 s in a row opens it), the session (pages `welcome`, `Setup.KEYS` minus Yellow's starter pages and BOSS POWER-UPS without MODERN TRAINERS, `summary`; choices from `options.lua`, GENERATIONS' CUSTOM only when already set), input (`Setup.input(pressed)`, presses ignored for 0.35 s after opening), DONE (`Setup.write`: `ManagerState.setOption` with a stand-in self, Gen 3's `save` = `{ options = game.options }` as its own Manager does; `Config.write` if that fails) |
+| `host.lua` | free in the field (Gen 1: the overworld on top and still, as WoobleOS tests it; Gen 2: empty stack and `world:acceptsMenuInput()`; Gen 3: field running and unlocked, no stack layer, `Hud.busy()` false, START allowed), the screen (Gen 1/2 a non-opaque state on `game.stack`, `screenId` writes refused for OmniUI; Gen 3 a `Stack.push("modern_spawns_setup", layer, { hideBelow = false, isMenu = true })` layer whose `handleInput` the HUD calls), sounds |
+| `view.lua` | the card in `render.hud` at 120 and taps in `input.pointer` (both only while open, taps over the card swallowed), game pixels through WoobleView's `uiMap()` or the viewport; `describe(key, value)` is each choice's line (`setup.<key>.<value>`, GENERATIONS `n` / RIVAL STARTER `region` formatted). The footer drops the CHANGE chip's word, then the chip, where the screen is too narrow |
+
+Words: `lang/*.lua` `setup.*` (all seven; `setup_test` checks none is missing). Test:
+`tests/setup_test.lua` (Red: mark, trigger, pages, summary edits, DONE through the Manager,
+Yellow, words). Probe: `tests/drivers/setup_probe.lua` (Red starts a NEW GAME without the intro,
+Gen 2 marks the boot save, Gen 3 a NEW GAME; `SETUP_LANG=de`); its writes are only logged.
 
 ## Trainer teams
 

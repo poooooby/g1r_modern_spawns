@@ -24,7 +24,8 @@ seed always gives the same teams.
 - ⚖️ **A fair first battle:** your rival leads with a modern starter that YOUR starter beats
   (pick a Grass starter and your rival leads with a Water one). It evolves exactly when the
   original rival's starter would. Took a starter from another region with
-  [STARTER CHOICE](starters.md)? His comes from that same region.
+  [STARTER CHOICE](starters.md)? His comes from that same region, or from the one you set with
+  RIVAL STARTER.
 
 ## The end game too
 

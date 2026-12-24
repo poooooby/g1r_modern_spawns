@@ -55,7 +55,8 @@ to it, like Gold, Silver and Crystal.
 
 Open a ball at the professor's table and press up or down: you can look through the starters
 of every region you allow, each ball keeping its type. A card names the region, the Pokémon
-slides in, and your rival takes the starter from the same region.
+slides in, and your rival takes the starter from the same region (or the game's own, a random
+one, or any region you name).
 
 ➡️ [Choosing your starter, region by region](docs/starters.md)
 
@@ -100,6 +101,10 @@ summary for each one, in light or dark mode and in seven languages.
    generations, add [WoobleDex](https://github.com/poooooby/national_dex_gen3) and
    [WoobleSpritePack](https://github.com/poooooby/g9-battle-sprites-gen3) for their battle
    art. Both work in every game, Red to Emerald.
+4. 🧭 Start a new game: the first time you can walk around, a quick setup lets you pick the
+   generations, how the wild behaves, day and night, your starter and rival, and how trainers
+   play. Press left and right to choose and A to go on; you can change everything later in the
+   options. Saves you already have skip it.
 
 ## ⚙️ Options
 
@@ -112,6 +117,7 @@ Open **OPTIONS → WOOBLESPAWNS**, the shortcut at the bottom of the game's own 
 | **GENERATIONS** | GEN 1 … GEN 1-9 / CUSTOM | GEN 1-9 | Which generations can appear, wild and on trainers' teams. CUSTOM lets you switch each one on or off. |
 | **GENERATION X** | ON / OFF | OFF | Adds WoobleDex's fan-made Generation X starters (Browt, Pombon, Gecqua and their evolutions) to whatever GENERATIONS picks. |
 | **STARTER CHOICE** | ON / OFF | ON | Press up or down on the starter screen to pick a starter from any region you allow. |
+| **RIVAL STARTER** | SAME REGION / ORIGINAL / RANDOM / KANTO … PALDEA / GENERATION X | SAME REGION | Which region your rival's starter comes from: the same as yours, the game's own, a random one for the save, or one you name. |
 | **SPAWN MODE** | LIMITED / EVERY MAP / RANDOM / COMPLETE | COMPLETE | How often the wild changes. |
 | **TIME OF DAY SPAWNS** | OFF / PREFER / STRICT | OFF | Day and night rosters. |
 | **LEGENDARIES** | OFF / ON | OFF | Rare legendaries, mythicals and Ultra Beasts after the Hall of Fame. |

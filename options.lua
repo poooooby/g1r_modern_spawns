@@ -91,6 +91,20 @@ return {
     description = "ON: when you look at a starter's Poke Ball, press up or down to swap it for the same type's starter from another region GENERATIONS allows (the Grass ball cycles Bulbasaur, Chikorita, Treecko and on), with a card naming its region. Your rival then takes the matching starter from that region. Starters past the game's own need WoobleDex. Red, Blue, Gold, Silver, Crystal, FireRed, LeafGreen, Ruby, Sapphire and Emerald; Yellow keeps its Pikachu. OFF: the game's own three.",
   },
   {
+    -- src/starter_choice/init.lua S.rivalRegion; the team side in src/trainer_runtime.lua
+    key = "starter_rival",
+    label = "RIVAL STARTER",
+    type = "choice",
+    default = "same",
+    choices = {
+      { "SAME REGION", "same" }, { "ORIGINAL", "original" }, { "RANDOM", "random" },
+      { "KANTO", "1" }, { "JOHTO", "2" }, { "HOENN", "3" }, { "SINNOH", "4" }, { "UNOVA", "5" },
+      { "KALOS", "6" }, { "ALOLA", "7" }, { "GALAR", "8" }, { "PALDEA", "9" },
+      { "GENERATION X", "10" },
+    },
+    description = "Which region your rival's starter comes from. It keeps its type and evolves as usual; only the region changes (Charmander becomes Cyndaquil, Charmeleon Quilava). SAME REGION: the region of the starter you chose with STARTER CHOICE (the game's own if you kept it). ORIGINAL: the game's own starters, whatever you chose. RANDOM: one region per save, from the generations GENERATIONS allows. A named region: that region's starters, even outside GENERATIONS (they need WoobleDex; a region the game doesn't have falls back to SAME REGION). With MODERN TRAINERS on, your starter beats his. Yellow keeps its Eevee.",
+  },
+  {
     key = "spawn_mode",
     label = "SPAWN MODE",
     type = "choice",

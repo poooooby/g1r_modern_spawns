@@ -60,6 +60,8 @@ tests/first_move_test.lua
 tests/starter_choice_test.lua
 tests/starter_choice_gen3_test.lua
 tests/drivers/starter_probe.lua
+tests/setup_test.lua
+tests/drivers/setup_probe.lua
 tools/woobnav_ja_font/generate.py
 # Web spawn finder (dev tooling; tools/web/out and node_modules are gitignored, and listed in the managed block below)
 tools/web/export.lua

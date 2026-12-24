@@ -197,17 +197,22 @@ return function(S, deps)
       cur.given = true
       S.record(cur.entry)
       return nextFn(ctx, name, a)
-    elseif name == "show_text" and args[1] == "_OaksLabRivalReceivedMonText" then
-      local rival = S.rivalSpecies()
-      cur = nil
-      if rival then
-        local a = copy(args)
-        a[2] = copy(args[2])
-        a[2].RAM = nameOf(game, rival)
-        return nextFn(ctx, name, a)
-      end
     end
     return nextFn(ctx, name, args)
+  end
+
+  -- "<RIVAL> received a CHARMANDER!": the rival's starter from RIVAL STARTER's region (with or
+  -- without a pick from another region; the script names the ball he took)
+  local function onRivalText(nextFn, ctx, name, args)
+    cur = nil
+    local rivalBall = type(args[2]) == "table" and BALL_OF[args[2].RAM]
+    local yours = rivalBall and S.Starters.BEATS[rivalBall]
+    local rival = yours and S.rivalSpecies(nil, yours)
+    if not rival then return nextFn(ctx, name, args) end
+    local a = copy(args)
+    a[2] = copy(args[2])
+    a[2].RAM = nameOf(ctx.game, rival)
+    return nextFn(ctx, name, a)
   end
 
   -- the Champion's room: Oak names the starter you chose (Commands.load_player_starter_name)
@@ -225,6 +230,10 @@ return function(S, deps)
     if S.version() == "yellow" then return end
     mod.hooks:wrap("script.command", function(nextFn, ctx, name, args, ...)
       if name == "load_player_starter_name" then return onStarterName(nextFn, ctx, name, args) end
+      if name == "show_text" and type(args) == "table" and args[1] == "_OaksLabRivalReceivedMonText"
+         and inLab(ctx, true) then
+        return onRivalText(nextFn, ctx, name, args)
+      end
       return onCommand(nextFn, ctx, name, args)
     end)
     mod.events:on("screen.pushed", function(ev)

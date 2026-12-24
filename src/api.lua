@@ -96,7 +96,7 @@ return function(deps)
              spawnMode = Config.spawnMode(mod), legendaries = Config.legendaries(mod),
              shinyChain = Config.shinyChain(mod), timeOfDay = Runtime.timeOfDay(),
              trainerTeams = Config.trainerTeams(mod), trainerLevels = Config.trainerLevels(mod),
-             starterChoice = Config.starterChoice(mod) }
+             starterChoice = Config.starterChoice(mod), rivalStarter = Config.rivalStarter(mod) }
   end
 
   -- TRAINER TEAMS (since 0.15.0; MODERN TRAINERS in the options): { mode = "off"|"on"|"items",
@@ -122,6 +122,15 @@ return function(deps)
   exports.starterChoice = function()
     return { enabled = SC ~= nil and SC.enabled() or false }
   end
+  -- RIVAL STARTER: the region (1 Kanto .. 9 Paldea, 10 Generation X) the rival's starter comes
+  -- from on this save, or nil while he keeps the game's own.
+  exports.rivalRegion = function()
+    if not (SC and SC.rivalRegion) then return nil end
+    local ok, r = pcall(SC.rivalRegion)
+    return ok and r or nil
+  end
+  -- Test seam: the first-run setup (drivers and tests only)
+  exports._setup = deps.Setup
   -- Test seam: STARTER CHOICE's own state (drivers and tests only)
   exports._starter = SC
 

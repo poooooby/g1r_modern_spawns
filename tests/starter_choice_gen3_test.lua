@@ -223,6 +223,24 @@ g.loader.modSave.modern_spawns.starter = nil
 rows = {}
 Runtime.call("script.command", vanilla, { vm = {} }, "specialvar", { op = "specialvar", 0x800D, gss })
 T.eq(#rows, 1, "FireRed: no pick: the game's own starter")
+-- RIVAL STARTER with the game's own starter (STARTER CHOICE off): after the gift, the rival's
+-- species variable (his "received the CHARMANDER") is Sinnoh's
+g.set("starter_choice", "off")
+g.set("starter_rival", "4")
+local vm = { store = { vars = { [0x4001] = 0, [0x4002] = 1, [0x4003] = 4 } }, ctx = {} }
+rows = {}
+Runtime.call("script.command", vanilla, { vm = vm }, "showmonpic", { op = "showmonpic", 0x4002, 10, 3 })
+Runtime.call("script.command", vanilla, { vm = vm }, "givemon", { op = "givemon", 0x4002, 5, 0, 0 })
+last = rows[#rows]
+local chimchar = S.speciesOfDex(390)
+T.check(last and last.op == "setvar" and last.row.var == 0x4003 and last.row.value == S.engineSpecies(chimchar),
+  "FireRed, RIVAL STARTER SINNOH: the rival takes Chimchar (" .. tostring(last and last.row.value) .. ")")
+g.set("starter_rival", "same")
+rows = {}
+Runtime.call("script.command", vanilla, { vm = vm }, "showmonpic", { op = "showmonpic", 0x4002, 10, 3 })
+Runtime.call("script.command", vanilla, { vm = vm }, "givemon", { op = "givemon", 0x4002, 5, 0, 0 })
+T.eq(#rows, 2, "SAME REGION with the game's own starter: his own Charmander")
+g.set("starter_choice", "on")
 g.set("trainer_teams", "on")
 rival = S.rivalSpecies(froakie)
 T.eq(rival and S.nameOf(rival), "FENNEKIN", "MODERN TRAINERS: Fennekin (yours beats his)")

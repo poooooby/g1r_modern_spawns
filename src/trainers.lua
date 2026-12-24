@@ -206,11 +206,11 @@ end
 --   theme:       a villain team's Trainers.TEAM_THEMES entry (nil for anyone
 --                else): its types first, never its `avoid` types where any
 --                other family fits
---   hint:        STARTER CHOICE (the rival only): the first stage's dex of the
---                line the rival takes from the region of the player's pick; it
---                wins over every other starter line where it has the type and
---                stages the rival's starter needs. nil leaves the plan exactly
---                as before.
+--   hint:        RIVAL STARTER (the rival only): function(weakerType) -> the
+--                first stage's dex of the line the rival takes (its region's
+--                line of that type), or a dex; it wins over every other
+--                starter line where it has the type and stages the rival's
+--                starter needs. nil leaves the plan exactly as before.
 function Trainers.planIdentity(ctx, ix, identity, appearances, gymType, rival, theme, hint)
   local config, Rng = ctx.config, ctx.Rng
   local byRoot = {}
@@ -275,10 +275,12 @@ function Trainers.planIdentity(ctx, ix, identity, appearances, gymType, rival, t
     -- tier 1 (only the rival's starter): a starter line your starter beats
     local tiers = { {}, {}, {}, {}, {} }
     local hinted -- STARTER CHOICE: the line from the region of the player's pick
-    if weaker and hint then
+    local hintDex = hint
+    if type(hint) == "function" then hintDex = weaker and hint(weaker) or nil end
+    if weaker and hintDex then
       for _, family in ipairs(ix.roots) do
         local fc = ix.byId[family]
-        if fc and fc.dex == hint and ix.usable[family] and not used[family] then
+        if fc and fc.dex == hintDex and ix.usable[family] and not used[family] then
           local fits = true
           for _, a in ipairs(apps) do
             local id = Trainers.stageFor(ix, config, family, a.level, a.stage, branchFor, a.stage)

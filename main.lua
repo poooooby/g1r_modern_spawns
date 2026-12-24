@@ -137,32 +137,44 @@ return function(mod)
     end
   end
 
+  -- the words of STARTER CHOICE's card and the first-run setup (lang/*.lua, LANGUAGE)
+  local makeI18n = loadSibling(mod, "src/i18n.lua", true)
+  local T = makeI18n and makeI18n({ read = function(path) return mod:read(path) end,
+    log = function(fmt, ...) mod.log:warn(fmt, ...) end })
+  if T then
+    local function language()
+      local okL, v = pcall(function() return mod.options:get("language") end)
+      return okL and type(v) == "string" and v or "en"
+    end
+    T.set(language())
+    mod.events:on("mod.options_changed", function(ev)
+      if type(ev) == "table" and ev.mod == mod.id and ev.key == "language" then T.set(language()) end
+    end)
+  end
+
   -- STARTER CHOICE: the starter screen's region card (optional: missing or broken, the game's
   -- own three starters)
   local StarterChoice
   local makeStarterChoice = Starters and loadSibling(mod, "src/starter_choice/init.lua", true)
   if makeStarterChoice then
-    local makeI18n = loadSibling(mod, "src/i18n.lua", true)
-    local T = makeI18n and makeI18n({ read = function(path) return mod:read(path) end,
-      log = function(fmt, ...) mod.log:warn(fmt, ...) end })
-    local function language()
-      local okL, v = pcall(function() return mod.options:get("language") end)
-      return okL and type(v) == "string" and v or "en"
-    end
-    if T then
-      T.set(language())
-      mod.events:on("mod.options_changed", function(ev)
-        if type(ev) == "table" and ev.mod == mod.id and ev.key == "language" then T.set(language()) end
-      end)
-    end
     local ok, result = pcall(makeStarterChoice, { mod = mod, Config = Config, Runtime = Runtime,
-      Starters = Starters, T = T, Trainers = Trainers,
+      Starters = Starters, T = T, Trainers = Trainers, Rng = Rng,
       load = function(name) return loadSibling(mod, name, true) end })
     if ok then StarterChoice = result else mod.log:warn("STARTER CHOICE is off: %s", tostring(result)) end
   end
 
+  -- the first-run setup: a new save's guided pick of the key options (optional: missing or
+  -- broken, everything stays in the Mod Manager)
+  local Setup
+  local makeSetup = loadSibling(mod, "src/setup/init.lua", true)
+  if makeSetup then
+    local ok, result = pcall(makeSetup, { mod = mod, Config = Config, T = T, schema = schema,
+      load = function(name) return loadSibling(mod, name, true) end })
+    if ok then Setup = result else mod.log:warn("the first-run setup is off: %s", tostring(result)) end
+  end
+
   makeApi({ mod = mod, Runtime = Runtime, Config = Config, Trainers = Trainers,
-            StarterChoice = StarterChoice })
+            StarterChoice = StarterChoice, Setup = Setup })
   -- a WOOBLESPAWNS row on the game's OPTION screen that opens this mod's
   -- settings page (optional: missing or broken, the Mod Manager still has it)
   local makeShortcut = loadSibling(mod, "src/options_shortcut.lua", true)

@@ -336,6 +336,20 @@ function Config.starterChoice(mod)
   return value == "on" or value == true
 end
 
+-- RIVAL STARTER: where the rival's starter line comes from.
+--   "same"      the region of the player's STARTER CHOICE pick (none: the game's own)
+--   "original"  the game's own region, whatever the player picked
+--   "random"    one region per save, drawn from its seed among the generations allowed
+--   "1".."10"   that region (Kanto .. Paldea, Generation X), where its starters exist
+Config.RIVAL_STARTER_MODES = { same = true, original = true, random = true }
+for g = 1, 10 do Config.RIVAL_STARTER_MODES[tostring(g)] = true end
+Config.DEFAULT_RIVAL_STARTER = "same"
+function Config.rivalStarter(mod)
+  local value = tostring(get(mod, "starter_rival", Config.DEFAULT_RIVAL_STARTER))
+  if Config.RIVAL_STARTER_MODES[value] then return value end
+  return Config.DEFAULT_RIVAL_STARTER
+end
+
 -- SHINY CHAINS (src/chain.lua): on by default.
 function Config.shinyChain(mod)
   local value = get(mod, "shiny_chain", "on")

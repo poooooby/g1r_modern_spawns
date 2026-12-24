@@ -74,15 +74,18 @@ return function(deps)
     return identities[identity]
   end
 
-  -- STARTER CHOICE: the player's pick from another region ({ dex, gen, ball }), or nil
-  -- (src/starter_choice/init.lua sets the source; none, or the cart's own pick, = nil)
-  local starterPick = function() return nil end
-  function TR.setStarterSource(fn)
-    starterPick = type(fn) == "function" and fn or function() return nil end
+  -- RIVAL STARTER (with STARTER CHOICE's pick): the region the rival's starter line comes
+  -- from, and the cart's own region, or nil (the rival exactly as before). Set by
+  -- src/starter_choice/init.lua (S.rivalRegion).
+  local rivalSource = function() return nil end
+  function TR.setRivalSource(fn)
+    rivalSource = type(fn) == "function" and fn or function() return nil end
   end
-  local function pick()
-    local ok, p = pcall(starterPick)
-    return ok and type(p) == "table" and tonumber(p.dex) and p or nil
+  local function rivalRegion()
+    local ok, r, cart = pcall(rivalSource)
+    r = ok and tonumber(r) or nil
+    if not (r and Starters and Starters.LINES[r]) then return nil end
+    return r, tonumber(cart)
   end
 
   local function isRival(identity, fallback)
@@ -91,12 +94,15 @@ return function(deps)
   end
 
   local function planFor(st, identity, fallback)
-    -- the rival's line from the region of a STARTER CHOICE pick (MODERN TRAINERS' fair rule:
-    -- yours beats the rival's); nil, the plan is exactly as before
-    local p = pick()
-    local hint = p and isRival(identity, fallback) and Starters
-      and Starters.counterOf(p.dex, "fair") or nil
-    local key = hint and (identity .. ":starter:" .. hint) or identity
+    -- the rival's line from RIVAL STARTER's region (MODERN TRAINERS' fair rule: yours beats
+    -- the rival's); nil, the plan is exactly as before
+    local region = rivalRegion()
+    local hint
+    if region and isRival(identity, fallback) then
+      local line = Starters.LINES[region]
+      hint = function(weaker) return line[tostring(weaker):lower()] end
+    end
+    local key = hint and (identity .. ":rival:" .. region) or identity
     local plan = st.plans[key]
     if plan then return plan end
     local info = identityInfo(identity) or fallback
@@ -374,28 +380,45 @@ return function(deps)
     return swap.ix
   end
 
-  -- The rival's starter line becomes the line from the region of the player's STARTER CHOICE
-  -- pick that beats it (the game's own rule), at the same stage, in place in `species`.
+  -- The rival's starter lines move to RIVAL STARTER's region, each keeping its type and its
+  -- stage (Charmeleon becomes Quilava), in place in `species`. With MODERN TRAINERS off that
+  -- keeps the game's own rule (the rival's starter beats yours); on, the planner's fair line
+  -- already comes from that region where GENERATIONS has it, and this moves it where it doesn't.
   -- Returns true when a Pokemon changed.
   local function rivalSwap(battle, species)
-    local p = pick()
-    if not (p and Starters) then return false end
+    local region = rivalRegion()
+    if not region then return false end
     if not isRival(battle.identity, { rival = battle.rival }) then return false end
     local ix = swapIndex()
-    local toDex = Starters.counterOf(p.dex, "beats")
-    if not (ix and toDex) then return false end
-    local toRoot
+    if not ix then return false end
+    local line = Starters.LINES[region]
+    -- the region's line of an element, as a root of the index
+    local rootOf = {}
     for _, r in ipairs(ix.roots) do
-      if ix.byId[r] and ix.byId[r].dex == toDex then toRoot = r break end
+      local c = ix.byId[r]
+      if c then
+        for e, dex in pairs(line) do
+          if c.dex == dex then rootOf[e] = r end
+        end
+      end
     end
-    if not toRoot then return false end
     local seed = Runtime.seed()
     local function branch(nodeId, n)
       return Rng.new(Rng.hash(seed, "trainers", "starter", nodeId)):int(1, n)
     end
     local changed = false
+    local function elementOf(id)
+      local c = ix.byId[id]
+      local rc = c and ix.byId[ix.root[c.id]]
+      local _, e = Starters.lineOf(rc and rc.dex or -1)
+      return e
+    end
     for i, row in ipairs(battle.rows) do
-      if not (row.identity and row.identity ~= battle.identity) then
+      -- only where the game's own team has its starter line (not a line the plan gave in
+      -- place of another Pokemon)
+      local e = elementOf(row.species) and elementOf(species[i])
+      local toRoot = e and rootOf[e]
+      if toRoot and not (row.identity and row.identity ~= battle.identity) then
         local new = Planner.starterSwap(ix, Config.TrainerConfig, species[i], toRoot, branch)
         if new then
           species[i] = new
@@ -448,6 +471,8 @@ return function(deps)
         species[i] = Planner.team(st.ctx, st.ix, other, { rows[i] })[1]
       end
     end
+    -- RIVAL STARTER's region where the plan couldn't take it (outside GENERATIONS)
+    rivalSwap(battle, species)
     local items = itemsFor(st, battle, species)
     local okP, power = pcall(powerFor, st, battle, species)
     if not okP then
@@ -499,7 +524,10 @@ return function(deps)
   -- the facilities follow MODERN TRAINERS only (TRAINER LEVELS leaves them alone).
   function TR.sync()
     local on = mode() ~= "off"
-    local hooked = on or levelsMode() ~= "off" or pick() ~= nil
+    -- RIVAL STARTER: only a region other than the game's own changes anything with MODERN
+    -- TRAINERS off
+    local region, cart = rivalRegion()
+    local hooked = on or levelsMode() ~= "off" or (region ~= nil and region ~= cart)
     if hooked and not unwrap then
       unwrap = mod.hooks:wrap("trainer.party", onParty, HOOK_PRIORITY)
     elseif not hooked and unwrap then
@@ -512,7 +540,8 @@ return function(deps)
   function TR.install()
     TR.sync()
     Runtime.onInvalidate(TR.invalidate)
-    -- a STARTER CHOICE pick lives in the save: another save may need the hook (or not)
+    -- a STARTER CHOICE pick and RIVAL STARTER's RANDOM live in the save: another save may need
+    -- the hook (or not)
     for _, name in ipairs({ "save.loaded", "save.created", "checkpoint.restored" }) do
       mod.events:on(name, function() TR.sync() end)
     end

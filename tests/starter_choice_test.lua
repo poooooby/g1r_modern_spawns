@@ -131,8 +131,13 @@ T.eq(api.starter().generation, 4, "from Sinnoh")
 ctx.save.flags.EVENT_GOT_STARTER = true
 r = row("show_text", { "_OaksLabRivalReceivedMonText", { RAM = "CHARMANDER" } })
 T.eq(r.args[2].RAM, "CHIMCHAR", "BLUE received a CHIMCHAR! (his beats yours, from Sinnoh)")
+set("starter_rival", "original")
 r = row("show_text", { "_OaksLabRivalReceivedMonText", { RAM = "CHARMANDER" } })
-T.eq(r.args[2].RAM, "CHARMANDER", "only this ball's run is rewritten")
+T.eq(r.args[2].RAM, "CHARMANDER", "RIVAL STARTER ORIGINAL: his own Charmander")
+set("starter_rival", "7")
+r = row("show_text", { "_OaksLabRivalReceivedMonText", { RAM = "CHARMANDER" } })
+T.eq(r.args[2].RAM, "LITTEN", "RIVAL STARTER ALOLA: Litten")
+set("starter_rival", "same")
 
 -- ------- the rival's battles
 
@@ -173,6 +178,59 @@ local own, data = rivalParty("OPP_RIVAL1", 3)
 T.check(own == data or (has(own, "CHARMANDER") and not has(own, "CHIMCHAR")),
   "no pick from another region: the rival's own team")
 T.eq(Runtime.wantsHook("trainer.party"), false, "and no trainer.party wrapper at all")
+
+-- ------- RIVAL STARTER without a pick from another region (the player kept Bulbasaur)
+
+set("starter_rival", "original")
+T.eq(Runtime.wantsHook("trainer.party"), false, "ORIGINAL: nothing to change, no wrapper")
+set("starter_rival", "6")
+T.eq(Runtime.wantsHook("trainer.party"), true, "KALOS: the wrapper is on")
+out = rivalParty("OPP_RIVAL1", 3)
+T.check(has(out, "FENNEKIN") and not has(out, "CHARMANDER"), "KALOS: Fennekin for Charmander, no pick needed")
+later = rivalParty("OPP_RIVAL3", 3)
+T.check(later ~= nil and (has(later, "DELPHOX") or has(later, "BRAIXEN")) and not has(later, "CHARIZARD"),
+  "and Delphox's line in his last battle")
+r = row("show_text", { "_OaksLabRivalReceivedMonText", { RAM = "CHARMANDER" } })
+T.eq(r.args[2].RAM, "FENNEKIN", "BLUE received a FENNEKIN!")
+set("max_generation", "3")
+out = rivalParty("OPP_RIVAL1", 3)
+T.check(has(out, "FENNEKIN"), "a named region even outside GENERATIONS")
+set("trainer_teams", "on")
+out = rivalParty("OPP_RIVAL1", 3)
+got = {}
+for _, m in ipairs(out or {}) do got[#got + 1] = tostring(m.species) end
+T.check(has(out, "FROAKIE"), "MODERN TRAINERS + GEN 1-3 + KALOS: Froakie, yours beats his (" .. table.concat(got, " ") .. ")")
+T.eq(S.rivalSpecies(nil, "grass"), "FROAKIE", "and the lab's text says so")
+set("trainer_teams", "off")
+set("max_generation", "9")
+
+set("starter_rival", "random")
+local first = S.rivalRegion()
+T.check(type(first) == "number" and first >= 1 and first <= 9, "RANDOM: a region (" .. tostring(first) .. ")")
+T.eq(S.rivalRegion(), first, "the same one every time for a save")
+local seen = { [first] = true }
+for _, seed in ipairs({ "ALPHA", "BRAVO", "CHARLIE", "DELTA", "ECHO", "FOXTROT", "GOLF", "HOTEL" }) do
+  loader.modSave.modern_spawns.seed = seed
+  seen[S.rivalRegion() or 0] = true
+end
+local kinds = 0
+for _ in pairs(seen) do kinds = kinds + 1 end
+T.check(kinds >= 3, "and another for another seed (" .. kinds .. " regions over 9 seeds)")
+loader.modSave.modern_spawns.seed = "KANTO"
+set("max_generation", "custom")
+for g = 1, 9 do set("gen_" .. g, g == 5) end
+for _, seed in ipairs({ "ALPHA", "BRAVO", "CHARLIE", "DELTA" }) do
+  loader.modSave.modern_spawns.seed = seed
+  local reg = S.rivalRegion()
+  T.check(reg == 1 or reg == 5, "RANDOM keeps to the game's own and GENERATIONS' regions (" .. tostring(reg) .. ")")
+end
+for g = 1, 9 do set("gen_" .. g, true) end
+set("max_generation", "9")
+loader.modSave.modern_spawns.seed = "KANTO"
+set("starter_rival", "10")
+T.eq(S.rivalRegion(), nil, "GENERATION X without its species: back to SAME REGION (none)")
+set("starter_rival", "same")
+T.eq(Runtime.wantsHook("trainer.party"), false, "SAME REGION without a pick: no wrapper")
 
 run.release()
 T.finish("modern_spawns starter choice (Red)")

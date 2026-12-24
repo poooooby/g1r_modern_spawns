@@ -239,18 +239,76 @@ return function(deps)
     return { dex = tonumber(v.dex), gen = tonumber(v.gen), ball = v.ball }
   end
 
-  -- the rival's line for a pick ({ dex }, default the saved one): the game's own rule, or
-  -- MODERN TRAINERS' fair one
-  function S.rivalDex(p)
-    p = p or S.pick()
-    if not (p and tonumber(p.dex)) then return nil end
-    local rule = Config.trainerTeams(mod) ~= "off" and "fair" or "beats"
-    return Starters.counterOf(tonumber(p.dex), rule)
+  -- ------------------------------------------------------------ the rival
+
+  -- every starter of region `g` is registered (a region the game can give the rival)
+  local function regionHas(g)
+    local line = Starters.LINES[g]
+    if not line then return false end
+    for _, dex in pairs(line) do
+      if not speciesOfDex(dex) then return false end
+    end
+    return true
   end
 
-  -- the rival's species (registry id) for the saved pick, or nil
-  function S.rivalSpecies(p)
-    local dex = S.rivalDex(p)
+  -- RIVAL STARTER's RANDOM: one region per save, from its seed, among the regions STARTER
+  -- CHOICE could list (the game's own and every one GENERATIONS allows); never a wild draw
+  local function randomRegion()
+    local gs = Runtime.registeredGenerations()
+    local cart = S.cartRegion()
+    local list = {}
+    for _, g in ipairs(Starters.GENERATIONS) do
+      if (g == cart or (gs and gs.has[g])) and regionHas(g) then list[#list + 1] = g end
+    end
+    if #list == 0 then return cart end
+    local Rng = deps.Rng
+    if not Rng then return list[1] end
+    local seed = Runtime.seed and Runtime.seed() or ""
+    return list[Rng.new(Rng.hash(tostring(seed), "starter_rival")):int(1, #list)]
+  end
+
+  -- The region the rival's starter comes from (RIVAL STARTER), and the cart's own region; nil
+  -- leaves the rival exactly as the game has him. `entry` stands in for the saved pick (a list
+  -- entry the player is looking at); without it, the saved pick.
+  function S.rivalRegion(entry)
+    if S.version() == "yellow" then return nil end
+    local cart = S.cartRegion()
+    local p
+    if entry ~= nil then
+      p = tonumber(entry.gen) ~= cart and entry or nil
+    else
+      p = S.pick()
+    end
+    local mode = Config.rivalStarter(mod)
+    local r
+    if mode == "original" then
+      r = cart
+    elseif mode == "random" then
+      r = randomRegion()
+    elseif mode ~= "same" then
+      r = tonumber(mode)
+      if not (r and regionHas(r)) then r = nil end
+    end
+    if r == nil and p then r = tonumber(p.gen) end
+    return r, cart
+  end
+
+  -- The rival's first stage (dex) when the player's starter is of type `ball`: his line from
+  -- RIVAL STARTER's region, by the game's own rule (his beats yours) or MODERN TRAINERS' fair
+  -- one (yours beats his); nil when the rival stays the game's own.
+  function S.rivalDex(ball, entry)
+    local r = S.rivalRegion(entry)
+    local line = r and Starters.LINES[r]
+    if not (line and ball) then return nil end
+    local fair = Config.trainerTeams(mod) ~= "off"
+    local e = fair and Starters.BEATS[ball] or Starters.BEATEN_BY[ball]
+    return e and line[e] or nil
+  end
+
+  -- the rival's species (registry id) against `entry` (a list entry, default the saved pick;
+  -- `ball` the player's ball when there is no entry), or nil
+  function S.rivalSpecies(entry, ball)
+    local dex = S.rivalDex(ball or (entry and entry.ball), entry)
     return dex and speciesOfDex(dex) or nil
   end
 
@@ -318,7 +376,10 @@ return function(deps)
   end
   S.syncHost = syncHost
 
-  if TR and TR.setStarterSource then TR.setStarterSource(S.pick) end
+  if TR and TR.setRivalSource then
+    TR.setRivalSource(S.rivalRegion)
+    if TR.sync then pcall(TR.sync) end
+  end
 
   local function reset()
     memory = {}

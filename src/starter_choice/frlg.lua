@@ -20,6 +20,7 @@ return function(S, deps)
   local Audio = S.engine("src.core.game3.audio")
 
   local cur -- { ball, original, picker, entry, given }
+  local lab -- the ball the player is looking at ({ ball }), picker or not (RIVAL STARTER)
 
   local function copy(t)
     local out = {}
@@ -159,12 +160,7 @@ return function(S, deps)
         cur.entry = entry
         p:close()
         if entry.species ~= cur.original then
-          local rival = S.rivalSpecies(entry)
-          local rivalNo = rival and S.engineSpecies(rival)
           nextFn(modCtx, "setvar", { op = "setvar", VAR_MON, entry.species, var = VAR_MON, value = entry.species })
-          if rivalNo then
-            nextFn(modCtx, "setvar", { op = "setvar", VAR_RIVAL, rivalNo, var = VAR_RIVAL, value = rivalNo })
-          end
         end
         done = true
         return false -- the question opens next frame, so this press doesn't also hurry its text
@@ -192,12 +188,25 @@ return function(S, deps)
     return specialIds[name] or nil
   end
 
+  -- RIVAL STARTER: VAR_TEMP_3 (his species for "<RIVAL> received the CHARMANDER") from the
+  -- region he takes his starter from, once the player's starter is given
+  local function rivalVar(nextFn, modCtx)
+    local ball = lab and lab.ball
+    lab = nil
+    local rival = ball and S.rivalSpecies(nil, ball)
+    local no = rival and S.engineSpecies(rival)
+    if no then
+      nextFn(modCtx, "setvar", { op = "setvar", VAR_RIVAL, no, var = VAR_RIVAL, value = no })
+    end
+  end
+
   local function onCommand(nextFn, modCtx, op, row)
     local vm = type(modCtx) == "table" and (modCtx.vm or modCtx.runner)
     if type(row) ~= "table" or not vm then return nextFn(modCtx, op, row) end
     if op == "showmonpic" then
       local ball = ballAt(vm, row)
       if not ball then return nextFn(modCtx, op, row) end
+      lab = { ball = ball }
       local p = S.open(ball, host)
       if not p then
         cur = nil
@@ -226,6 +235,12 @@ return function(S, deps)
       end
       return r
     end
+    if op == "givemon" and lab and not cur and tonumber(row[1] or row.species) == VAR_MON then
+      local r = nextFn(modCtx, op, row)
+      rivalVar(nextFn, modCtx)
+      return r
+    end
+    if op == "release" then lab = nil end
     if not cur then return nextFn(modCtx, op, row) end
     if op == "loadword" and type(row.value or row[2]) == "string" and cur.entry
        and cur.entry.species ~= cur.original then
@@ -240,6 +255,7 @@ return function(S, deps)
       local r = nextFn(modCtx, op, row)
       S.record(entry)
       cur = nil
+      rivalVar(nextFn, modCtx)
       return r
     elseif op == "release" then
       -- NO: the ball goes back on the table, the picture with it

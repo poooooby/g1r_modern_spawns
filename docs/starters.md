@@ -36,13 +36,24 @@ like the way you always would.
 
 ## Your rival
 
-Your rival picks the starter from the **same region** as yours:
+**RIVAL STARTER** decides which region your rival's starter comes from:
+
+- 🔁 **SAME REGION** (the default): the same region as yours. Keep your game's own starter and
+  he keeps his.
+- 🏠 **ORIGINAL:** the game's own starters, whatever you picked.
+- 🎲 **RANDOM:** a surprise region, chosen once for your save from the generations you allow.
+- 🗺️ **A region by name** (Kanto to Paldea, or Generation X): that region's starters, even if
+  GENERATIONS leaves it out. Regions past your game's own need
+  [WoobleDex](https://github.com/poooooby/national_dex_gen3).
+
+Which one he takes:
 
 - Normally, his beats yours, just like the original game (take Turtwig and he takes Chimchar).
 - With **MODERN TRAINERS** on, the fairer rule applies: yours beats his (Turtwig against
   Piplup).
 
-He keeps that line in every battle, evolved just as his original starter would be.
+He keeps that line in every battle, evolved just as his original starter would be, and the
+game's own lines about it use its name. RIVAL STARTER works even with STARTER CHOICE off.
 
 ## What stays the same
 
@@ -60,3 +71,4 @@ Sapphire and Emerald. Everything else about the game is untouched.
   shows the region card and arrows on every ball.
 - 👆 You can also tap or click the arrows.
 - Turn STARTER CHOICE off in the options for the original screen.
+- Yellow's rival keeps his Eevee.

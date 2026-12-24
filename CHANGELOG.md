@@ -36,6 +36,29 @@ All notable changes to this mod are documented here, in
   animation plays while cycling on FireRed/LeafGreen), WoobleOS (stands down under its layers)
   and OmniUI (its starter page is replaced by one drawn in its theme with every ball's region;
   that also stops OmniUI's own page from giving the starter twice).
+- **RIVAL STARTER** (option, default SAME REGION; `starter_rival`, `Config.rivalStarter`): where
+  the rival's starter line comes from. SAME REGION follows the STARTER CHOICE pick (none: the
+  game's own, byte-identical teams); ORIGINAL the game's own region whatever was picked; RANDOM
+  one region per save from its seed (`Rng.hash(seed, "starter_rival")`, never a wild draw)
+  among the cart's own and GENERATIONS' regions; KANTO .. PALDEA and GENERATION X that region,
+  even outside GENERATIONS, where its starters are registered (else SAME REGION). It applies
+  whether or not the player picked another region's starter. The rival's line keeps its type
+  and stage; with MODERN TRAINERS the planner's fair line is hinted to that region
+  (`planIdentity`'s hint may be a function of the weaker type) and moved there afterwards when
+  GENERATIONS lacks it. Red's "<RIVAL> received a CHARMANDER!" and FireRed/LeafGreen's rival
+  species variable follow it. `exports.rivalRegion()`, `settings().rivalStarter`. The
+  `trainer.party` wrapper is on only when the region differs from the game's own (or MODERN
+  TRAINERS / TRAINER LEVELS is on). The rival rule replaces STARTER CHOICE's pick-only one
+  (unreleased, so no `ALGO` bump).
+- **First-run setup**: a new save, the first time the player is free in the field, gets a
+  guided setup of the key options over the dimmed field: a welcome, one page each for
+  GENERATIONS (GEN 1 .. GEN 1-9; CUSTOM stays in the Mod Manager), SPAWN MODE, TIME OF DAY
+  SPAWNS, STARTER CHOICE, RIVAL STARTER (neither on Yellow), MODERN TRAINERS, TRAINER LEVELS and
+  BOSS POWER-UPS (only with MODERN TRAINERS), then a summary whose rows can be edited. Left /
+  right change, A next, B back, taps on the arrows and button chips; one line per choice in
+  all seven languages. DONE writes only what changed through the Mod Manager's own
+  `setOption`, so it is saved and heard by every module. Existing saves never see it
+  (`mod.save` `setup_pending`, set on `save.created`). `src/setup/`.
 
 ## [0.24.0] - 2026-12-21
 
