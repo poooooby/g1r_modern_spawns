@@ -132,6 +132,9 @@ local function run(game, giveNamed)
     if key == "lesson" then
       return { { t = "text", s = "For example, your TORCHIC" }, { t = "nl" }, { t = "text", s = "is a FIRE type." } }
     end
+    if key == "translated" then
+      return { { t = "text", s = "Par exemple, ton TORCHIC est un" }, { t = "nl" }, { t = "text", s = "POKéMON du type FEU." } }
+    end
     return { { t = "text", s = "TORCHIC is a POKéMON." } }
   end }
   Runtime.call("script.command", vanilla, { vm = vm }, "loadword", { op = "loadword", 0, "lesson", value = "lesson" })
@@ -142,6 +145,19 @@ local function run(game, giveNamed)
   rows = {}
   Runtime.call("script.command", vanilla, { vm = vm }, "loadword", { op = "loadword", 0, "other", value = "other" })
   T.eq(rows[1] and rows[1].row.value, "other", game .. ": other texts are left alone")
+  -- (a translation mod: the lesson known by its script, which asks IsStarterInParty before it)
+  local function say(what)
+    rows = {}
+    Runtime.call("script.command", vanilla, { vm = vm }, "loadword", { op = "loadword", 0, what, value = what })
+    local t = rows[1] and vm.text[rows[1].row.value]
+    return t and t[1].s or rows[1] and rows[1].row.value
+  end
+  T.eq(say("translated"), "translated", game .. ": a translated line outside the lesson is left alone")
+  Runtime.call("script.command", vanilla, { vm = vm }, "specialvar",
+    { op = "specialvar", 0x800D, S.specialId("IsStarterInParty") })
+  T.eq(say("translated"), "Par exemple, ton CYNDAQUIL est un", game .. ": the translated lesson names Cyndaquil")
+  Runtime.call("script.command", vanilla, { vm = vm }, "end", { op = "end" })
+  T.eq(say("translated"), "translated", game .. ": and only that script's line")
   if giveNamed then
     -- Ruby / Sapphire check the three Hoenn starters by name: with Cyndaquil in the party, yes
     local Rse = require("src.core.game3.rse.init")

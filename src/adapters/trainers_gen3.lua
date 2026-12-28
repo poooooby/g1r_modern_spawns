@@ -36,6 +36,31 @@ return function(reg, mod, world)
     return ok and type(p) == "table" and p or nil
   end
 
+  -- The cart's own names, by trainer number: who is who is told by them (LEADER, BROCK), and a
+  -- translation mod changes both the names and the class names in the pack. The engine reads the
+  -- cart's pack again for this, once; its own (merged) pack is put back.
+  local cartOf, cartFor
+  local function cartRow(id, p)
+    if cartFor ~= p then
+      cartOf, cartFor = nil, p
+      local Trainers = engine("src.core.game3.scripting.trainers")
+      local kept = Trainers and Trainers._pack
+      if kept then
+        Trainers._pack = nil
+        local ok, raw = pcall(Trainers.pack)
+        Trainers._pack = kept
+        if ok and type(raw) == "table" and type(raw.trainers) == "table" then
+          cartOf = {}
+          for n, t in pairs(raw.trainers) do
+            cartOf[n] = { name = t.name, class = t.class,
+                          className = t.className or (raw.classNames and raw.classNames[t.class]) }
+          end
+        end
+      end
+    end
+    return cartOf and cartOf[id]
+  end
+
   local RSE_RIVALS = { MAY = true, BRENDAN = true }
   -- BOSS POWER-UPS' villain roles (src/trainer_power.lua). Read by nothing else: teams and
   -- items stay as they are. FireRed / LeafGreen's Giovanni is class BOSS in the Rocket Hideout
@@ -45,12 +70,14 @@ return function(reg, mod, world)
   -- a Mega Stone or Z-Crystal is held like any item
   A.powerItems = true
   local rivalNames
-  local function classify(row, p)
+  local function classify(id, p)
+    local row = cartRow(id, p) or p.trainers[id]
     local className = tostring(row.className or (p.classNames and p.classNames[row.class]) or "")
     local name = tostring(row.name or "?")
     if not rivalNames then
       rivalNames = {}
-      for _, t in pairs(p.trainers or {}) do
+      for n, own in pairs(p.trainers or {}) do
+        local t = cartRow(n, p) or own
         local cn = t.className or (p.classNames and p.classNames[t.class])
         if cn == "RIVAL" and t.name then rivalNames[t.name] = true end
       end
@@ -96,8 +123,8 @@ return function(reg, mod, world)
   function A.identities()
     local p = pack()
     local out = {}
-    for _, row in pairs(p and p.trainers or {}) do
-      local identity, gymType, boss, rival, _, team = classify(row, p)
+    for id, row in pairs(p and p.trainers or {}) do
+      local identity, gymType, boss, rival, _, team = classify(id, p)
       local info = out[identity] or { appearances = {}, gymType = gymType, boss = boss, rival = rival, team = team }
       out[identity] = info
       -- the lowest and highest of its battles' top levels: the rival's first
@@ -125,7 +152,7 @@ return function(reg, mod, world)
     local p = pack()
     local own = p and p.trainers and p.trainers[trainerId]
     if not own then return nil end
-    local identity, gymType, boss, rival, elite, team, villain, villainFinale, story = classify(own, p)
+    local identity, gymType, boss, rival, elite, team, villain, villainFinale, story = classify(trainerId, p)
     local rows = {}
     for i, row in ipairs(party) do
       if type(row) ~= "table" then return nil end
@@ -134,7 +161,7 @@ return function(reg, mod, world)
       local rowOwner = tonumber(row.trainerId)
       local rowIdentity
       if rowOwner and rowOwner ~= trainerId and p.trainers[rowOwner] then
-        rowIdentity = (classify(p.trainers[rowOwner], p))
+        rowIdentity = (classify(rowOwner, p))
       end
       local item = row.heldItem
       if item == "" or item == 0 or item == "NONE" or item == "ITEM_NONE" then item = nil end

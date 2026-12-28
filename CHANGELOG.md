@@ -5,6 +5,16 @@ All notable changes to this mod are documented here, in
 
 ## [Unreleased]
 
+### Fixed
+
+- **MODERN TRAINERS with a translation mod** (FireRed, LeafGreen, Ruby, Sapphire, Emerald): Gym
+  Leaders, the Elite Four, the Champion, the rival and villain teams are told apart by the cart's
+  own names (`cartRow` in `trainers_gen3.lua`), which a translation changes: they had teams with
+  no type of their own and a rival whose Pokémon changed from battle to battle. Every team is now
+  the one the same seed gives in English.
+- **STARTER CHOICE with a translation mod** (Ruby, Sapphire, Emerald): the type lesson ("For
+  example, your TREECKO is a GRASS type") names the starter you picked in any language.
+
 ## [0.26.0] - 2026-12-28 (beta prerelease)
 
 ### Added

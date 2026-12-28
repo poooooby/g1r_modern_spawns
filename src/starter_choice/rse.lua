@@ -302,9 +302,13 @@ return function(S, deps)
   -- IsStarterInParty through StarterChoose.species (the pick already); Ruby/Sapphire check the
   -- three Hoenn starters by name, so the answer is redone here. Either way the line names the
   -- cart's own starter, so it gets the pick's name (the type is the ball's, the same).
+  -- The line is known by the script having asked IsStarterInParty first (`askedId`, until the
+  -- script ends), whatever language it is in: with a translation mod it reads "ton ARCKO". In
+  -- English "your TREECKO" is enough by itself.
   local LINE_KEY = "modern_spawns:starter_line"
   local unwrapScript
   local inPartyId
+  local askedId, asked
 
   local function pickInParty(species)
     local Rse = S.engine("src.core.game3.rse.init")
@@ -319,6 +323,8 @@ return function(S, deps)
 
   local function afterPick(nextFn, modCtx, op, row)
     if type(row) ~= "table" then return nextFn(modCtx, op, row) end
+    if op == "specialvar" and askedId and tonumber(row[2]) == askedId then asked = true
+    elseif op == "end" then asked = nil end
     if op == "specialvar" and inPartyId and tonumber(row[2]) == inPartyId then
       local r = nextFn(modCtx, op, row)
       local species = S.pickSpecies()
@@ -333,8 +339,10 @@ return function(S, deps)
       local _, id, p = S.pickSpecies()
       local own = p and S.cartStarter(p.ball)
       if vm and id and own and type(key) == "string" then
-        local from, to = S.nameOf(own):upper(), S.nameOf(id)
+        local name, to = S.nameOf(own), S.nameOf(id)
+        local from = name:upper()
         local swapped = S.swapText(vm, key, from, to, LINE_KEY, "your " .. from)
+          or asked and (S.swapText(vm, key, from, to, LINE_KEY) or S.swapText(vm, key, name, to, LINE_KEY))
         if swapped then
           local r2 = {}
           for k, v in pairs(row) do r2[k] = v end
@@ -351,7 +359,8 @@ return function(S, deps)
     local want = S.pick() ~= nil
     if want and not unwrapScript then
       local v = S.version()
-      inPartyId = (v == "ruby" or v == "sapphire") and S.specialId("IsStarterInParty") or nil
+      askedId, asked = S.specialId("IsStarterInParty"), nil
+      inPartyId = (v == "ruby" or v == "sapphire") and askedId or nil
       unwrapScript = mod.hooks:wrap("script.command", function(nextFn, modCtx, op, row, ...)
         return afterPick(nextFn, modCtx, op, row)
       end)
