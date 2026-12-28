@@ -104,6 +104,7 @@ function world.species()
 end
 local dex = loader.exports.national_dex_gen3
 world.evolutionOf = dex and dex.evolutionsOf or nil
+world.woobleDexForms = dex ~= nil
 local pool = SpeciesPool.build(world, profiles, Config.generationOfDex, timeData)
 
 -- ----------------------------------------------------------------- snapshot

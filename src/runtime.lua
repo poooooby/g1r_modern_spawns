@@ -162,6 +162,9 @@ return function(deps)
     local dex = nationalDexExports()
     world.evolutionOf = dex and type(dex.evolutionsOf) == "function"
       and dex.evolutionsOf or nil
+    -- WoobleDex's forms (regional forms spawn on Red to Crystal only with it: SpeciesPool.build)
+    local okW, wooble = pcall(function() return mod:find("national_dex_gen3") end)
+    world.woobleDexForms = okW and type(wooble) == "table"
     local ok, result = pcall(SpeciesPool.build, world, profiles, Config.generationOfDex, timeData)
     if not ok then
       warnOnce("pool", "candidate pool failed to build (%s) -- wild tables "

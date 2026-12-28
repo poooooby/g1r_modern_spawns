@@ -111,12 +111,49 @@ end
 T.eq(pool.byId.FLOETTE.variants, nil, "Floette Eternal is not Floette's look")
 T.eq(#pool.byId.LYCANROC.variants, 1, "Lycanroc has Midnight only")
 
--- Gen 1 and Gen 2 keep leaving every form out, whatever its id
+-- Gen 1 and Gen 2 without WoobleDex keep leaving every form out, whatever its id (the older
+-- national_dex registers forms under some of the same ids)
 local old = SpeciesPool.build(worldOf(1), H.profiles(), Config.generationOfDex)
-T.eq(old.byId.DARUMAKA_GALAR, nil, "no regional form outside Gen 3")
+T.eq(old.byId.DARUMAKA_GALAR, nil, "no regional form on Gen 1 without WoobleDex")
 T.eq(old.byId.FLABEBE.variants, nil, "and no looks")
 local gen2 = SpeciesPool.build(worldOf(2), H.profiles(), Config.generationOfDex)
 T.eq(gen2.byId.DARUMAKA_GALAR, nil, "nor on Gen 2")
+
+-- With WoobleDex on Red to Crystal: its regional forms are candidates, numbered as their base
+-- (its Gen 1/2 forms carry a made-up dex of 20000 and up, and baseDex); looks stay out
+local function woobleWorld(generation)
+  local list = species()
+  for n, r in ipairs(list) do
+    if r.baseSpecies then
+      local copy = {}
+      for k, v in pairs(r) do copy[k] = v end
+      copy.baseDex, copy.dex = r.dex, 20000 + n
+      list[n] = copy
+    end
+  end
+  local world = H.world({ species = list })
+  world.generation, world.woobleDexForms = generation, true
+  return world
+end
+for _, g in ipairs({ 1, 2 }) do
+  local p = SpeciesPool.build(woobleWorld(g), H.profiles(), Config.generationOfDex)
+  local label = "Gen " .. g .. " with WoobleDex: "
+  T.check(p.byId.MEOWTH_ALOLA ~= nil, label .. "Alolan Meowth is a candidate")
+  T.eq(p.byId.MEOWTH_ALOLA and p.byId.MEOWTH_ALOLA.dex, 52, label .. "under Meowth's number")
+  T.eq(p.byId.MEOWTH_ALOLA and p.byId.MEOWTH_ALOLA.gen, 7, label .. "in Alola's generation")
+  T.eq(p.byId.DARUMAKA_GALAR and p.byId.DARUMAKA_GALAR.family, p.byId.DARUMAKA.family,
+       label .. "Galarian Darumaka in Darumaka's family")
+  T.eq(p.byId.MEOWTH_ALOLA and p.byId.MEOWTH_ALOLA.form, "ALOLA", label .. "marked as its form")
+  T.check(p.byId.DARMANITAN_GALAR_STANDARD ~= nil, label .. "regional evolutions too")
+  T.eq(p.byId.FLABEBE.variants, nil, label .. "no looks (WoobleDex picks them itself)")
+  T.eq(p.byId.ROTOM.retiredLooks, nil, label .. "nothing in the look draw")
+  T.eq(p.byId.GIRATINA_ORIGIN, nil, label .. "an item form never")
+  local last = 0
+  for _, c in ipairs(p.list) do
+    T.check(c.dex >= last, label .. "the list stays in National order (" .. c.id .. ")")
+    last = c.dex
+  end
+end
 
 -- ------- the generator swaps a look in for its species
 

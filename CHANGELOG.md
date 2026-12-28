@@ -5,6 +5,20 @@ All notable changes to this mod are documented here, in
 
 ## [Unreleased]
 
+### Added
+
+- **Regional forms on Red, Blue, Yellow, Gold, Silver and Crystal** (with WoobleDex): the 51
+  regional forms on `SpeciesPool`'s REGIONAL list (Alolan Vulpix, Galarian Slowpoke, Hisuian
+  Growlithe, Paldean Wooper...) are wild candidates there too, as on Gen 3. Until now only Gen 3
+  took forms, because the older national_dex registered forms under some of the same ids; the
+  pool takes them on Gen 1/2 only when `national_dex_gen3` is loaded (`world.woobleDexForms`).
+  WoobleDex gives a Gen 1/2 form a made-up dex number (20000+) to keep it off the Pokédex list,
+  so the pool counts it under its base's `baseDex`, as Gen 3 records already are. Looks stay
+  Gen 3 only (WoobleDex picks a Pokémon's look itself on Gen 1/2). This changes the wild tables
+  of existing Gen 1/2 seeds with a range reaching Gen 7+. Gen 3 tables are unchanged.
+- **WOOBNAV on Gen 1/2**: a form's page shows its base's National number and reads its seen /
+  caught marks from WoobleDex's save data (`modData.national_dex_gen3.formDex`).
+
 ## [0.25.1] - 2026-12-24 (beta prerelease)
 
 ### Fixed

@@ -16,11 +16,12 @@
 --     types instead of being left out.
 --
 -- Alternate forms (records with `form`/`baseSpecies`) are left out, with one
--- exception: on Gen 3, the forms national_dex_gen3 registers that are wild
--- Pokemon in the real games. Which ones is this file's own list (REGIONAL,
--- LOOKS below); item and fusion forms (Origin, Therian, Crowned, ...), Floette
--- Eternal, Dusk Lycanroc and Ursaluna Bloodmoon are not on it, and neither are
--- megas or gigantamax.
+-- exception: the forms national_dex_gen3 (WoobleDex) registers that are wild
+-- Pokemon in the real games -- on Gen 3 all of them, on Red to Crystal the
+-- regional ones. Which ones is this file's own list (REGIONAL, LOOKS below);
+-- item and fusion forms (Origin, Therian, Crowned, ...), Floette Eternal, Dusk
+-- Lycanroc and Ursaluna Bloodmoon are not on it, and neither are megas or
+-- gigantamax.
 --   * a REGIONAL form (Galarian Darumaka, Hisuian Zorua, ...) has its own typing
 --     and habitat, so it is a candidate of its own, scored like any species on
 --     the runtime estimate from its own types; it shares its base's family;
@@ -344,9 +345,12 @@ end
 --                         just mostly), read by TIME OF DAY SPAWNS alone
 function SpeciesPool.build(world, profiles, generationOfDex, timeData)
   local records, byId, looks, retired = {}, {}, {}, {}
-  -- only Gen 3 has the forms this file knows (national_dex on Gen 1/2 registers forms
-  -- under some of the same ids; those stay out as before)
+  -- Gen 3 has every form this file knows. Red to Crystal have the REGIONAL ones when WoobleDex
+  -- (national_dex_gen3) registered them (world.woobleDexForms); looks stay out there, WoobleDex
+  -- picks a Pokemon's look itself. The older national_dex registers forms under some of the
+  -- same ids; those stay out as before.
   local gen3 = world.generation == 3
+  local regionals = gen3 or world.woobleDexForms == true
   for _, record in ipairs(world.species() or {}) do
     if type(record) == "table" and type(record.id) == "string"
       and type(record.dex) == "number" and record.dex >= 1
@@ -354,11 +358,22 @@ function SpeciesPool.build(world, profiles, generationOfDex, timeData)
       if record.form == nil and record.baseSpecies == nil then
         records[#records + 1] = record
         byId[record.id] = record
-      elseif gen3 then
+      elseif regionals then
         local kind = formKind(record)
         if kind == "regional" then
+          -- a form counts under its base's National number, as on Gen 3 (WoobleDex gives a
+          -- Gen 1/2 form a made-up dex of 20000 and up, to keep it off the Pokedex list)
+          local baseDex = tonumber(record.baseDex)
+          if baseDex and baseDex >= 1 and baseDex ~= record.dex then
+            local copy = {}
+            for k, v in pairs(record) do copy[k] = v end
+            copy.dex = baseDex
+            record = copy
+          end
           records[#records + 1] = record
           byId[record.id] = record
+        elseif not gen3 then
+          -- looks and retired looks: Gen 3 only
         elseif kind == "look" then
           looks[#looks + 1] = record
         elseif kind == "retired" and type(record.baseSpecies) == "string" then

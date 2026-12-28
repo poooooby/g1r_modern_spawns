@@ -113,10 +113,19 @@ return function(deps)
           seen = caught or (dex.seen ~= nil and dex.seen[slot] == true)
         end
       else
-        local p = mod.game and mod.game.save and mod.game.save.pokedex
+        local save = mod.game and mod.game.save
+        local p = save and save.pokedex
         if p then
           caught = (p.owned ~= nil and p.owned[id] == true) or (p.caught ~= nil and p.caught[id] == true)
           seen = caught or (p.seen ~= nil and p.seen[id] == true)
+        end
+        -- a form's own marks: WoobleDex keeps them in its save data outside a battle
+        -- (save.modData.national_dex_gen3.formDex = { seen = { [id] = true }, caught = ... })
+        local fd = rec and rec.baseSpecies and save and save.modData
+          and save.modData.national_dex_gen3 and save.modData.national_dex_gen3.formDex
+        if type(fd) == "table" then
+          caught = caught or (type(fd.caught) == "table" and fd.caught[id] == true)
+          seen = seen or caught or (type(fd.seen) == "table" and fd.seen[id] == true)
         end
       end
     end)
@@ -196,7 +205,9 @@ return function(deps)
       return pg
     end
     local rec = record(id) or {}
-    pg = { id = id, name = rec.name or tostring(id), dex = tonumber(rec.dex), types = {}, stats = {},
+    -- a form shows its base's number (WoobleDex's Gen 1/2 forms carry a made-up one)
+    local no = rec.baseSpecies and tonumber(rec.baseDex) or tonumber(rec.dex)
+    pg = { id = id, name = rec.name or tostring(id), dex = no, types = {}, stats = {},
            abilities = {} }
     for _, t in ipairs(type(rec.types) == "table" and rec.types or {}) do
       local name = typeName(t)
