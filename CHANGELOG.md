@@ -5,6 +5,8 @@ All notable changes to this mod are documented here, in
 
 ## [Unreleased]
 
+## [0.26.1] - 2026-12-28
+
 ### Fixed
 
 - **MODERN TRAINERS with a translation mod** (FireRed, LeafGreen, Ruby, Sapphire, Emerald): Gym
