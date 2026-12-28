@@ -5,6 +5,8 @@ All notable changes to this mod are documented here, in
 
 ## [Unreleased]
 
+## [0.26.0] - 2026-12-28 (beta prerelease)
+
 ### Added
 
 - **Regional forms on Red, Blue, Yellow, Gold, Silver and Crystal** (with WoobleDex): the 51
