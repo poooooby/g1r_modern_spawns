@@ -19,6 +19,16 @@ All notable changes to this mod are documented here, in
 - **WOOBNAV on Gen 1/2**: a form's page shows its base's National number and reads its seen /
   caught marks from WoobleDex's save data (`modData.national_dex_gen3.formDex`).
 
+### Fixed
+
+- **Translation mods on FireRed, LeafGreen, Ruby, Sapphire and Emerald**: the engine makes a
+  cart species' id from its name, so a renamed one (WEEDLE, ASPICOT) could be listed under two
+  ids once the game had read its species again, and entered the pool twice: other wild Pokémon
+  for the same seed, and an AREA page that disagreed with them. One id is kept per species
+  (`speciesIds` / `canonicalSpecies` in `runtime.lua`), so a seed gives the same tables in every
+  language. In English it could happen to Galarian Farfetch'd and Sirfetch'd. Seeds that were
+  right keep their tables.
+
 ## [0.25.1] - 2026-12-24 (beta prerelease)
 
 ### Fixed

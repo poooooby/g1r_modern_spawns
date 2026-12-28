@@ -90,6 +90,42 @@ return function(deps)
     return type(result) == "table" and result or {}
   end
 
+  -- One id per species. On Gen 3 the engine makes a cart species' id from its name, so once the
+  -- species pack is read again a renamed one (a translation mod: WEEDLE, ASPICOT) is listed under
+  -- its new name as well as the id it was patched or registered with, and the cart's own slots
+  -- name it by the new one. The id patched or registered is kept (the registry lists those last):
+  -- the same one whenever this is read, so a seed's tables are the same in every language.
+  local generation = tonumber(mod.generation) or 1
+  local idOfSlot, oneIds
+  local function readSpecies()
+    if oneIds then return end
+    local ids, slots, keep = registryIds("pokemon"), {}, {}
+    for i, id in ipairs(ids) do
+      local rec = registryGet("pokemon", id)
+      slots[i] = type(rec) == "table" and tonumber(rec.index) or false
+      if slots[i] then keep[slots[i]] = id end
+    end
+    local out = {}
+    for i, id in ipairs(ids) do
+      if not slots[i] or keep[slots[i]] == id then out[#out + 1] = id end
+    end
+    if #out == 0 then return end
+    idOfSlot, oneIds = keep, out
+  end
+  local function speciesIds()
+    if generation ~= 3 then return registryIds("pokemon") end
+    readSpecies()
+    return oneIds or {}
+  end
+  -- any id the registry knows a species by -> the one kept for it
+  local function canonicalSpecies(id)
+    if generation ~= 3 or type(id) ~= "string" then return id end
+    readSpecies()
+    local rec = registryGet("pokemon", id)
+    local slot = type(rec) == "table" and tonumber(rec.index)
+    return slot and idOfSlot and idOfSlot[slot] or id
+  end
+
   -- The species mod for this game: national_dex (Red..Crystal),
   -- national_dex_gen3 (Gen 3). Read for evolutionsOf.
   local function nationalDexExports()
@@ -106,22 +142,42 @@ return function(deps)
   -- The game's shapes (tables, hooks, save) live in an adapter per
   -- generation: src/adapters/gen1.lua (Red/Blue/Yellow) and gen2.lua
   -- (Gold/Silver/Crystal). Everything below them is shared.
-  local generation = tonumber(mod.generation) or 1
   local makeAdapter = deps.adapters[generation] or deps.adapters[1]
-  local world = makeAdapter({ get = registryGet, ids = registryIds }, MapContext, mod)
+  local world = makeAdapter({ get = registryGet, ids = registryIds, speciesId = canonicalSpecies },
+                            MapContext, mod)
   local Clock = deps.makeClock and deps.makeClock({ mod = mod, generation = generation })
 
   function world.species()
     local out = {}
-    for _, id in ipairs(registryIds("pokemon")) do
+    for _, id in ipairs(speciesIds()) do
       local record = registryGet("pokemon", id)
       if type(record) == "table" then
-        if record.id == nil then
-          -- registries key by id; a record may omit its own
+        if record.id == nil or (generation == 3 and record.id ~= id) then
+          -- registries key by id; a record may omit its own (or, on Gen 3, carry its new name's)
           local copy = {}
           for k, v in pairs(record) do copy[k] = v end
           copy.id = id
           record = copy
+        end
+        if generation == 3 and type(record.evolutions) == "table" then
+          -- (an evolution names its target by the id of the moment)
+          local steps, moved = {}, false
+          for i, evo in ipairs(record.evolutions) do
+            local to = type(evo) == "table" and canonicalSpecies(evo.species)
+            if to and to ~= evo.species then
+              local step = {}
+              for k, v in pairs(evo) do step[k] = v end
+              step.species = to
+              evo, moved = step, true
+            end
+            steps[i] = evo
+          end
+          if moved then
+            local copy = {}
+            for k, v in pairs(record) do copy[k] = v end
+            copy.evolutions = steps
+            record = copy
+          end
         end
         out[#out + 1] = record
       end
@@ -153,7 +209,8 @@ return function(deps)
 
   Runtime.world = world
   -- the merged registries, for TRAINER TEAMS' adapters (src/adapters/trainers_gen*.lua)
-  Runtime.registry = { get = registryGet, ids = registryIds }
+  Runtime.registry = { get = registryGet, speciesId = canonicalSpecies,
+                       ids = function(name) return name == "pokemon" and speciesIds() or registryIds(name) end }
 
   -- -------------------------------------------------------------- pool
 
@@ -1008,7 +1065,7 @@ return function(deps)
     if not slot then return nil end
     if not slotIds then
       slotIds = {}
-      for _, id in ipairs(registryIds("pokemon")) do
+      for _, id in ipairs(speciesIds()) do
         local rec = registryGet("pokemon", id)
         local index = type(rec) == "table" and tonumber(rec.index)
         if index then slotIds[index] = id end

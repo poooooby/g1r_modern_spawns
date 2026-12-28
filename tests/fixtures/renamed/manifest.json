@@ -1,0 +1,1 @@
+{"id":"renamed","name":"Renamed","version":"1.0.0","api":2,"entry":"main.lua","profile":"content","games":["gen3"],"game_version":">=0.3.0","priority":100,"dependencies":[],"optional_dependencies":[],"conflicts":[],"description":"Every cart species renamed, as a translation mod does (tests/translation_test.lua)"}

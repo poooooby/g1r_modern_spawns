@@ -31,6 +31,8 @@
 
 return function(reg, MapContext, mod)
   local A = { generation = 3, substituteAfterRoll = true }
+  -- (a species under the one id the pool keeps for it: Runtime canonicalSpecies)
+  local speciesId = reg.speciesId or function(id) return id end
 
   local LAND_WEIGHTS = { 20, 20, 10, 10, 10, 10, 5, 5, 4, 4, 1, 1 }
   local WATER_WEIGHTS = { 60, 30, 5, 4, 1 }
@@ -137,7 +139,7 @@ return function(reg, MapContext, mod)
       if area then
         local slots, w = {}, {}
         for i, s in ipairs(area.slots) do
-          slots[i] = { species = s.species, level = s.minLevel or 1,
+          slots[i] = { species = speciesId(s.species), level = s.minLevel or 1,
                        maxLevel = s.maxLevel or s.minLevel or 1 }
           w[i] = weights[i] or 0
         end
@@ -157,7 +159,7 @@ return function(reg, MapContext, mod)
         local slots, w = {}, {}
         for i = r.first, r.last do
           local s = fishing.slots[i]
-          slots[#slots + 1] = { species = s.species, level = s.minLevel or 1,
+          slots[#slots + 1] = { species = speciesId(s.species), level = s.minLevel or 1,
                                 maxLevel = s.maxLevel or s.minLevel or 1 }
           w[#w + 1] = r.weights[i - r.first + 1]
         end
@@ -423,7 +425,7 @@ return function(reg, MapContext, mod)
         local slots, w = {}, {}
         for i = 1, #f.weights do
           local s = list[f.first + i - 1]
-          slots[i] = { species = s.species, level = s.minLevel or 1, maxLevel = s.maxLevel or s.minLevel or 1 }
+          slots[i] = { species = speciesId(s.species), level = s.minLevel or 1, maxLevel = s.maxLevel or s.minLevel or 1 }
           w[i] = f.weights[i]
         end
         out[#out + 1] = { kind = f.kind, terrain = f.terrain, def = { rate = area.rate, slots = slots }, weights = w }
