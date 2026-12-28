@@ -12,7 +12,7 @@
 -- pass, so the rolling history (recent species/families) never depends on
 -- the order the player happens to visit maps in.
 --
--- Legendary and mythical species are a hard eligibility rule -- never a
+-- Legendary, mythical and Ultra Beast species are a hard eligibility rule -- never a
 -- score, never relaxed when a pool is thin (contract section 9).
 
 local Generator = {}
@@ -105,7 +105,9 @@ local function buildRoles(slots, weights, times)
     end
   end
   for _, role in ipairs(roles) do
-    role.rarity = rarityForShare(total > 0 and role.weight / total or 0)
+    -- the role's share of the table's odds (COMPLETE sizes its pool by it)
+    role.share = total > 0 and role.weight / total or 0
+    role.rarity = rarityForShare(role.share)
     if role.times then
       role.nightOnly = role.times.NITE and not (role.times.MORN or role.times.DAY)
       role.dayOnly = not role.times.NITE
@@ -184,12 +186,46 @@ local function underleveled(c, role, tolerance)
   return c.evolveLevel ~= nil and role.maxLevel < c.evolveLevel - tolerance
 end
 
+-- TIME OF DAY SPAWNS: the periods a pick for this role is shown in. Gen 2
+-- grass knows each slot's time; a day or night pass (env.period) shows its own;
+-- a COMPLETE pool member (`pooled`) is drawn whenever its seat is rolled, by
+-- day and at night.
+local function periodsOf(env, role, pooled)
+  if role.times then
+    return (role.times.MORN or role.times.DAY) and true or false, role.times.NITE == true
+  end
+  if pooled or not env.period then return true, true end
+  return env.period == "day", env.period == "night"
+end
+
+-- STRICT: a species that only comes out by day (or at night) is never shown at
+-- the other time. A primary must suit every period it is shown in, a pool
+-- member some period its seat is rolled in (the runtime skips it at the
+-- other). Always true while the option is OFF (env.tod nil).
+local function strictOk(c, env, role, pooled)
+  if env.tod ~= "strict" or not c.todOnly then return true end
+  local day, night = periodsOf(env, role, pooled)
+  if pooled then return (c.tod == "day" and day) or (c.tod == "night" and night) or false end
+  if c.tod == "day" then return not night end
+  return not day
+end
+
 -- tier 1: terrain + plausible level (+ the place's theme on a themed map);
 -- tier 2: terrain; tier 3: anything non-special under the cap. Special
--- species are never eligible at any tier.
-local function eligible(c, env, role, tier)
+-- species are never eligible at any tier, nor (STRICT) one out at the wrong
+-- time.
+local function eligible(c, env, role, tier, pooled)
   if c.special then return false end
-  if c.gen > env.maxGen then return false end
+  if not env.gens[c.gen] then return false end
+  -- COMPLETE (selection.small_role_first_stage): a role too small to give
+  -- anyone `complete.min_share` (a 1% slot) holds a first stage, which also
+  -- gets a bigger seat elsewhere; an evolved species there would be seen that
+  -- rarely and nowhere else
+  if not pooled and (c.stage or 1) > 1 and env.selection and env.selection.small_role_first_stage then
+    local minShare = env.config.complete and env.config.complete.min_share
+    if minShare and (role.share or 1) * 100 < minShare then return false end
+  end
+  if not strictOk(c, env, role, pooled) then return false end
   if tier >= 3 then return true end
   if not terrainOk(c, env.terrain, tier >= 2) then return false end
   if tier >= 2 then return true end
@@ -202,8 +238,9 @@ end
 
 -- `labelled` builds the reason/penalty lists; it is only asked for the
 -- winning candidate, because scoring ~1000 candidates per role with a label
--- list each would be most of the generator's cost.
-local function score(c, role, env, labelled)
+-- list each would be most of the generator's cost. `pooled` scores a COMPLETE
+-- pool member, which is drawn by day and at night alike.
+local function score(c, role, env, labelled, pooled)
   local W = env.config.scoring
   local total = 0
   local reasons, penalties
@@ -274,13 +311,28 @@ local function score(c, role, env, labelled)
   end
 
   -- Gen 2 day/night: the game's own tables say which species only come out
-  -- at night (or never do); keep them on the matching side of the clock
-  if (role.nightOnly or role.dayOnly) and env.timeOf then
-    local habit = env.timeOf(c.id)
+  -- at night (or never do); keep them on the matching side of the clock.
+  -- TIME OF DAY SPAWNS reads the day/night data instead (the cart's own habit
+  -- where the data has no call; species_pool.lua).
+  if (role.nightOnly or role.dayOnly) and (env.tod or env.timeOf) then
+    local habit
+    if env.tod then habit = c.tod else habit = env.timeOf(c.id) end
     if (role.nightOnly and habit == "day") or (role.dayOnly and habit == "night") then
       add(W.time_mismatch, "wrong_time_of_day")
     elseif role.nightOnly and (habit == "night" or c.types.GHOST or c.types.DARK) then
       add(W.time_match, "time_of_day_match")
+    end
+  end
+  -- TIME OF DAY SPAWNS: a day or night roster favours what is out at its time,
+  -- and the night roster keeps a role's day species when it is no day one
+  if env.tod and env.period and not pooled then
+    if c.tod == env.period then
+      add(W.tod_match, "time_of_day_match")
+    elseif c.tod then
+      add(W.tod_mismatch, "wrong_time_of_day")
+    end
+    if env.keep and env.keep[role.first] == c.id then
+      add(W.tod_keep, "out_day_and_night")
     end
   end
 
@@ -315,6 +367,26 @@ local function score(c, role, env, labelled)
     add(W.new_generation, "new_generation")
   elseif genCount >= 2 then
     add((genCount - 1) * W.generation_overrepresented, "generation_overrepresented")
+  end
+
+  -- COMPLETE (SpawnConfig.selection.complete): a primary leans toward first
+  -- stages (the rest come from evolving them) and toward species with no
+  -- seat elsewhere yet, so more species get a seat of their own
+  local selection = env.selection
+  if selection and not pooled then
+    if selection.stage_penalty and (c.stage or 1) > 1 then
+      add((c.stage - 1) * selection.stage_penalty, "evolved_form")
+      -- a middle stage (Ivysaur, Pidgeotto) gives way to a final one
+      -- (Raichu, Persian): both come from evolving, the final one is the
+      -- rarer sight
+      if c.evolves and selection.mid_stage_penalty then
+        add(selection.mid_stage_penalty, "middle_stage")
+      end
+    end
+    local seated = env.seatCount and env.seatCount[c.id]
+    if selection.repeat_penalty and seated and seated > 0 then
+      add(seated * selection.repeat_penalty, "seated_elsewhere")
+    end
   end
 
   return total, reasons, penalties
@@ -368,6 +440,75 @@ local function choose(role, env, rng)
   return nil
 end
 
+-- COMPLETE with TIME OF DAY SPAWNS: a role with room for one species
+-- (under twice `complete.min_share`) keeps its day pick at night, so day and
+-- night don't split a 5% slot into two 2.5% species. Not a day-only species
+-- under STRICT, which cannot come out at night: that role gets a night pick.
+local function keptByNight(role, env)
+  local seat = env.daySeats and env.daySeats[role.first]
+  local minShare = env.config.complete and env.config.complete.min_share
+  if not (seat and minShare and (role.share or 0) * 100 < 2 * minShare) then return nil end
+  local c = env.pool.byId[seat.base]
+  if not c then return nil end
+  if env.tod == "strict" and c.todOnly and c.tod == "day" then return nil end
+  return { c = c, shown = seat.pool[1], reasons = { "kept_day_and_night" }, penalties = {} }
+end
+
+-- COMPLETE (buildAtlas): a role too small to give anyone `complete.min_share`
+-- of its table (Gen 3's 4% and 1% slots, Gen 2's 4% and 1%, Gen 1's 11/256
+-- and 3/256) hands each of its slots to the table's biggest role out at that
+-- slot's time (Gen 2 grass; any role elsewhere), so the slot carries that
+-- role's species and pool and nobody is met there under the minimum share.
+-- The slot odds stay the cart's; a host keeps its own levels and rarity for
+-- scoring. Roles come heaviest first, so every host is already in `out`; a
+-- role with a slot no host can take stays as it is.
+local function mergeSmallRoles(roles, env, weights)
+  local minShare = env.seats and env.config.complete and env.config.complete.min_share
+  if not (minShare and minShare > 0) then return roles end
+  local times = env.slotTimes
+  local out = {}
+  for _, role in ipairs(roles) do
+    local hosts
+    if (role.share or 0) * 100 < minShare then
+      hosts = {}
+      -- one host out at all the role's times keeps it one species all day
+      local whole
+      for _, h in ipairs(out) do
+        local fits = (h.share or 0) * 100 >= minShare
+        for t in pairs(fits and role.times or {}) do
+          if not (h.times and h.times[t]) then fits = false break end
+        end
+        if fits then whole = h break end
+      end
+      for n, i in ipairs(role.slots) do
+        if whole then hosts[n] = whole end
+      end
+      for n, i in ipairs(whole and {} or role.slots) do
+        local t = times and times[i]
+        for _, h in ipairs(out) do
+          if (h.share or 0) * 100 >= minShare and (not t or (h.times and h.times[t])) then
+            hosts[n] = h
+            break
+          end
+        end
+        if not hosts[n] then hosts = nil break end
+      end
+    end
+    if hosts then
+      local perWeight = role.weight > 0 and (role.share or 0) / role.weight or 0
+      for n, i in ipairs(role.slots) do
+        local h, w = hosts[n], weights[i] or 0
+        h.slots[#h.slots + 1] = i
+        h.weight = h.weight + w
+        h.share = (h.share or 0) + w * perWeight
+      end
+    else
+      out[#out + 1] = role
+    end
+  end
+  return out
+end
+
 -- `weights[i]` is slot i's odds as the running game rolls them (the
 -- adapter's business: Gen 1 ladders, Gen 2 percents, fish chances).
 local function redistribute(def, env, rng, weights)
@@ -379,16 +520,20 @@ local function redistribute(def, env, rng, weights)
   end
 
   local explain = {}
-  for _, role in ipairs(buildRoles(def.slots, weights, env.slotTimes)) do
-    local pick = choose(role, env, rng)
+  for _, role in ipairs(mergeSmallRoles(buildRoles(def.slots, weights, env.slotTimes), env, weights)) do
+    local kept = keptByNight(role, env)
+    local pick = kept or choose(role, env, rng)
     local species = pick and pick.c.id or role.species
     -- a species with looks (Rotom's appliances, Flabebe's colours, ...) is shown as itself
     -- or one of them, equally likely; a species without any draws nothing
     local shown = species
-    if pick and pick.c.variants then
+    if kept then
+      shown = kept.shown
+    elseif pick and (pick.c.variants or pick.c.retiredLooks) then
       local options = { species }
-      for _, id in ipairs(pick.c.variants) do options[#options + 1] = id end
-      shown = options[rng:int(1, #options)]
+      for _, id in ipairs(pick.c.variants or {}) do options[#options + 1] = id end
+      -- (a retired look still has its place in the draw, and shows the species itself)
+      shown = options[rng:int(1, #options + (pick.c.retiredLooks or 0))] or species
     end
     for _, i in ipairs(role.slots) do
       out.slots[i].species = shown
@@ -405,15 +550,32 @@ local function redistribute(def, env, rng, weights)
         penalties = pick and copyList(pick.penalties) or {},
       }
     end
+    local c = pick and pick.c or env.pool.byId[species]
+    -- TIME OF DAY SPAWNS: the day pass remembers each role's pick (the night
+    -- pass may keep it) and seat (the night pick joins its pool)
+    if env.record then env.record.picks[role.first] = { id = species, c = c } end
     -- COMPLETE DEX (buildAtlas) collects every walking/surfing role as a seat
     -- whose pool the coverage pass extends; the primary is the role's pick.
     -- A fishing table joins only when its adapter marks it `pooled` (Gen 3's
-    -- Good and Super Rods)
+    -- Good and Super Rods). A night pick is the same seat's second primary:
+    -- one pool serves the role day and night.
     if env.seats and (env.terrain ~= "fish" or env.pooled) then
-      env.seats[#env.seats + 1] = { mapId = env.mapId, kind = env.kind, role = role,
-                                    env = env, base = species, pool = { shown } }
+      local daySeat = env.daySeats and env.daySeats[role.first]
+      if daySeat then
+        daySeat.nightBase = species
+        local present = false
+        for _, id in ipairs(daySeat.pool) do
+          if id == shown then present = true break end
+        end
+        if not present then daySeat.pool[#daySeat.pool + 1] = shown end
+      else
+        local seat = { mapId = env.mapId, kind = env.kind, role = role,
+                       env = env, base = species, pool = { shown } }
+        env.seats[#env.seats + 1] = seat
+        if env.seatCount then env.seatCount[species] = (env.seatCount[species] or 0) + 1 end
+        if env.record then env.record.seats[role.first] = seat end
+      end
     end
-    local c = pick and pick.c or env.pool.byId[species]
     env.state.species[species] = true
     if c then
       env.state.families[c.family] = true
@@ -459,7 +621,9 @@ end
 --             mapInfo(id), tables(id) -> { {kind, terrain, def, weights} }
 --   pool      SpeciesPool.build(...) result
 --   seed      per-save seed (any string or number; hashed)
---   maxGen    1..9
+--   maxGen    1..9, or a GENERATIONS key ("5", "1,3,6": Config.genSet), part
+--             of every RNG key
+--   gens      { [gen] = true }, the generations allowed (default: 1..maxGen)
 --   config    Config.SpawnConfig
 --   dataVersion  profile data version (part of the determinism key)
 --   MapContext, Rng  modules
@@ -470,17 +634,29 @@ end
 -- for a map with no wild data. `nonce` distinguishes repeated generations
 -- of the same map under one seed (EVERY MAP visits, RANDOM encounters);
 -- `remember` false leaves `memory` untouched (a throwaway RANDOM draw).
-function Generator.buildMap(ctx, mapId, memory, nonce, remember)
-  local world, config = ctx.world, ctx.config
-  local entries = world.tables(mapId)
-  if not entries or #entries == 0 then return nil end
+-- The generations a ctx allows: ctx.gens, else Gen 1 through a numeric maxGen.
+local function gensOf(ctx)
+  if ctx.gens then return ctx.gens end
+  if not ctx._gens then
+    local set = {}
+    for g = 1, tonumber(ctx.maxGen) or 9 do set[g] = true end
+    ctx._gens = set
+  end
+  return ctx._gens
+end
 
-  local info = world.mapInfo(mapId)
-  local area = areaOf(mapId)
+-- One pass over a map's tables into `result`. `period` is TIME OF DAY SPAWNS'
+-- "day"/"night" (nil while OFF), `suffix` a field appended to every RNG key
+-- (the night pass), `record` collects the day pass's picks and seats per kind,
+-- `dayRecord` hands them to the night pass. A night pass skips the tables that
+-- already know each slot's time (Gen 2 grass). Returns whether any table ran.
+local function mapPass(ctx, mapId, entries, info, area, memory, nonce, remember,
+                       result, period, suffix, record, dayRecord)
+  local config = ctx.config
   local history, areaSpecies = memory.history, memory.areaSpecies
   areaSpecies[area] = areaSpecies[area] or {}
   local state = { species = {}, families = {}, gens = {} }
-  local result = { explain = {} }
+  local ran = false
   -- `isolated` tables (Gen 3's rods, added after 0.13.0) see what the map
   -- already holds but share their own picks only with each other: the map's
   -- memory and the rolling history never hear of them, so adding them did
@@ -488,46 +664,100 @@ function Generator.buildMap(ctx, mapId, memory, nonce, remember)
   local isolatedState
 
   for _, entry in ipairs(entries) do
-    local kind, terrain = entry.kind, entry.terrain
-    local place = ctx.MapContext.describe(mapId, info, terrain)
-    local entryState = state
-    if entry.isolated then
-      if not isolatedState then
-        isolatedState = { species = {}, families = {}, gens = {} }
-        for _, key in ipairs({ "species", "families", "gens" }) do
-          for k, v in pairs(state[key]) do isolatedState[key][k] = v end
+    if not (suffix and entry.times) then
+      ran = true
+      local kind, terrain = entry.kind, entry.terrain
+      local place = ctx.MapContext.describe(mapId, info, terrain)
+      local entryState = state
+      if entry.isolated then
+        if not isolatedState then
+          isolatedState = { species = {}, families = {}, gens = {} }
+          for _, key in ipairs({ "species", "families", "gens" }) do
+            for k, v in pairs(state[key]) do isolatedState[key][k] = v end
+          end
+        end
+        entryState = isolatedState
+      end
+      local env = {
+        terrain = terrain, habitats = place.habitats, mapTypes = place.types,
+        maxGen = ctx.maxGen, gens = gensOf(ctx), config = config, pool = ctx.pool, state = entryState,
+        pooled = entry.pooled,
+        history = historyView(history, area, config.history_window_maps),
+        areaSpecies = areaSpecies[area],
+        selection = ctx.selection,
+        slotTimes = entry.times, timeOf = ctx.world.timeOf,
+        mapId = mapId, kind = kind, seats = ctx.seats, seatCount = ctx.seatCount,
+      }
+      env.themed = themed(env)
+      if ctx.timeOfDay then
+        env.tod = ctx.timeOfDay
+        env.period = not entry.times and period or nil
+        if record then
+          record[kind] = { picks = {}, seats = {} }
+          env.record = record[kind]
+        end
+        local day = dayRecord and dayRecord[kind]
+        if day then
+          env.daySeats = day.seats
+          -- the night roster keeps a role's day species unless it is a day one
+          env.keep = {}
+          for first, pick in pairs(day.picks) do
+            if not (pick.c and pick.c.tod == "day") then env.keep[first] = pick.id end
+          end
         end
       end
-      entryState = isolatedState
+      -- SEEDED passes no nonce and must hash exactly as 0.1.0 did, so a save's
+      -- rosters survive upgrades; an extra field would reshuffle every draw
+      local key
+      if suffix == nil then
+        key = nonce == nil
+          and ctx.Rng.hash(ctx.seed, mapId, kind, ctx.maxGen, ctx.dataVersion)
+          or ctx.Rng.hash(ctx.seed, mapId, kind, ctx.maxGen, ctx.dataVersion, nonce)
+      else
+        key = nonce == nil
+          and ctx.Rng.hash(ctx.seed, mapId, kind, ctx.maxGen, ctx.dataVersion, suffix)
+          or ctx.Rng.hash(ctx.seed, mapId, kind, ctx.maxGen, ctx.dataVersion, nonce, suffix)
+      end
+      local rng = ctx.Rng.new(key)
+      local table_, explain = redistribute(entry.def, env, rng, entry.weights)
+      result[kind] = table_
+      result.explain[kind] = explain
     end
-    local env = {
-      terrain = terrain, habitats = place.habitats, mapTypes = place.types,
-      maxGen = ctx.maxGen, config = config, pool = ctx.pool, state = entryState,
-      pooled = entry.pooled,
-      history = historyView(history, area, config.history_window_maps),
-      areaSpecies = areaSpecies[area],
-      selection = ctx.selection,
-      slotTimes = entry.times, timeOf = world.timeOf,
-      mapId = mapId, kind = kind, seats = ctx.seats,
-    }
-    env.themed = themed(env)
-    -- SEEDED passes no nonce and must hash exactly as 0.1.0 did, so a save's
-    -- rosters survive upgrades; an extra field would reshuffle every draw
-    local key = nonce == nil
-      and ctx.Rng.hash(ctx.seed, mapId, kind, ctx.maxGen, ctx.dataVersion)
-      or ctx.Rng.hash(ctx.seed, mapId, kind, ctx.maxGen, ctx.dataVersion, nonce)
-    local rng = ctx.Rng.new(key)
-    local table_, explain = redistribute(entry.def, env, rng, entry.weights)
-    result[kind] = table_
-    result.explain[kind] = explain
   end
 
-  if remember ~= false then
+  if remember ~= false and ran then
     for id in pairs(state.species) do areaSpecies[area][id] = true end
     history.maps[#history.maps + 1] = {
       area = area, species = state.species, families = state.families,
     }
     while #history.maps > HISTORY_KEEP do table.remove(history.maps, 1) end
+  end
+  return ran
+end
+
+function Generator.buildMap(ctx, mapId, memory, nonce, remember)
+  local entries = ctx.world.tables(mapId)
+  if not entries or #entries == 0 then return nil end
+  local info = ctx.world.mapInfo(mapId)
+  local area = areaOf(mapId)
+  local result = { explain = {} }
+
+  -- TIME OF DAY SPAWNS (ctx.timeOfDay "prefer"/"strict"; nil while OFF, which
+  -- builds exactly one pass as before): the day roster on the usual keys and
+  -- memory, then a night roster with "night" appended to every key and a
+  -- memory of its own (memory.night), so night picks never move a day roster.
+  -- `ctx.only` builds one period's roster alone (RANDOM's one-off draws).
+  local tod = ctx.timeOfDay
+  local dayRecord = tod and not ctx.only and {} or nil
+  mapPass(ctx, mapId, entries, info, area, memory, nonce, remember, result,
+          tod and (ctx.only or "day") or nil, nil, dayRecord, nil)
+  if tod and not ctx.only then
+    memory.night = memory.night or Generator.newMemory()
+    local night = { explain = {} }
+    if mapPass(ctx, mapId, entries, info, area, memory.night, nonce, remember, night,
+               "night", "night", nil, dayRecord) then
+      result.night = night
+    end
   end
   return result
 end
@@ -575,7 +805,7 @@ local COVERAGE_PASSES = {
 
 function Generator.buildAtlas(ctx)
   local seats = {}
-  local actx = setmetatable({ seats = seats }, { __index = ctx })
+  local actx = setmetatable({ seats = seats, seatCount = {} }, { __index = ctx })
   local memory = Generator.newMemory()
   local out = {}
   for _, mapId in ipairs(ctx.world.mapOrder()) do
@@ -586,18 +816,47 @@ function Generator.buildAtlas(ctx)
     end
   end
 
+  -- a seat's pool already holds its primary (and, with TIME OF DAY SPAWNS, its
+  -- night primary); pools are drawn from by day and at night alike, so the
+  -- coverage below is period-neutral (`pooled`) and STRICT only asks that a
+  -- species can come out at some time its seat is rolled
+  local rules = ctx.config.complete
+  local gens = gensOf(ctx)
+  -- How many species a seat holds while each keeps `min_share` percent of
+  -- the table's encounters (a 40% role holds 8 at 5%, a 1% role its primary
+  -- alone), never more than `max_pool`.
+  local minShare = (rules.min_share or 0) / 100
+  local function room(seat)
+    if minShare <= 0 then return rules.max_pool end
+    return math.max(1, math.min(rules.max_pool,
+      math.floor((seat.role.share or 0) / minShare + 1e-9)))
+  end
+  -- a species counts as placed where it keeps that share; a primary in a 1%
+  -- slot alone still gets a seat of its own below
   local placed = {}
   for _, seat in ipairs(seats) do
-    placed[seat.pool[1]] = true
-    placed[seat.base] = true
+    local good = (seat.role.share or 0) / #seat.pool >= minShare
+    if good then
+      for _, id in ipairs(seat.pool) do placed[id] = true end
+      placed[seat.base] = true
+      if seat.nightBase then placed[seat.nightBase] = true end
+    end
+  end
+  -- A species that evolves from one the player can catch needs no seat of
+  -- its own (`evolved_by_evolving`): every first stage is placed below, so
+  -- a chain of non-special species under the cap is all reachable.
+  local function needsSeat(c)
+    if not rules.evolved_by_evolving then return true end
+    local parent = c.parent and ctx.pool.byId[c.parent]
+    return not (parent and not parent.special and gens[parent.gen])
   end
 
   local missing = {}
   for _, c in ipairs(ctx.pool.list) do
-    if not c.special and c.gen <= ctx.maxGen and not placed[c.id] then
+    if not c.special and gens[c.gen] and not placed[c.id] and needsSeat(c) then
       local strict = 0
       for _, seat in ipairs(seats) do
-        if eligible(c, seat.env, seat.role, 1) then strict = strict + 1 end
+        if eligible(c, seat.env, seat.role, 1, true) then strict = strict + 1 end
       end
       missing[#missing + 1] = { c = c, strict = strict }
     end
@@ -607,21 +866,24 @@ function Generator.buildAtlas(ctx)
     return a.c.id < b.c.id
   end)
 
-  local rules = ctx.config.complete
   for _, m in ipairs(missing) do
     local c, scored = m.c, {}
-    -- a full role (`max_pool`) is skipped while any tier has room elsewhere,
+    -- a full role (`room`) is skipped while any tier has room elsewhere,
     -- and a species that misses a themed map's theme tries the roles it fits
     -- and the unthemed ones first, so it lands on a plain route rather than in
-    -- a tower; only when every role is full does the last pass ignore the cap
+    -- a tower; only when every role is full does the last pass ignore the cap,
+    -- and then it takes the role where it keeps the biggest share
     for _, pass in ipairs(COVERAGE_PASSES) do
       for i, seat in ipairs(seats) do
-        if eligible(c, seat.env, seat.role, pass.tier)
-          and (not pass.capped or #seat.pool < rules.max_pool)
+        if eligible(c, seat.env, seat.role, pass.tier, true)
+          and (not pass.capped or #seat.pool < room(seat))
           and (not pass.onTheme or not seat.env.themed or fitsTheme(c, seat.env)) then
-          scored[#scored + 1] = { seat = seat, order = i,
-            score = score(c, seat.role, seat.env, false)
-              + (#seat.pool - 1) * rules.pool_penalty }
+          local value = score(c, seat.role, seat.env, false, true)
+            + (#seat.pool - 1) * rules.pool_penalty
+          if not pass.capped then
+            value = (seat.role.share or 0) / (#seat.pool + 1) * 10000 + value / 1000
+          end
+          scored[#scored + 1] = { seat = seat, order = i, score = value }
         end
       end
       if #scored > 0 then break end
@@ -644,18 +906,47 @@ function Generator.buildAtlas(ctx)
     end
   end
 
-  -- The cart's own species stay catchable where the cart put them: each
-  -- seat's pool also holds the species its role replaced (Viridian Forest's
-  -- Pikachu, Route 119's Feebas), when it is under the cap. Added last, so it
-  -- never takes a `max_pool` place from coverage, and never as the primary.
-  for _, seat in ipairs(seats) do
+  -- The cart's own species stay catchable where the cart put them: a seat's
+  -- pool also holds the species its role replaced (Viridian Forest's Pikachu,
+  -- Route 119's Feebas), when it is under the cap. Added last, so it never
+  -- takes a `room` place from coverage, and never as the primary. With
+  -- `original_homes`, a species the cart put everywhere (Tentacool on every
+  -- sea route) keeps only that many homes, its biggest slots first, and one
+  -- that evolves from a catchable species is left to evolving.
+  local homes = {}
+  for i, seat in ipairs(seats) do
     local original = ctx.pool.byId[seat.role.species]
-    if original and not original.special and original.gen <= ctx.maxGen then
+    if original and not original.special and gens[original.gen]
+        and (not rules.original_homes or needsSeat(original)) then
       local present = false
       for _, id in ipairs(seat.pool) do
         if id == original.id then present = true break end
       end
-      if not present then seat.pool[#seat.pool + 1] = original.id end
+      if not present then
+        homes[original.id] = homes[original.id] or {}
+        table.insert(homes[original.id], { seat = seat, order = i })
+      end
+    end
+  end
+  local originals = {}
+  for id in pairs(homes) do originals[#originals + 1] = id end
+  table.sort(originals)
+  for _, id in ipairs(originals) do
+    local list = homes[id]
+    if rules.original_homes then
+      table.sort(list, function(a, b)
+        local sa, sb = a.seat.role.share or 0, b.seat.role.share or 0
+        if sa ~= sb then return sa > sb end
+        return a.order < b.order
+      end)
+    end
+    local added = 0
+    for _, home in ipairs(list) do
+      if rules.original_homes and added >= rules.original_homes then break end
+      if #home.seat.pool < room(home.seat) then
+        home.seat.pool[#home.seat.pool + 1] = id
+        added = added + 1
+      end
     end
   end
 
@@ -671,7 +962,7 @@ end
 
 -- ------------------------------------------------------------ legendaries
 
--- Where each legendary/mythical may appear when LEGENDARIES is ON. They are
+-- Where each legendary/mythical/Ultra Beast may appear when LEGENDARIES is ON. They are
 -- never put in a table (eligible() refuses them at every tier); instead each
 -- one gets a few HOME maps, and the runtime lets a tiny share of encounters
 -- there become that species. A home must fit on level (the table's levels
@@ -686,7 +977,7 @@ function Generator.legendaryHomes(ctx)
   local rules = config.legendary
   local specials = {}
   for _, c in ipairs(ctx.pool.list) do
-    if c.special and c.gen <= ctx.maxGen then specials[#specials + 1] = c end
+    if c.special and gensOf(ctx)[c.gen] then specials[#specials + 1] = c end
   end
   if #specials == 0 then return {} end
 
@@ -713,7 +1004,7 @@ function Generator.legendaryHomes(ctx)
             role = { minLevel = lo, maxLevel = hi, rarity = "v" },
             env = {
               terrain = terrain, habitats = place.habitats, mapTypes = place.types,
-              maxGen = ctx.maxGen, config = config, pool = ctx.pool,
+              maxGen = ctx.maxGen, gens = gensOf(ctx), config = config, pool = ctx.pool,
               state = { species = {}, families = {}, gens = {} },
               history = emptyHistory, areaSpecies = {},
             },

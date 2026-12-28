@@ -36,6 +36,10 @@ return function(deps)
   local mod, Config, Generator, SpeciesPool, MapContext, Rng =
     deps.mod, deps.Config, deps.Generator, deps.SpeciesPool, deps.MapContext, deps.Rng
   local profiles = deps.profiles
+  -- TIME OF DAY SPAWNS: data/time_of_day.lua (which species keep to the day or
+  -- the night) and src/clock.lua; without either the option acts as OFF
+  local timeData = deps.timeOfDay
+  local TOD_VERSION = timeData and timeData.version or 0
   local log = mod.log
 
   local HOOK_PRIORITY = -100
@@ -44,7 +48,11 @@ return function(deps)
   local DATA_VERSION = profiles and profiles.version or 0
 
   local Runtime = {}
-  local pool, poolMaxGen
+  -- the map the player last entered (map.entered), for the WoobNav
+  local currentMap
+  -- per-map odds (src/rates.lua), for exports.encounters
+  local Rates = deps.Rates
+  local pool, poolMaxGen, poolGens
   local cache = { key = nil, tables = nil }       -- seeded: every map
   local visits = {}                                -- map mode: entries per map
   local visitTables = {}                           -- map mode: [mapId] = { key, result }
@@ -82,6 +90,42 @@ return function(deps)
     return type(result) == "table" and result or {}
   end
 
+  -- One id per species. On Gen 3 the engine makes a cart species' id from its name, so once the
+  -- species pack is read again a renamed one (a translation mod: WEEDLE, ASPICOT) is listed under
+  -- its new name as well as the id it was patched or registered with, and the cart's own slots
+  -- name it by the new one. The id patched or registered is kept (the registry lists those last):
+  -- the same one whenever this is read, so a seed's tables are the same in every language.
+  local generation = tonumber(mod.generation) or 1
+  local idOfSlot, oneIds
+  local function readSpecies()
+    if oneIds then return end
+    local ids, slots, keep = registryIds("pokemon"), {}, {}
+    for i, id in ipairs(ids) do
+      local rec = registryGet("pokemon", id)
+      slots[i] = type(rec) == "table" and tonumber(rec.index) or false
+      if slots[i] then keep[slots[i]] = id end
+    end
+    local out = {}
+    for i, id in ipairs(ids) do
+      if not slots[i] or keep[slots[i]] == id then out[#out + 1] = id end
+    end
+    if #out == 0 then return end
+    idOfSlot, oneIds = keep, out
+  end
+  local function speciesIds()
+    if generation ~= 3 then return registryIds("pokemon") end
+    readSpecies()
+    return oneIds or {}
+  end
+  -- any id the registry knows a species by -> the one kept for it
+  local function canonicalSpecies(id)
+    if generation ~= 3 or type(id) ~= "string" then return id end
+    readSpecies()
+    local rec = registryGet("pokemon", id)
+    local slot = type(rec) == "table" and tonumber(rec.index)
+    return slot and idOfSlot and idOfSlot[slot] or id
+  end
+
   -- The species mod for this game: national_dex (Red..Crystal),
   -- national_dex_gen3 (Gen 3). Read for evolutionsOf.
   local function nationalDexExports()
@@ -98,21 +142,42 @@ return function(deps)
   -- The game's shapes (tables, hooks, save) live in an adapter per
   -- generation: src/adapters/gen1.lua (Red/Blue/Yellow) and gen2.lua
   -- (Gold/Silver/Crystal). Everything below them is shared.
-  local generation = tonumber(mod.generation) or 1
   local makeAdapter = deps.adapters[generation] or deps.adapters[1]
-  local world = makeAdapter({ get = registryGet, ids = registryIds }, MapContext, mod)
+  local world = makeAdapter({ get = registryGet, ids = registryIds, speciesId = canonicalSpecies },
+                            MapContext, mod)
+  local Clock = deps.makeClock and deps.makeClock({ mod = mod, generation = generation })
 
   function world.species()
     local out = {}
-    for _, id in ipairs(registryIds("pokemon")) do
+    for _, id in ipairs(speciesIds()) do
       local record = registryGet("pokemon", id)
       if type(record) == "table" then
-        if record.id == nil then
-          -- registries key by id; a record may omit its own
+        if record.id == nil or (generation == 3 and record.id ~= id) then
+          -- registries key by id; a record may omit its own (or, on Gen 3, carry its new name's)
           local copy = {}
           for k, v in pairs(record) do copy[k] = v end
           copy.id = id
           record = copy
+        end
+        if generation == 3 and type(record.evolutions) == "table" then
+          -- (an evolution names its target by the id of the moment)
+          local steps, moved = {}, false
+          for i, evo in ipairs(record.evolutions) do
+            local to = type(evo) == "table" and canonicalSpecies(evo.species)
+            if to and to ~= evo.species then
+              local step = {}
+              for k, v in pairs(evo) do step[k] = v end
+              step.species = to
+              evo, moved = step, true
+            end
+            steps[i] = evo
+          end
+          if moved then
+            local copy = {}
+            for k, v in pairs(record) do copy[k] = v end
+            copy.evolutions = steps
+            record = copy
+          end
         end
         out[#out + 1] = record
       end
@@ -143,6 +208,9 @@ return function(deps)
   end
 
   Runtime.world = world
+  -- the merged registries, for TRAINER TEAMS' adapters (src/adapters/trainers_gen*.lua)
+  Runtime.registry = { get = registryGet, speciesId = canonicalSpecies,
+                       ids = function(name) return name == "pokemon" and speciesIds() or registryIds(name) end }
 
   -- -------------------------------------------------------------- pool
 
@@ -151,16 +219,20 @@ return function(deps)
     local dex = nationalDexExports()
     world.evolutionOf = dex and type(dex.evolutionsOf) == "function"
       and dex.evolutionsOf or nil
-    local ok, result = pcall(SpeciesPool.build, world, profiles, Config.generationOfDex)
+    -- WoobleDex's forms (regional forms spawn on Red to Crystal only with it: SpeciesPool.build)
+    local okW, wooble = pcall(function() return mod:find("national_dex_gen3") end)
+    world.woobleDexForms = okW and type(wooble) == "table"
+    local ok, result = pcall(SpeciesPool.build, world, profiles, Config.generationOfDex, timeData)
     if not ok then
       warnOnce("pool", "candidate pool failed to build (%s) -- wild tables "
         .. "stay as the game has them", tostring(result))
       return nil
     end
     pool = result
-    poolMaxGen = 1
+    poolMaxGen, poolGens = 1, {}
     for _, c in ipairs(pool.list) do
       if c.gen > poolMaxGen then poolMaxGen = c.gen end
+      poolGens[c.gen] = true
     end
     return pool
   end
@@ -177,12 +249,20 @@ return function(deps)
   -- draws from the current seed/settings. The seed itself is untouched.
   local homesCache = { key = nil, homes = nil }   -- legendary homes
 
+  local invalidateListeners = {}
   function Runtime.invalidate()
     cache.key, cache.tables = nil, nil
     visitTables = {}
     memory = Generator.newMemory()
     homesCache.key, homesCache.homes = nil, nil
     speciesIndex = nil
+    for _, fn in ipairs(invalidateListeners) do pcall(fn) end
+  end
+
+  -- TRAINER TEAMS drops its plans whenever the wild tables are dropped (seed
+  -- change, save loaded/created, checkpoint restored, an option changed).
+  function Runtime.onInvalidate(fn)
+    invalidateListeners[#invalidateListeners + 1] = fn
   end
 
   -- The Mod Manager's SEED row shows the `seed` OPTION, which is global,
@@ -225,56 +305,149 @@ return function(deps)
 
   -- --------------------------------------------------------- activity
 
-  -- The generation cap actually in force: nil means "leave the runtime
-  -- tables alone" (MODERN SPAWNS off, or no species registered at all).
-  function Runtime.effectiveGeneration()
-    if not Config.enabled(mod) then return nil end
-    local cap = Config.maxGeneration(mod)
+  -- The generations GENERATIONS picked that have registered species, as a
+  -- Config.genSet ({ has, list, max, key }), whatever MODERN SPAWNS says; nil
+  -- when none has (no species at all, CUSTOM with every generation OFF, or
+  -- only generations no species mod has added). Its key is "N" for Gen 1-N,
+  -- exactly the old min(cap, highest registered) -- so no existing setting's
+  -- tables or teams drift. TRAINER TEAMS uses it too.
+  function Runtime.registeredGenerations()
     local p = Runtime.pool()
     if not p or #p.list == 0 then return nil end
-    -- the cart's own species are enough (Red's 151, Emerald's 386): a species mod only widens
-    -- the pool. GEN 1 shuffles Gen 1 like any other cap; MODERN SPAWNS OFF is the way back
-    -- to the game's own tables.
-    if poolMaxGen < cap then
-      warnOnce("pool_below_cap", "GENERATIONS allows up to Gen %d but only %s species are "
-        .. "registered -- a species mod (national_dex, national_dex_gen3) adds "
-        .. "more", cap, poolMaxGen == 1 and "Gen 1" or ("Gen 1-" .. poolMaxGen))
+    local picked, set, missing = Config.generations(mod), {}, {}
+    for g in pairs(picked) do
+      if poolGens[g] then set[g] = true else missing[#missing + 1] = g end
     end
-    return math.min(cap, poolMaxGen)
+    if #missing > 0 then
+      table.sort(missing)
+      warnOnce("pool_below_cap", "GENERATIONS includes Gen %s but no species of %s registered "
+        .. "-- a species mod (national_dex, national_dex_gen3) adds more", table.concat(missing, ", "),
+        #missing == 1 and "it is" or "them are")
+    end
+    local gs = Config.genSet(set)
+    if not gs then
+      warnOnce("no_generations", "GENERATIONS leaves no generation with registered species "
+        .. "(CUSTOM with every generation OFF?) -- wild tables stay as the game has them")
+    end
+    return gs
+  end
+
+  -- The generation set in force for wild spawns: nil means "leave the
+  -- runtime tables alone" (MODERN SPAWNS off, no species registered at all,
+  -- or no picked generation has any).
+  function Runtime.effectiveGenerations()
+    if not Config.enabled(mod) then return nil end
+    -- the cart's own species are enough (Red's 151, Emerald's 386): a species mod only widens
+    -- the pool. GEN 1 shuffles Gen 1 like any other setting; MODERN SPAWNS OFF is the way back
+    -- to the game's own tables.
+    return Runtime.registeredGenerations()
+  end
+
+  -- The highest generation in force, or nil when inactive.
+  function Runtime.effectiveGeneration()
+    local gs = Runtime.effectiveGenerations()
+    return gs and gs.max or nil
   end
 
   function Runtime.isActive()
     return Runtime.effectiveGeneration() ~= nil
   end
 
+  -- The highest generation among the registered species (whatever MODERN
+  -- SPAWNS says), and the profile data version: TRAINER TEAMS' cap and key.
+  function Runtime.poolMaxGeneration()
+    if not Runtime.pool() then return nil end
+    return poolMaxGen
+  end
+
+  function Runtime.dataVersion()
+    return DATA_VERSION
+  end
+
   function Runtime.spawnMode()
     return Config.spawnMode(mod)
   end
 
-  local function context(gen, seed)
+  -- ------------------------------------------------------- time of day
+
+  -- TIME OF DAY SPAWNS in force: "off" | "prefer" | "strict" ("off" without
+  -- the day/night data or the clock).
+  local function todMode()
+    if not (Clock and timeData) then return "off" end
+    return Config.timeOfDay(mod)
+  end
+  Runtime.timeOfDay = todMode
+
+  -- "day" | "night" for an encounter's ctx (nil: now), or nil while OFF. The
+  -- answer is kept per ctx, so a roll and the species hook after it agree
+  -- even when the clock turns between them.
+  local periodMemo = setmetatable({}, { __mode = "k" })
+  local function periodFor(ctx)
+    if todMode() == "off" then return nil end
+    if type(ctx) ~= "table" then return Clock.period(nil) end
+    local period = periodMemo[ctx]
+    if not period then
+      period = Clock.period(ctx)
+      periodMemo[ctx] = period
+    end
+    return period
+  end
+
+  -- A caller's period argument ("day"/"night"), else the one in force now;
+  -- nil while OFF, whatever the caller asked (there is one roster then).
+  local function periodOrNow(period)
+    if todMode() == "off" then return nil end
+    if period == "day" or period == "night" then return period end
+    return periodFor(nil)
+  end
+
+  -- The clock's period whatever the option says (exports.period).
+  function Runtime.period()
+    if not Clock then return nil end
+    local ok, period = pcall(Clock.period, nil)
+    return ok and period or nil
+  end
+
+  -- gs: a Config.genSet. maxGen carries its key into every RNG hash (the
+  -- generator compares with gens).
+  local function context(gs, seed, only)
+    local tod = todMode()
     return {
-      world = world, pool = Runtime.pool(), seed = seed, maxGen = gen,
+      world = world, pool = Runtime.pool(), seed = seed, maxGen = gs.key, gens = gs.has,
       config = Config.SpawnConfig, dataVersion = DATA_VERSION,
       MapContext = MapContext, Rng = Rng,
       selection = Config.SpawnConfig.selection[Config.spawnMode(mod)],
+      timeOfDay = tod ~= "off" and tod or nil, only = only,
     }
   end
 
-  local function announce(gen, seed)
+  -- the cache-key part of TIME OF DAY SPAWNS: nothing while OFF, so every
+  -- key (and table) stays what it was before the option existed
+  local function todKey()
+    local tod = todMode()
+    if tod == "off" then return nil end
+    return tod .. ":" .. TOD_VERSION
+  end
+
+  local function announce(gs, seed)
     pcall(function()
+      local list = {}
+      for i, g in ipairs(gs.list) do list[i] = g end
       mod.events:emit("mod." .. mod.id .. ".tables_changed",
-        { maxGeneration = gen, seed = seed, mode = Config.spawnMode(mod) })
+        { maxGeneration = gs.max, generations = list, seed = seed, mode = Config.spawnMode(mod),
+          timeOfDay = todMode() })
     end)
   end
 
   -- SEEDED: every map, generated once per (seed, cap, data version).
   -- COMPLETE DEX: the same, plus every role's pool (Generator.buildAtlas).
   function Runtime.tables()
-    local gen = Runtime.effectiveGeneration()
+    local gen = Runtime.effectiveGenerations()
     if not gen then return nil end
     local seed = Runtime.seed()
     local complete = Config.spawnMode(mod) == "complete"
-    local key = table.concat({ seed, gen, DATA_VERSION, complete and "complete" or "seeded" }, ":")
+    local key = table.concat({ seed, gen.key, DATA_VERSION, complete and "complete" or "seeded",
+                               todKey() }, ":")
     if cache.key == key then return cache.tables end
     local build = complete and Generator.buildAtlas or Generator.buildAll
     local ok, result = pcall(build, context(gen, seed))
@@ -291,7 +464,7 @@ return function(deps)
   -- EVERY MAP: the map as generated for its current visit.
   local function visitEntry(mapId, gen, seed)
     local visit = visits[mapId] or 0
-    local key = table.concat({ seed, gen, DATA_VERSION, visit }, ":")
+    local key = table.concat({ seed, gen.key, DATA_VERSION, visit, todKey() }, ":")
     local held = visitTables[mapId]
     if held and held.key == key then return held.result end
     local ok, result = pcall(Generator.buildMap, context(gen, seed), mapId,
@@ -310,7 +483,7 @@ return function(deps)
   -- The fixed generated entry for a map under the current mode, or nil
   -- (inactive, no wild data, or RANDOM, which has no fixed table).
   local function entryFor(mapId)
-    local gen = Runtime.effectiveGeneration()
+    local gen = Runtime.effectiveGenerations()
     if not gen or type(mapId) ~= "string" then return nil end
     local mode = Config.spawnMode(mod)
     if mode == "random" then return nil end
@@ -344,32 +517,44 @@ return function(deps)
     return def
   end
 
-  local function generated(mapId, kind)
+  -- `period` "night" reads TIME OF DAY SPAWNS' night roster when the map has
+  -- one; any other value (and every table with a time per slot: Gen 2 grass)
+  -- the day roster, which is the only one while OFF.
+  local function generated(mapId, kind, period)
     local entry = entryFor(mapId)
-    return entry and checked(entry[kind]) or nil
+    if not entry then return nil end
+    local def = period == "night" and entry.night and entry.night[kind] or entry[kind]
+    return checked(def)
   end
 
   -- The running game's own shape of a generated table (Gen 1 { rate, slots,
   -- buckets? } or a Super Rod list; Gen 2 grass { rates, slots = {MORN,
-  -- DAY, NITE} }, water { rate, slots }, fish rows).
-  function Runtime.tableFor(mapId, terrain)
+  -- DAY, NITE} }, water { rate, slots }, fish rows). With TIME OF DAY SPAWNS,
+  -- the roster for `period` ("day"/"night"), by default the one in force now.
+  function Runtime.tableFor(mapId, terrain, period)
     local kind = kindOf(terrain)
-    local def = generated(mapId, kind)
+    local def = generated(mapId, kind, periodOrNow(period))
     return def and world.assemble(mapId, kind, def) or nil
   end
 
-  function Runtime.explain(mapId, terrain)
+  function Runtime.explain(mapId, terrain, period)
     local entry = entryFor(mapId)
-    return entry and entry.explain[kindOf(terrain)] or nil
+    if not entry then return nil end
+    local kind = kindOf(terrain)
+    if periodOrNow(period) == "night" and entry.night and entry.night.explain[kind] then
+      return entry.night.explain[kind]
+    end
+    return entry.explain[kind]
   end
 
   -- RANDOM: a one-off generation of the map for this draw only; it is not
-  -- remembered as a visit, so it never shifts another map's history.
-  local function randomDraw(mapId)
-    local gen = Runtime.effectiveGeneration()
+  -- remembered as a visit, so it never shifts another map's history. With TIME
+  -- OF DAY SPAWNS, a roster for `period` alone.
+  local function randomDraw(mapId, period)
+    local gen = Runtime.effectiveGenerations()
     if not gen or Config.spawnMode(mod) ~= "random" then return nil end
     encounterCount = encounterCount + 1
-    local ok, result = pcall(Generator.buildMap, context(gen, Runtime.seed()),
+    local ok, result = pcall(Generator.buildMap, context(gen, Runtime.seed(), period),
                              mapId, memory, "encounter:" .. encounterCount, false)
     if ok then return result end
     warnOnce("generate", "table generation failed (%s) -- wild encounters stay "
@@ -398,7 +583,7 @@ return function(deps)
   local function randomSpecies(mapId, kind, ctx, rolled)
     local index = rolledSlot(mapId, kind, ctx, rolled)
     if not index then return nil end
-    local draw = randomDraw(mapId)
+    local draw = randomDraw(mapId, periodFor(ctx))
     local fresh = draw and checked(draw[kind])
     return fresh and fresh.slots[index] and fresh.slots[index].species or nil
   end
@@ -410,23 +595,293 @@ return function(deps)
     return entry and entry.pools and entry.pools[kind] or nil
   end
 
-  function Runtime.poolFor(mapId, terrain)
-    return poolsOf(mapId, kindOf(terrain))
+  -- TIME OF DAY SPAWNS: how likely a pool species is drawn at `period`
+  -- (SpawnConfig.time_of_day): `off_hours` when it is out at that time or
+  -- keeps no time, 1 at the other time, 0 under STRICT when it only comes out
+  -- at the other time. A look (Rotom's appliances) counts as its base species.
+  local lookBase
+  local function todWeight(id, period)
+    local rules = Config.SpawnConfig.time_of_day
+    if not lookBase then
+      lookBase = {}
+      for _, c in ipairs(pool and pool.list or {}) do
+        for _, v in ipairs(c.variants or {}) do lookBase[v] = c.id end
+      end
+    end
+    local c = pool and (pool.byId[id] or pool.byId[lookBase[id]])
+    if not (c and c.tod) or c.tod == period then return rules.off_hours end
+    if c.todOnly and todMode() == "strict" then return 0 end
+    return 1
   end
 
-  -- COMPLETE DEX: one species out of a slot's pool, each equally likely; a
-  -- species with looks (Rotom's appliances, ...) shows as itself or one of
-  -- them. Only registered species are ever answered.
+  -- COMPLETE DEX's pools for a terrain: { [slot] = { species ids } }. With TIME
+  -- OF DAY SPAWNS, what each slot can turn into at `period` (default: now),
+  -- that period's primary first.
+  function Runtime.poolFor(mapId, terrain, period)
+    local kind = kindOf(terrain)
+    local pools = poolsOf(mapId, kind)
+    if not pools or todMode() == "off" then return pools end
+    period = periodOrNow(period)
+    local def = generated(mapId, kind, period)
+    local out = {}
+    for index, list in pairs(pools) do
+      local primary = def and def.slots[index] and def.slots[index].species
+      local filtered = {}
+      for _, id in ipairs(list) do
+        if todWeight(id, period) > 0 then
+          if id == primary then table.insert(filtered, 1, id) else filtered[#filtered + 1] = id end
+        end
+      end
+      out[index] = filtered
+    end
+    return out
+  end
+
+  -- ------------------------------------------------- area rates (WoobNav)
+
+  -- What each table kind is to a player: how it is met.
+  local METHOD = {
+    grass = "grass", land = "grass", water = "surf", superRod = "super",
+    ["fish.old"] = "old", ["fish.good"] = "good", ["fish.super"] = "super", rocks = "rock",
+  }
+  local METHOD_ORDER = { grass = 1, cave = 1, surf = 2, old = 3, good = 4, super = 5, rock = 6 }
+
+  -- The player's map: the last map.entered (the id the hooks see), else the
+  -- engine's live position (a Gen 1 checkpoint load enters no map), made
+  -- canonical where the adapter names maps by several aliases.
+  function Runtime.currentMap()
+    local id = currentMap
+    if id == nil then
+      local ok, here = pcall(function() return mod.world:current() end)
+      id = ok and type(here) == "table" and here.mapId or nil
+    end
+    if id ~= nil and world.canonicalMap then id = world.canonicalMap(id) or id end
+    return id
+  end
+
+  function Runtime.areaName(mapId)
+    if mapId == nil then return nil end
+    if world.mapName then
+      local ok, name = pcall(world.mapName, mapId)
+      if ok and type(name) == "string" then return name end
+    end
+    return (tostring(mapId):gsub("_", " "))
+  end
+
+  local function baseOf(id)
+    if not lookBase then todWeight(id, "day") end -- builds lookBase
+    return lookBase and lookBase[id]
+  end
+
+  local function formsOf(id)
+    local c = pool and pool.byId[id]
+    if c then return c.variants, c.retiredLooks end
+  end
+
+  -- Both readers use the same slot indices, pool weights and minimum shares.
+  -- The public hook keeps native units and individual form ids. WoobNav
+  -- shows percentages grouped by base species.
+  local function sectionRates(mapId, entry, def, pools, period, time, native)
+    local indices, spareOf
+    if entry.times then
+      indices = {}
+      for i, t in ipairs(entry.times) do
+        if t == time then indices[#indices + 1] = i end
+      end
+      period = todMode() ~= "off" and (time == "NITE" and "night" or "day") or nil
+    elseif pools and period then
+      local other = generated(mapId, entry.kind, period == "night" and "day" or "night")
+      spareOf = function(i) return other and other.slots[i] and other.slots[i].species end
+    end
+    local weightOf = pools and period and function(id) return todWeight(id, period) end or nil
+    local floor = Config.SpawnConfig.complete and Config.SpawnConfig.complete.min_share
+    return Rates.section({ slots = def.slots, weights = entry.weights, indices = indices,
+                           pools = pools, weightOf = weightOf, floor = floor, spareOf = spareOf,
+                           native = native, formsOf = native and formsOf, baseOf = not native and baseOf })
+  end
+
+  local function previewDistribution(ctx, dist)
+    if not ctx then return nil end
+    local mapId, kind = ctx.mapId, kindOf(ctx.terrain)
+    local period = periodFor(ctx)
+    local def = generated(mapId, kind, period)
+    if not def then return nil end
+    local time
+    if kind == "grass" and world.previewTime then
+      time = world.previewTime(ctx, dist) or (Clock and Clock.gen2Time and Clock.gen2Time()) or "DAY"
+    end
+    local pools = poolsOf(mapId, kind)
+    if pools and Rates then
+      for _, entry in ipairs(world.tables(mapId)) do
+        if entry.kind == kind then
+          local mons = sectionRates(mapId, entry, def, pools, period, time, true)
+          local weights = {}
+          for _, m in ipairs(mons) do weights[m.id] = m.chance end
+          if #mons > 0 then return weights end
+          break
+        end
+      end
+    end
+    return world.distribution(world.assemble(mapId, kind, def), kind, period, time)
+  end
+
+  -- Every species on a map with how likely it is, method by method, under the
+  -- current settings (exports.encounters). Read only: it reads the same
+  -- cached tables the hooks roll, and never draws, counts a visit or touches
+  -- generator memory.
+  --   opts.period  "day" | "night" (TIME OF DAY SPAWNS; default now)
+  --   opts.time    Gen 2 grass: "MORN" | "DAY" | "NITE" | "all" (default now)
+  -- -> { mapId, name, active, random, mode, period, time, sections = {
+  --        { method, kind, time?, rate, mons = { { id, chance, minLevel, maxLevel, pooled } } } },
+  --      rare = { { id, category, method, odds } } }
+  function Runtime.encountersAt(mapId, opts)
+    opts = opts or {}
+    mapId = mapId or Runtime.currentMap()
+    if mapId == nil or not Rates then return nil end
+    if world.canonicalMap then mapId = world.canonicalMap(mapId) or mapId end
+    local active = Runtime.isActive()
+    local mode = Config.spawnMode(mod)
+    local random = active and mode == "random"
+    local period = active and periodOrNow(opts.period) or nil
+    local nowTime = Clock and Clock.gen2Time and Clock.gen2Time() or nil
+    local wantTime = opts.time or nowTime
+    local out = { mapId = mapId, name = Runtime.areaName(mapId), active = active, random = random,
+                  mode = mode, period = period, time = world.generation == 2 and nowTime or nil,
+                  sections = {}, rare = {} }
+    local okT, entries = pcall(world.tables, mapId)
+    entries = okT and entries or {}
+    local fixed = {}
+    if world.fixedTables then
+      local okF, f = pcall(world.fixedTables, mapId)
+      fixed = okF and f or {}
+    end
+    local function push(entry, def, pools, time)
+      local mons = sectionRates(mapId, entry, def, pools, period, time, false)
+      if #mons == 0 then return end
+      local method = METHOD[entry.kind] or entry.kind
+      if method == "grass" and entry.terrain == "cave" then method = "cave" end
+      out.sections[#out.sections + 1] = { method = method, kind = entry.kind, time = time,
+                                          rate = def.rate, mons = mons }
+    end
+    for _, entry in ipairs(entries) do
+      local kind = entry.kind
+      local skip = random and entry.def ~= nil
+      -- Gen 2's rods on a map without water (the generator gives every wild
+      -- map its fish group's rods) are not fishable there
+      if world.hasWater and (kind == "fish.good" or kind == "fish.super") and not world.hasWater(mapId) then
+        skip = true
+      end
+      if not skip then
+        local def = active and generated(mapId, kind, period) or nil
+        local pools = def and poolsOf(mapId, kind) or nil
+        def = def or entry.def
+        if entry.times then
+          -- Gen 2 grass: one flat table, MORN 1-7, DAY 8-14, NITE 15-21
+          for _, time in ipairs({ "MORN", "DAY", "NITE" }) do
+            if wantTime == "all" or wantTime == time or wantTime == nil then
+              push(entry, def, pools, time)
+            end
+          end
+        else
+          push(entry, def, pools)
+        end
+      end
+    end
+    for _, entry in ipairs(fixed) do push(entry, entry.def, nil, nil, nil, nil) end
+    table.sort(out.sections, function(a, b)
+      local oa, ob = METHOD_ORDER[a.method] or 9, METHOD_ORDER[b.method] or 9
+      if oa ~= ob then return oa < ob end
+      local ta = ({ MORN = 1, DAY = 2, NITE = 3 })[a.time or ""] or 0
+      local tb = ({ MORN = 1, DAY = 2, NITE = 3 })[b.time or ""] or 0
+      return ta < tb
+    end)
+    -- LEGENDARIES: once the League is beaten, each unowned host may appear
+    if active and not random and Config.legendaries(mod) and world.leagueCleared() then
+      local homes = Runtime.legendaryHomes()
+      for kind, hosts in pairs(homes and homes[mapId] or {}) do
+        for _, host in ipairs(hosts) do
+          if world.hasSpecies(host.id) and not world.owned(host.id) then
+            local method = METHOD[kind] or kind
+            out.rare[#out.rare + 1] = { id = host.id, category = host.category, method = method,
+              odds = Config.legendaryOdds(host.category) }
+          end
+        end
+      end
+      table.sort(out.rare, function(a, b)
+        if a.odds ~= b.odds then return a.odds < b.odds end
+        return tostring(a.id) < tostring(b.id)
+      end)
+    end
+    return out
+  end
+
+  -- COMPLETE DEX: one species out of a slot's pool, each equally likely (TIME
+  -- OF DAY SPAWNS: weighted by todWeight at `period`; nil when nothing in the
+  -- pool may come out now); a species with looks (Rotom's appliances, ...)
+  -- shows as itself or one of them. Only registered species are ever answered.
+  -- The share of its table (Gen 2 grass: of its time's block) that the slots
+  -- drawing from `list` hold, as a fraction; cached per pool list.
+  local shareCache = setmetatable({}, { __mode = "k" })
+  local function poolShare(mapId, kind, index, list)
+    local byIndex = shareCache[list]
+    if byIndex and byIndex[index] ~= nil then return byIndex[index] or nil end
+    local share = false
+    local okT, entries = pcall(world.tables, mapId)
+    local pools = poolsOf(mapId, kind)
+    for _, e in ipairs(okT and entries or {}) do
+      if e.kind == kind and pools then
+        local total, mine = 0, 0
+        for j, w in ipairs(e.weights or {}) do
+          if not (e.times and e.times[j] ~= e.times[index]) then
+            total = total + w
+            if pools[j] == list then mine = mine + w end
+          end
+        end
+        if total > 0 and mine > 0 then share = mine / total end
+      end
+    end
+    shareCache[list] = byIndex or {}
+    shareCache[list][index] = share
+    return share or nil
+  end
+
   local completeCount = 0
-  local function poolPick(mapId, kind, index, list)
+  local function poolPick(mapId, kind, index, list, period)
     completeCount = completeCount + 1
     local rng = Rng.new(Rng.hash(Runtime.seed(), "complete", mapId, kind, index, completeCount))
-    local id = list[rng:int(1, #list)]
+    local id
+    if period == nil then
+      id = list[rng:int(1, #list)]
+    else
+      local weights, any = {}, false
+      for i, sid in ipairs(list) do
+        weights[i] = todWeight(sid, period)
+        if weights[i] > 0 then any = true end
+      end
+      if not any then return nil end
+      -- the lean never takes anyone under COMPLETE's minimum share (rates.lua)
+      local minShare = Config.SpawnConfig.complete and Config.SpawnConfig.complete.min_share
+      local share = minShare and Rates and poolShare(mapId, kind, index, list)
+      if share then
+        -- a small slot's day pick and night pick: the other time's steps aside
+        local here = generated(mapId, kind, period)
+        local there = generated(mapId, kind, period == "night" and "day" or "night")
+        local mine = here and here.slots[index] and here.slots[index].species
+        local other = there and there.slots[index] and there.slots[index].species
+        local spare
+        if other ~= nil and other ~= mine then
+          spare = {}
+          for i, sid in ipairs(list) do if sid == other then spare[#spare + 1] = i end end
+        end
+        weights = Rates.floored(weights, minShare / 100 / share, spare)
+      end
+      id = list[rng:weighted(weights) or 1]
+    end
     local c = pool and pool.byId[id]
-    if c and c.variants then
+    if c and (c.variants or c.retiredLooks) then
       local options = { id }
-      for _, v in ipairs(c.variants) do options[#options + 1] = v end
-      id = options[rng:int(1, #options)]
+      for _, v in ipairs(c.variants or {}) do options[#options + 1] = v end
+      id = options[rng:int(1, #options + (c.retiredLooks or 0))] or id
     end
     return world.hasSpecies(id) and id or nil
   end
@@ -437,11 +892,12 @@ return function(deps)
   local function completeSpecies(mapId, kind, ctx, rolled)
     local pools = poolsOf(mapId, kind)
     if not pools then return nil end
+    local period = periodFor(ctx)
     local index
     if world.substituteAfterRoll then
       index = rolledSlot(mapId, kind, ctx, rolled)
     else
-      local def = generated(mapId, kind)
+      local def = generated(mapId, kind, period)
       for i, slot in ipairs(def and def.slots or {}) do
         if slot.species == rolled.species and slot.level == rolled.level then
           index = i
@@ -450,7 +906,7 @@ return function(deps)
       end
     end
     local list = index and pools[index]
-    return list and #list > 0 and poolPick(mapId, kind, index, list) or nil
+    return list and #list > 0 and poolPick(mapId, kind, index, list, period) or nil
   end
 
   -- For consumers that pick species themselves, one pick per call (visible
@@ -459,10 +915,13 @@ return function(deps)
   -- each slot drawn from its pool. Same shape as tableFor.
   local drawForImpl
   local drawLogged = {}
+  local checkPeriod -- below, with live sync
   -- The first request per map and terrain is logged with what it answered, so a report of
   -- "the visible spawns ignore Modern Spawns" can tell whether the spawning mod asked at all.
-  function Runtime.drawFor(mapId, terrain)
-    local result = drawForImpl(mapId, terrain)
+  -- With TIME OF DAY SPAWNS, a draw for `period` (default: now).
+  function Runtime.drawFor(mapId, terrain, period)
+    if checkPeriod then checkPeriod(periodFor(nil)) end
+    local result = drawForImpl(mapId, terrain, period)
     local key = tostring(mapId) .. ":" .. tostring(terrain)
     if not drawLogged[key] then
       drawLogged[key] = true
@@ -476,24 +935,25 @@ return function(deps)
     return result
   end
 
-  drawForImpl = function(mapId, terrain)
+  drawForImpl = function(mapId, terrain, period)
+    period = periodOrNow(period)
     if Config.spawnMode(mod) == "complete" then
       local kind = kindOf(terrain)
-      local def = generated(mapId, kind)
+      local def = generated(mapId, kind, period)
       local pools = poolsOf(mapId, kind)
-      if not (def and pools) then return Runtime.tableFor(mapId, terrain) end
+      if not (def and pools) then return Runtime.tableFor(mapId, terrain, period) end
       local copy = { rate = def.rate, buckets = def.buckets, slots = {} }
       for i, slot in ipairs(def.slots) do
         local s = { level = slot.level, maxLevel = slot.maxLevel, species = slot.species }
         local list = pools[i]
-        if list and #list > 0 then s.species = poolPick(mapId, kind, i, list) or s.species end
+        if list and #list > 0 then s.species = poolPick(mapId, kind, i, list, period) or s.species end
         copy.slots[i] = s
       end
       return world.assemble(mapId, kind, copy)
     end
-    if Config.spawnMode(mod) ~= "random" then return Runtime.tableFor(mapId, terrain) end
+    if Config.spawnMode(mod) ~= "random" then return Runtime.tableFor(mapId, terrain, period) end
     local kind = kindOf(terrain)
-    local draw = type(mapId) == "string" and randomDraw(mapId) or nil
+    local draw = type(mapId) == "string" and randomDraw(mapId, period) or nil
     local def = draw and checked(draw[kind])
     return def and world.assemble(mapId, kind, def) or nil
   end
@@ -508,6 +968,9 @@ return function(deps)
   -- RANDOM, one fresh draw, with the same caveat drawFor's own callers get:
   -- it reflects that one draw, not the full distribution.
   local syncedOnce = {}
+  -- TIME OF DAY SPAWNS: the period live sync last wrote, the period last seen,
+  -- and the map the player is on (EVERY MAP / RANDOM re-sync only that one)
+  local syncedPeriod, seenPeriod
   local function liveSyncMap(mapId)
     if not (LiveSync and Runtime.isActive() and type(mapId) == "string") then return end
     if not syncedOnce[mapId] then
@@ -517,24 +980,27 @@ return function(deps)
       log:info("live sync: first write for %s (live table found: %s)", mapId,
         tostring(arrays ~= nil and #arrays or "no"))
     end
+    -- the roster in force now (one roster while OFF: period nil)
+    local period = periodFor(nil)
+    syncedPeriod = period
     -- COMPLETE DEX writes each slot's primary species (one per slot)
     local drawFor = Config.spawnMode(mod) == "complete" and Runtime.tableFor or Runtime.drawFor
     if world.generation == 2 then
-      local grass = drawFor(mapId, "grass")
+      local grass = drawFor(mapId, "grass", period)
       if grass and type(grass.slots) == "table" then
         for _, time in ipairs({ "MORN", "DAY", "NITE" }) do
           local list = grass.slots[time]
           if list then LiveSync.apply(mapId, "grass", time, list) end
         end
       end
-      local water = drawFor(mapId, "water")
+      local water = drawFor(mapId, "water", period)
       if water and water.slots then LiveSync.apply(mapId, "water", nil, water.slots) end
       return
     end
     local terrains = world.generation == 3 and { "land", "water" }
       or { "grass", "water", "superRod" }
     for _, terrain in ipairs(terrains) do
-      local t = drawFor(mapId, terrain)
+      local t = drawFor(mapId, terrain, period)
       -- Gen 1's Super Rod assembles to a bare list, not { slots = ... }.
       local slots = t and (t.slots or t)
       if type(slots) == "table" then LiveSync.apply(mapId, terrain, nil, slots) end
@@ -571,16 +1037,49 @@ return function(deps)
       maps, tostring(engineTable))
   end
 
+  -- TIME OF DAY SPAWNS: the clock turned (or the clock source changed). Tells
+  -- other mods (mod.modern_spawns.period_changed { period, previous }) and
+  -- re-writes live sync's tables for the new period. Gen 3 re-reads its live
+  -- tables on every roll, so this runs in the roll hook before the engine
+  -- rolls. A no-op while OFF (period nil).
+  checkPeriod = function(period)
+    if not period then return end
+    local previous = seenPeriod
+    seenPeriod = period
+    if previous and previous ~= period then
+      pcall(function()
+        mod.events:emit("mod." .. mod.id .. ".period_changed",
+          { period = period, previous = previous })
+      end)
+    end
+    if LiveSync and syncedPeriod and syncedPeriod ~= period then
+      syncedPeriod = period -- before re-syncing: the writes below ask drawFor, which checks again
+      LiveSync.restore()
+      local mode = Config.spawnMode(mod)
+      if mode == "seeded" or mode == "complete" then
+        liveSyncAll()
+      elseif currentMap then
+        liveSyncMap(currentMap)
+      end
+    end
+  end
+
+  -- Tests (and exports._pinPeriod) pin the clock's period; nil follows it again.
+  function Runtime.pinPeriod(period)
+    if Clock then Clock.pin(period) end
+    checkPeriod(periodFor(nil))
+  end
+
   -- -------------------------------------------------------- legendaries
 
-  -- Home maps for every legendary/mythical under the current cap, or nil
+  -- Home maps for every legendary/mythical/Ultra Beast under the current cap, or nil
   -- when inactive. Independent of seed and SPAWN MODE.
   function Runtime.legendaryHomes()
-    local gen = Runtime.effectiveGeneration()
+    local gen = Runtime.effectiveGenerations()
     if not gen then return nil end
-    -- COMPLETE DEX guarantees every legendary/mythical a home
+    -- COMPLETE DEX guarantees every legendary/mythical/Ultra Beast a home
     local complete = Config.spawnMode(mod) == "complete"
-    local key = gen .. ":" .. DATA_VERSION .. (complete and ":complete" or "")
+    local key = gen.key .. ":" .. DATA_VERSION .. (complete and ":complete" or "")
     if homesCache.key == key then return homesCache.homes end
     local ctx = context(gen, Runtime.seed())
     ctx.guaranteeHomes = complete
@@ -604,7 +1103,7 @@ return function(deps)
     if not slot then return nil end
     if not slotIds then
       slotIds = {}
-      for _, id in ipairs(registryIds("pokemon")) do
+      for _, id in ipairs(speciesIds()) do
         local rec = registryGet("pokemon", id)
         local index = type(rec) == "table" and tonumber(rec.index)
         if index then slotIds[index] = id end
@@ -638,7 +1137,14 @@ return function(deps)
     end
     for mapId, entry in pairs(entries) do
       for kind, def in pairs(entry) do
-        if kind ~= "explain" and kind ~= "pools" and type(def) == "table" then
+        if kind ~= "explain" and kind ~= "pools" and kind ~= "night" and type(def) == "table" then
+          for _, slot in ipairs(def.slots or {}) do mark(slot.species, mapId, kind) end
+        end
+      end
+      -- TIME OF DAY SPAWNS: the night roster's places count too (AREA lists a
+      -- species wherever it can be met, by day or at night)
+      for kind, def in pairs(entry.night or {}) do
+        if kind ~= "explain" and type(def) == "table" then
           for _, slot in ipairs(def.slots or {}) do mark(slot.species, mapId, kind) end
         end
       end
@@ -683,7 +1189,7 @@ return function(deps)
   end
 
   -- LEGENDARIES ON (every mode but RANDOM): like a roaming legendary after
-  -- the news report, every hosted legendary/mythical is marked SEEN in the
+  -- the news report, every hosted legendary/mythical/Ultra Beast is marked SEEN in the
   -- Pokedex, so its AREA page shows where to look before it is ever met.
   -- Gen 3 only (the dex the AREA page reads). A seen flag is permanent, the
   -- same as the cart's own; turning LEGENDARIES off later does not unsee.
@@ -720,8 +1226,8 @@ return function(deps)
     return fallbackRng:int(lo, hi)
   end
 
-  -- A hosted legendary (1 in `chance`) or mythical (1 in `mythical_chance`)
-  -- for this encounter, or nil. Only once the League is beaten (the game's
+  -- A hosted legendary (1 in `chance`), mythical (1 in `mythical_chance`) or
+  -- Ultra Beast (1 in `ultra_beast_chance`) for this encounter, or nil. Only once the League is beaten (the game's
   -- own Hall of Fame / game-clear state); owned and unregistered species never
   -- appear.
   local function legendaryFor(ctx, kind)
@@ -731,8 +1237,7 @@ return function(deps)
     local byKind = homes and ctx and homes[ctx.mapId]
     local hosts = byKind and byKind[kind]
     if not hosts then return nil end
-    local rules = Config.SpawnConfig.legendary
-    for _, category in ipairs({ "legendary", "mythical" }) do
+    for _, category in ipairs(Config.LEGENDARY_CATEGORIES) do
       local pick = {}
       for _, host in ipairs(hosts) do
         if host.category == category and world.hasSpecies(host.id)
@@ -740,7 +1245,7 @@ return function(deps)
           pick[#pick + 1] = host
         end
       end
-      local chance = category == "mythical" and rules.mythical_chance or rules.chance
+      local chance = Config.legendaryOdds(category)
       if #pick > 0 and rollInt(ctx, 1, chance) == 1 then
         return pick[rollInt(ctx, 1, #pick)].id
       end
@@ -749,7 +1254,7 @@ return function(deps)
   end
 
   -- The rare roll for a consumer's own encounter on a map (a visible
-  -- overworld spawn): a hosted legendary/mythical species id, or nil.
+  -- overworld spawn): a hosted legendary/mythical/Ultra Beast species id, or nil.
   function Runtime.legendaryFor(mapId, terrain)
     if not Runtime.isActive() or type(mapId) ~= "string" then return nil end
     local ok, species = pcall(legendaryFor, { mapId = mapId }, kindOf(terrain))
@@ -784,7 +1289,13 @@ return function(deps)
     return chain ~= nil and Config.shinyChain(mod) and Runtime.isActive()
   end
 
-  local function canMeet(mapId, kind, species)
+  -- `period`: under STRICT, a species that only comes out at the other time
+  -- cannot be met now
+  local function canMeet(mapId, kind, species, period)
+    if period and todMode() == "strict" then
+      local c = Runtime.pool() and pool.byId[species]
+      if c and c.todOnly and c.tod ~= period then return false end
+    end
     local maps = Runtime.mapsWithSpecies(species)
     return maps ~= nil and maps[mapId] ~= nil and maps[mapId][kind] == true
   end
@@ -799,7 +1310,8 @@ return function(deps)
   function Runtime.chainSpeciesFor(mapId, terrain)
     if not (chainOn() and type(mapId) == "string") then return nil end
     local kind = kindOf(terrain)
-    return chain:forced(chain.species and canMeet(mapId, kind, chain.species), chainDraw)
+    return chain:forced(chain.species and canMeet(mapId, kind, chain.species, periodFor(nil)),
+                        chainDraw)
   end
 
   --- { shiny = chance, perfectIvs = n } for an encounter of `species` (this
@@ -830,7 +1342,23 @@ return function(deps)
   -- The last wild encounter this mod decided ({ mapId, species, level }),
   -- for compat layers that must tell our encounters from anyone else's.
   Runtime.lastEncounter = nil
+  -- Never below the species' first move (Gen 3: the battle stops the game on a wild
+  -- Pokemon with no move; world.firstMoveLevel). The level is raised, the species kept.
+  local function fitLevel(out)
+    if not world.firstMoveLevel or type(out) ~= "table" or type(out.level) ~= "number" then
+      return out
+    end
+    local ok, first = pcall(world.firstMoveLevel, out.speciesId or out.species)
+    if not (ok and type(first) == "number") or out.level >= first then return out end
+    local copy = {}
+    for k, v in pairs(out) do copy[k] = v end
+    copy.level = first
+    return copy
+  end
+  Runtime._fitLevel = fitLevel
+
   local function decided(ctx, out)
+    out = fitLevel(out)
     if type(out) == "table" then
       Runtime.lastEncounter = { mapId = ctx and ctx.mapId, species = out.species,
                                 speciesId = out.speciesId, level = out.level }
@@ -843,9 +1371,12 @@ return function(deps)
     -- knows what the engine pipes here (Gen 1 a per-map def, Gen 2 the whole
     -- kind-first table) and which rolls are this mod's to change.
     mod.hooks:wrap("encounter.roll", function(nextFn, value, ctx)
+      -- TIME OF DAY SPAWNS: a turned clock re-syncs the live tables BEFORE the
+      -- engine rolls (Gen 3 rolls on them, then the species hook maps the slot)
+      pcall(function() checkPeriod(periodFor(ctx)) end)
       local ok, replaced = pcall(function()
         local kind = world.rollKind(ctx)
-        local def = kind and generated(ctx.mapId, kind)
+        local def = kind and generated(ctx.mapId, kind, periodFor(ctx))
         return def and world.rollValue(value, ctx, kind,
                                        world.assemble(ctx.mapId, kind, def))
       end)
@@ -886,7 +1417,7 @@ return function(deps)
       end
       -- the chained species, when the chain makes it so
       if chainOn() and chain.species then
-        local forced = chain:forced(canMeet(ctx.mapId, kind, chain.species),
+        local forced = chain:forced(canMeet(ctx.mapId, kind, chain.species, periodFor(ctx)),
           function() return (rollInt(ctx, 1, 10000) - 1) / 10000 end)
         local swapped = forced and withSpecies(out, forced)
         if swapped then return decided(ctx, swapped) end
@@ -911,7 +1442,7 @@ return function(deps)
       if world.substituteAfterRoll then
         local ok, species = pcall(function()
           local index = rolledSlot(ctx.mapId, kind, ctx, out)
-          local def = index and generated(ctx.mapId, kind)
+          local def = index and generated(ctx.mapId, kind, periodFor(ctx))
           return def and def.slots[index] and def.slots[index].species
         end)
         if ok and species then
@@ -930,15 +1461,18 @@ return function(deps)
     -- the only rods with pools), as a walking slot is drawn after its roll.
     mod.hooks:wrap("encounter.fishing", function(nextFn, rod, mapId, candidates, ...)
       local extra = select(1, ...)
+      -- Gen 2 hands its time of day (extra.tod / daytime); Gen 1 and 3 read the clock
+      local period = periodFor(type(extra) == "table" and extra or nil)
+      pcall(function() checkPeriod(period) end)
       local ok, replaced = pcall(function()
         local kind = world.fishingKind(rod, mapId, candidates, extra)
         if not kind then return nil end
         local def
         if Config.spawnMode(mod) == "random" then
-          local draw = randomDraw(mapId)
+          local draw = randomDraw(mapId, period)
           def = draw and checked(draw[kind])
         else
-          def = generated(mapId, kind)
+          def = generated(mapId, kind, period)
         end
         local pools = def and poolsOf(mapId, kind)
         if pools then
@@ -947,7 +1481,7 @@ return function(deps)
             local copy = {}
             for k, v in pairs(slot) do copy[k] = v end
             local list = pools[i]
-            local pick = list and #list > 0 and poolPick(mapId, kind, i, list)
+            local pick = list and #list > 0 and poolPick(mapId, kind, i, list, period)
             if pick then copy.species = pick end
             drawn.slots[i] = copy
           end
@@ -964,42 +1498,7 @@ return function(deps)
     -- RANDOM has no fixed table, so its preview is the game's own odds.
     mod.hooks:wrap("encounter.table", function(nextFn, dist, ctx)
       local result = nextFn(dist, ctx)
-      local ok, preview = pcall(function()
-        local kind = kindOf(ctx and ctx.terrain)
-        local def = ctx and generated(ctx.mapId, kind)
-        if not def then return nil end
-        if Config.spawnMode(mod) ~= "complete" then
-          return world.distribution(world.assemble(ctx.mapId, kind, def), kind, ctx)
-        end
-        -- The preview describes the whole distribution, not just each slot's
-        -- primary species. Ask the adapter for per-slot odds without changing
-        -- the live tables or invoking any random draw.
-        local labelled = { rate = def.rate, buckets = def.buckets, slots = {} }
-        for i, slot in ipairs(def.slots) do
-          local copy = {}
-          for k, v in pairs(slot) do copy[k] = v end
-          copy.species = "__preview_slot_" .. i
-          labelled.slots[i] = copy
-        end
-        local weights = world.distribution(world.assemble(ctx.mapId, kind, labelled), kind, ctx)
-        local pools, dist = poolsOf(ctx.mapId, kind) or {}, {}
-        for i, slot in ipairs(def.slots) do
-          local weight = weights["__preview_slot_" .. i] or 0
-          local list = pools[i] or { slot.species }
-          for _, id in ipairs(list) do
-            local c = pool and pool.byId[id]
-            local variants = c and c.variants or {}
-            local share = weight / #list / (#variants + 1)
-            if share > 0 then
-              dist[id] = (dist[id] or 0) + share
-              for _, variant in ipairs(variants) do
-                dist[variant] = (dist[variant] or 0) + share
-              end
-            end
-          end
-        end
-        return dist
-      end)
+      local ok, preview = pcall(previewDistribution, ctx, dist)
       if ok and preview then return preview end
       return result
     end, HOOK_PRIORITY)
@@ -1012,8 +1511,17 @@ return function(deps)
       if type(mapId) == "string" then
         visits[mapId] = (visits[mapId] or 0) + 1
         visitTables[mapId] = nil
+        currentMap = mapId
+        pcall(function() checkPeriod(periodFor(nil)) end)
         liveSyncMap(mapId)
       end
+    end)
+
+    -- TIME OF DAY SPAWNS: Gold/Silver/Crystal (and a Red/Blue/Yellow world.tod
+    -- mod) announce the clock turning; Gen 3 has no such event, so the roll
+    -- hook and map.entered above check instead
+    mod.events:on("world.tod_changed", function()
+      pcall(function() checkPeriod(periodFor(nil)) end)
     end)
 
     -- A seed typed or rerolled in the Mod Manager applies to the loaded save
@@ -1074,7 +1582,21 @@ return function(deps)
     end)
 
     mod.events:on("mod.options_changed", function(ev)
-      if type(ev) ~= "table" or ev.mod ~= mod.id then return end
+      if type(ev) ~= "table" then return end
+      -- WoobleDex's CLOCK SOURCE moves the clock TIME OF DAY SPAWNS follows;
+      -- the tables hold both periods, so only the period in force changes
+      if ev.mod == "national_dex_gen3" and ev.key == "clock_source" then
+        pcall(function() checkPeriod(periodFor(nil)) end)
+        return
+      end
+      if ev.mod ~= mod.id then return end
+      -- MODERN TRAINERS, TRAINER LEVELS and BOSS POWER-UPS never touch the wild tables
+      -- (src/trainer_runtime.lua handles their change)
+      if ev.key == "trainer_teams" or ev.key == "trainer_levels" or ev.key == "boss_power"
+         or ev.key == "starter_choice" or ev.key == "starter_rival" then return end
+      -- LANGUAGE only changes the WoobNav's words (src/woobnav/init.lua): no table is
+      -- dropped, so EVERY MAP's rosters and the session memory stay as they are
+      if ev.key == "language" then return end
       Runtime.invalidate()
       if LiveSync then LiveSync.restore() end
       if ev.key == "seed" then

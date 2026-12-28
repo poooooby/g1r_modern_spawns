@@ -1,13 +1,14 @@
--- Modern Spawns: dynamic Gen 1-9 wild encounter tables for Pokemon Red,
+-- WoobleSpawns (modern_spawns): dynamic Gen 1-9 wild encounter tables for Pokemon Red,
 -- Blue, Yellow, Gold, Silver, Crystal, FireRed, LeafGreen, Ruby, Sapphire
 -- and Emerald.
 --
 -- The game's own encounter tables are the skeleton (rate, slot levels, odds
 -- ladder, Super Rod groups); only species are redistributed, from the
 -- species the running game actually has registered (national_dex supplies
--- #152-1025). The one appended payload is data/spawn_profiles.lua
--- -- PokéAPI-derived wild levels, habitats and rarity -- built by
--- pokemon_spawn_generator/generate_spawn_data.py --lua.
+-- #152-1025). The appended payload is data/spawn_profiles.lua -- PokéAPI-
+-- derived wild levels, habitats and rarity -- and data/time_of_day.lua, which
+-- species keep to the day or the night, both built by
+-- pokemon_spawn_generator/generate_spawn_data.py (--lua, --time-of-day).
 --
 -- Module map:
 --   src/config.lua        options, SpawnConfig tuning, option-bucket writer
@@ -19,12 +20,13 @@
 --   src/adapters/gen2.lua Gold/Silver/Crystal data + hook shapes
 --   src/adapters/gen3.lua every Gen 3 game's data + hook shapes
 --   src/chain.lua         shiny chains (one species beaten in a row)
+--   src/clock.lua         day or night now, on WoobleDex's clock (TIME OF DAY SPAWNS)
 --   src/live_sync.lua     writes generated species into the live game data,
 --                         restorable, for mods that read it directly
 --   src/runtime.lua       seed, cache, encounter hooks, events, seed option sync
 --   src/api.lua           mod.exports framework surface
 --
--- Settings live only in the Mod Manager (OPTIONS -> MODS -> Modern Spawns),
+-- Settings live only in the Mod Manager (OPTIONS -> MODS -> WoobleSpawns),
 -- rendered from options.lua; the top-level OPTION screen is left untouched.
 
 -- A mod's own files load as chunks through mod:read; require() cannot see
@@ -65,6 +67,7 @@ return function(mod)
   local makeApi = loadSibling(mod, "src/api.lua")
   local makeDexArea = loadSibling(mod, "src/dex_area.lua")
   local Chain = loadSibling(mod, "src/chain.lua", true)
+  local Rates = loadSibling(mod, "src/rates.lua", true)
   -- one adapter per engine: Red/Blue/Yellow, Gold/Silver/Crystal,
   -- FireRed/LeafGreen
   local adapters = {
@@ -88,14 +91,104 @@ return function(mod)
     profiles = nil
   end
 
+  -- TIME OF DAY SPAWNS: which species keep to the day or the night, and the
+  -- clock (WoobleDex's). Either missing, the option acts as OFF.
+  local timeOfDay = loadSibling(mod, "data/time_of_day.lua", true)
+  if type(timeOfDay) ~= "table" or type(timeOfDay.species) ~= "table" then
+    mod.log:warn("data/time_of_day.lua is missing -- TIME OF DAY SPAWNS stays off; "
+      .. "reinstall the mod")
+    timeOfDay = nil
+  end
+  local makeClock = loadSibling(mod, "src/clock.lua", true)
+
   local Runtime = makeRuntime({
     mod = mod, Config = Config, Generator = Generator, SpeciesPool = SpeciesPool,
     MapContext = MapContext, Rng = Rng, profiles = profiles, adapters = adapters,
-    makeLiveSync = makeLiveSync, Chain = Chain,
+    makeLiveSync = makeLiveSync, Chain = Chain, Rates = Rates,
+    timeOfDay = timeOfDay, makeClock = makeClock,
   })
   Runtime.install()
 
-  makeApi({ mod = mod, Runtime = Runtime, Config = Config })
+  -- TRAINER TEAMS (optional: missing or broken, wild spawns still work)
+  local Trainers
+  local Planner = loadSibling(mod, "src/trainers.lua", true)
+  local Items = loadSibling(mod, "src/trainer_items.lua", true)
+  local Power = loadSibling(mod, "src/trainer_power.lua", true)
+  local makeTrainerRuntime = loadSibling(mod, "src/trainer_runtime.lua", true)
+  local generation = tonumber(mod.generation) or 1
+  local makeTrainerAdapter = loadSibling(mod, "src/adapters/trainers_gen" .. generation .. ".lua", true)
+  local makeFacilities = loadSibling(mod, "src/facilities_gen" .. generation .. ".lua", true)
+  local Starters = loadSibling(mod, "src/starters.lua", true) -- STARTER CHOICE's lines
+  if Planner and Items and makeTrainerRuntime and makeTrainerAdapter then
+    local ok, err = pcall(function()
+      local adapter = makeTrainerAdapter(Runtime.registry, mod, Runtime.world)
+      adapter.Planner = Planner -- built movesets (src/trainers.lua buildSet)
+      local facilities = makeFacilities and makeFacilities({ mod = mod, Planner = Planner,
+        adapter = adapter, Runtime = Runtime, Rng = Rng, Config = Config }) or nil
+      Trainers = makeTrainerRuntime({ mod = mod, Config = Config, Rng = Rng, Runtime = Runtime,
+        Planner = Planner, Items = Items, Power = Power, adapter = adapter, facilities = facilities,
+        Starters = Starters })
+      if facilities and facilities.bind then facilities.bind(Trainers) end
+      Trainers.install()
+    end)
+    if not ok then
+      mod.log:warn("TRAINER TEAMS is off: %s", tostring(err))
+      Trainers = nil
+    end
+  end
+
+  -- the words of STARTER CHOICE's card and the first-run setup (lang/*.lua, LANGUAGE)
+  local makeI18n = loadSibling(mod, "src/i18n.lua", true)
+  local T = makeI18n and makeI18n({ read = function(path) return mod:read(path) end,
+    log = function(fmt, ...) mod.log:warn(fmt, ...) end })
+  if T then
+    local function language()
+      local okL, v = pcall(function() return mod.options:get("language") end)
+      return okL and type(v) == "string" and v or "en"
+    end
+    T.set(language())
+    mod.events:on("mod.options_changed", function(ev)
+      if type(ev) == "table" and ev.mod == mod.id and ev.key == "language" then T.set(language()) end
+    end)
+  end
+
+  -- STARTER CHOICE: the starter screen's region card (optional: missing or broken, the game's
+  -- own three starters)
+  local StarterChoice
+  local makeStarterChoice = Starters and loadSibling(mod, "src/starter_choice/init.lua", true)
+  if makeStarterChoice then
+    local ok, result = pcall(makeStarterChoice, { mod = mod, Config = Config, Runtime = Runtime,
+      Starters = Starters, T = T, Trainers = Trainers, Rng = Rng,
+      load = function(name) return loadSibling(mod, name, true) end })
+    if ok then StarterChoice = result else mod.log:warn("STARTER CHOICE is off: %s", tostring(result)) end
+  end
+
+  -- the first-run setup: a new save's guided pick of the key options (optional: missing or
+  -- broken, everything stays in the Mod Manager)
+  local Setup
+  local makeSetup = loadSibling(mod, "src/setup/init.lua", true)
+  if makeSetup then
+    local ok, result = pcall(makeSetup, { mod = mod, Config = Config, T = T, schema = schema,
+      load = function(name) return loadSibling(mod, name, true) end })
+    if ok then Setup = result else mod.log:warn("the first-run setup is off: %s", tostring(result)) end
+  end
+
+  makeApi({ mod = mod, Runtime = Runtime, Config = Config, Trainers = Trainers,
+            StarterChoice = StarterChoice, Setup = Setup })
+  -- a WOOBLESPAWNS row on the game's OPTION screen that opens this mod's
+  -- settings page (optional: missing or broken, the Mod Manager still has it)
+  local makeShortcut = loadSibling(mod, "src/options_shortcut.lua", true)
+  if makeShortcut then
+    local ok, err = pcall(function() makeShortcut({ mod = mod }).install() end)
+    if not ok then mod.log:warn("OPTION shortcut is off: %s", tostring(err)) end
+  end
   -- Gen 3's Pokedex AREA page reads the generated tables (src/dex_area.lua)
   if makeDexArea then makeDexArea({ mod = mod, Runtime = Runtime })() end
+  -- the WoobNav, a Kanto Gear app (optional: without the Gear, or broken, nothing changes)
+  local makeWoobNav = loadSibling(mod, "src/woobnav/init.lua", true)
+  if makeWoobNav then
+    local ok, err = pcall(makeWoobNav, { mod = mod, Rates = Rates,
+      load = function(name) return loadSibling(mod, name, true) end })
+    if not ok then mod.log:warn("WoobNav is off: %s", tostring(err)) end
+  end
 end

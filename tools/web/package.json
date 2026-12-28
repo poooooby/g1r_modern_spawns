@@ -1,0 +1,14 @@
+{
+  "name": "woobblespawns-web-finder",
+  "private": true,
+  "description": "Dev tooling for the WoobleSpawns web spawn finder (not shipped with the mod)",
+  "type": "module",
+  "scripts": {
+    "parity": "node parity.mjs",
+    "publish-site": "node publish.mjs",
+    "postinstall": "node ignore.mjs"
+  },
+  "dependencies": {
+    "wasmoon": "1.16.0"
+  }
+}

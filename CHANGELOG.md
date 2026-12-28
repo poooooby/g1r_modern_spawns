@@ -7,11 +7,518 @@ All notable changes to this mod are documented here, in
 
 ### Fixed
 
-- COMPLETE encounter previews now include every species in each slot's pool and its
-  registered alternate forms, weighted by the slot's odds and both selection stages.
-  This updates the public `encounter.table` guide data without adding encounter slots,
-  changing live tables or consuming encounter randomness.
-- Gen 2 encounter previews respect the requested time of day, with DAY as the default.
+- Public encounter previews now include COMPLETE pool members and their forms at the
+  appropriate time-of-day odds. Gen 2 grass previews can select the morning block.
+
+## [0.26.1] - 2026-12-28
+
+### Fixed
+
+- **MODERN TRAINERS with a translation mod** (FireRed, LeafGreen, Ruby, Sapphire, Emerald): Gym
+  Leaders, the Elite Four, the Champion, the rival and villain teams are told apart by the cart's
+  own names (`cartRow` in `trainers_gen3.lua`), which a translation changes: they had teams with
+  no type of their own and a rival whose Pokémon changed from battle to battle. Every team is now
+  the one the same seed gives in English.
+- **STARTER CHOICE with a translation mod** (Ruby, Sapphire, Emerald): the type lesson ("For
+  example, your TREECKO is a GRASS type") names the starter you picked in any language.
+
+## [0.26.0] - 2026-12-28 (beta prerelease)
+
+### Added
+
+- **Regional forms on Red, Blue, Yellow, Gold, Silver and Crystal** (with WoobleDex): the 51
+  regional forms on `SpeciesPool`'s REGIONAL list (Alolan Vulpix, Galarian Slowpoke, Hisuian
+  Growlithe, Paldean Wooper...) are wild candidates there too, as on Gen 3. Until now only Gen 3
+  took forms, because the older national_dex registered forms under some of the same ids; the
+  pool takes them on Gen 1/2 only when `national_dex_gen3` is loaded (`world.woobleDexForms`).
+  WoobleDex gives a Gen 1/2 form a made-up dex number (20000+) to keep it off the Pokédex list,
+  so the pool counts it under its base's `baseDex`, as Gen 3 records already are. Looks stay
+  Gen 3 only (WoobleDex picks a Pokémon's look itself on Gen 1/2). This changes the wild tables
+  of existing Gen 1/2 seeds with a range reaching Gen 7+. Gen 3 tables are unchanged.
+- **WOOBNAV on Gen 1/2**: a form's page shows its base's National number and reads its seen /
+  caught marks from WoobleDex's save data (`modData.national_dex_gen3.formDex`).
+
+### Fixed
+
+- **Translation mods on FireRed, LeafGreen, Ruby, Sapphire and Emerald**: the engine makes a
+  cart species' id from its name, so a renamed one (WEEDLE, ASPICOT) could be listed under two
+  ids once the game had read its species again, and entered the pool twice: other wild Pokémon
+  for the same seed, and an AREA page that disagreed with them. One id is kept per species
+  (`speciesIds` / `canonicalSpecies` in `runtime.lua`), so a seed gives the same tables in every
+  language. In English it could happen to Galarian Farfetch'd and Sirfetch'd. Seeds that were
+  right keep their tables.
+
+## [0.25.1] - 2026-12-24 (beta prerelease)
+
+### Fixed
+
+- **STARTER CHOICE on high-DPI screens** (Android, user report on an AYN Thor): the starter
+  pictures were cut off at the top or sat on the window's floor. `View.measure` drew each picture
+  to a canvas that took the screen's DPI scale (about 3x), so it scanned only the top-left third
+  in canvas pixels: a tall Pokémon read as far too high, a small one as blank (the cart's floor
+  seating). The canvas is now made at `dpiscale = 1` and the rows are scaled back to the
+  picture's own pixels. The probe can emulate it (`STARTER_DPI=3`) and no longer lets the
+  first-run setup open over the starter screen.
+
+## [0.25.0] - 2026-12-23 (beta prerelease)
+
+### Added
+
+- **STARTER CHOICE** (option, ON / OFF, default ON; `starter_choice`, `Config.starterChoice`):
+  on the game's own starter screen, up / down cycle the ball's element through the starters of
+  every region GENERATIONS allows (GENERATION X included), opening on the cart's own; only
+  registered species, and nothing is shown when a ball has one entry. A region card above the
+  Pokémon and arrows with one dot per region beside it (on Ruby/Sapphire/Emerald a taller card
+  with its dots and an arrow chip), the picture sliding the way the list moved (0.18 s) and
+  centred in its window, the cry once the cycling settles, hold to repeat, tap the arrows.
+  Red/Blue (Oak's Pokédex page), Gold/Silver/Crystal (Elm's picture), FireRed/LeafGreen (Oak's
+  picture) and Ruby/Sapphire/Emerald (Birch's bag); Yellow keeps Pikachu. The confirm text, the
+  gift (game's level and moves), the nickname and the Champion's room name follow the pick, as
+  do the later lines that name it: FireRed/LeafGreen's `GetStarterSpecies` (Oak in the
+  Champion's room) and the Littleroot type lesson ("your TREECKO is a GRASS type"; Ruby/Sapphire's
+  `IsStarterInParty` checks the pick). The game's own flags and `VAR_STARTER_MON` stay keyed to
+  the ball, as the rival's battles and the roamer expect.
+- On Ruby/Sapphire/Emerald the bag's label gives a later region's starter its category from
+  WoobleDex ("TINY LEAF POKéMON"; the cart's Pokédex ends at #386). FireRed and LeafGreen find
+  Oak's question by the starter's name, not by FireRed's text addresses, so LeafGreen's follows
+  the pick too. On Gold/Silver/Crystal the picture is centred in Elm's whole window, and slides
+  and centres with WoobleSpritePack's art (which draws that window from its next release).
+  Saved per save (`mod.save` `starter`); `exports.starter()`, `exports.starterChoice()` and the
+  event `mod.modern_spawns.starter_chosen`.
+- The rival takes the counter line from the pick's region: his beats yours (the game's own
+  rule), or with MODERN TRAINERS yours beats his; same stage in every battle. Without a pick
+  from another region every team is byte-identical (no `ALGO` bump); wild tables are never
+  touched.
+- Works with WoobleView (Fill Screen placement, sharp sliding pictures), WoobleSpritePack (the
+  animation plays while cycling on FireRed/LeafGreen), WoobleOS (stands down under its layers)
+  and OmniUI (its starter page is replaced by one drawn in its theme with every ball's region;
+  that also stops OmniUI's own page from giving the starter twice).
+- **RIVAL STARTER** (option, default SAME REGION; `starter_rival`, `Config.rivalStarter`): where
+  the rival's starter line comes from. SAME REGION follows the STARTER CHOICE pick (none: the
+  game's own, byte-identical teams); ORIGINAL the game's own region whatever was picked; RANDOM
+  one region per save from its seed (`Rng.hash(seed, "starter_rival")`, never a wild draw)
+  among the cart's own and GENERATIONS' regions; KANTO .. PALDEA and GENERATION X that region,
+  even outside GENERATIONS, where its starters are registered (else SAME REGION). It applies
+  whether or not the player picked another region's starter. The rival's line keeps its type
+  and stage; with MODERN TRAINERS the planner's fair line is hinted to that region
+  (`planIdentity`'s hint may be a function of the weaker type) and moved there afterwards when
+  GENERATIONS lacks it. Red's "<RIVAL> received a CHARMANDER!" and FireRed/LeafGreen's rival
+  species variable follow it. `exports.rivalRegion()`, `settings().rivalStarter`. The
+  `trainer.party` wrapper is on only when the region differs from the game's own (or MODERN
+  TRAINERS / TRAINER LEVELS is on). The rival rule replaces STARTER CHOICE's pick-only one
+  (unreleased, so no `ALGO` bump).
+- **First-run setup**: a new save, the first time the player is free in the field, gets a
+  guided setup of the key options over the dimmed field: a welcome, one page each for
+  GENERATIONS (GEN 1 .. GEN 1-9; CUSTOM stays in the Mod Manager), SPAWN MODE, TIME OF DAY
+  SPAWNS, STARTER CHOICE, RIVAL STARTER (neither on Yellow), MODERN TRAINERS, TRAINER LEVELS and
+  BOSS POWER-UPS (only with MODERN TRAINERS), then a summary whose rows can be edited. Left /
+  right change, A next, B back, taps on the arrows and button chips; one line per choice in
+  all seven languages. DONE writes only what changed through the Mod Manager's own
+  `setOption`, so it is saved and heard by every module. Existing saves never see it
+  (`mod.save` `setup_pending`, set on `save.created`). `src/setup/`.
+
+## [0.24.0] - 2026-12-21
+
+### Added
+
+- **TRAINER LEVELS** (option, OFF / MATCH / TOUGH, default OFF; `trainer_levels`,
+  `Config.trainerLevels`): a story trainer whose team is weaker than the player's party is
+  raised, by one amount for its whole team, until the team's average level meets the party's
+  (eggs left out). TOUGH puts Gym Leaders, the rival, villain leaders and other story bosses 2
+  levels above, and the Elite Four, the Champion and the rival's last battle 4 above
+  (`TrainerConfig.levels`). Never lowered, never past Lv 100. A raised Pokémon evolves by its new
+  level (stone, trade and friendship evolutions from Lv 25 / 35), the rival's starter too; with
+  MODERN TRAINERS off, within the cart's own generations. Works with MODERN TRAINERS on or off;
+  the facilities keep their levels. Held items still follow the game's own levels. Off, every
+  team is byte-identical; wild tables are never touched. `settings().trainerLevels` and
+  `trainerTeams().levels` report it.
+
+### Changed
+
+- **TRAINER TEAMS is shown as MODERN TRAINERS.** The stored option key stays `trainer_teams`,
+  so every player keeps their setting.
+- Changing TRAINER LEVELS or BOSS POWER-UPS no longer drops the wild tables (under EVERY MAP that
+  redrew the rosters).
+
+## [0.23.0] - 2026-12-20
+
+### Changed
+
+- **The Ultra Beasts are treated like legendaries.** Nihilego, Buzzwole, Pheromosa, Xurkitree,
+  Celesteela, Kartana, Guzzlord, Poipole, Naganadel, Stakataka and Blacephalon no longer fill wild
+  slots or join trainer teams. With **LEGENDARIES** on, each turns up on a few fitting maps after
+  the Hall of Fame, 1 in 1024 encounters there (a legendary's odds), until you own it, and is
+  marked seen in the Pokédex like the legendaries. The wild areas they lived in get other Pokémon,
+  so a few areas' lists change with the same seed.
+
+## [0.22.0] - 2026-12-17
+
+### Added
+
+- **BOSS POWER-UPS** (option, ON by default, shown while TRAINER TEAMS is on; needs a WoobleDex
+  with battle gimmicks, its `exports.gimmicks` version 2): story bosses answer the player's Mega Evolution, Z-Moves and
+  Terastallization with one of their own, once a battle, on their strongest Pokemon.
+  - Only after the player owns the Mega Ring, Z-Ring or Tera Orb, with that WoobleDex option
+    on, and only when GENERATIONS includes its generation (Mega 6, Z-Moves 7, Tera 9).
+  - The Elite Four, the Champion, the rival's last battle and a villain leader's last battle
+    always; Gym Leaders, the rival and Maxie, Archie or Giovanni in most battles; Tabitha,
+    Courtney, Matt, Shelly, the Rocket Admins and Executives in about half, Mega or Tera only.
+    Never the rival's first battle or ordinary trainers.
+  - A Gym's Tera Type is its type, Team Magma's Fire or Ground, Team Aqua's Water, the rival's
+    its starter's. A Mega Stone or Z-Crystal replaces the ace's held item; species never change
+    (existing saves keep their teams). Red to Yellow: Terastallization only.
+
+## [0.21.1] - 2026-12-09
+
+### Fixed
+
+- **A wild Pokemon is never met below the level of its first move** on FireRed to Emerald.
+  The battle stops the game when a wild Pokemon knows no move at its level (WoobleDex
+  1.22.3's Crabrawler below level 5). If a species' moves start later than the level the
+  game rolled, it is met at that first level instead, walking, surfing and fishing, in every
+  spawn mode. With today's WoobleDex every species knows a move at level 1, so no level
+  changes; this guards against any species mod whose learnsets start later.
+
+## [0.21.0] - 2026-12-09
+
+### Added
+
+- **GENERATION X option** (default OFF): WoobleDex's fan-made Generation X starters (#1026-1034:
+  Browt, Pombon, Gecqua and their evolutions) are generation 10, and only this toggle lets them
+  into the wild and trainers' teams, on top of whatever GENERATIONS picks (`gen_x`,
+  `Config.genX`; `generations()` / `maxGeneration()` answer 10 while it is on). Their first
+  stages count as starter lines for TRAINER TEAMS. With it off, every existing setting keeps its
+  key, so no save's tables or teams move. Before this, anything past #1025 counted as Gen 9.
+
+### Changed
+
+- **Rotom's appliance forms are no longer wild.** A form a Pokémon is only put into is not a wild
+  Pokémon: with WoobleDex's form changes, Heat, Wash, Frost, Fan and Mow Rotom come from the
+  Rotom Catalog. Where one stood in the wild, plain Rotom now does; nothing else in a save's
+  spawn tables moves. Forms a battle makes (Blade Aegislash, School Wishiwashi...) and forms an
+  item makes (Hoopa Unbound, Sky Shaymin, the Origin Formes, the fusions) were never wild and
+  stay out. Oricorio's four styles stay wild, as on Alola's islands.
+
+## [0.20.1] - 2026-11-22
+
+### Fixed
+
+- **TRAINER TEAMS: Team Magma and Team Aqua keep their element** (user report: the Magma
+  leaders fielded Water types). A trainer outside the Gyms only had to share one type with
+  each original Pokémon, so Maxie's Mightyena (Dark) could become a Sharpedo (Water/Dark) and
+  Tabitha's Golbat a Toxapex. Every grunt, admin and leader of Team Magma now shows Fire or
+  Ground types and never a Water one; Team Aqua shows Water types and never a Fire one
+  (`Trainers.TEAM_THEMES`, from the trainer class; a branching family takes a branch of the
+  theme too). Sharing a type with the original still ranks a family first within the theme
+  (Mightyena becomes a Houndoom). Verified over 12 seeds on Emerald and Ruby at GEN 1, 1-3 and
+  1-9: no Pokémon off theme.
+
+Existing saves get new Magma and Aqua teams (`ALGO` 4). Every other trainer's team is
+byte-identical (diffed every Emerald, Ruby and FireRed trainer before and after; Red and
+Crystal digests unchanged; FireRed's only changes are its unused Hoenn placeholder entries),
+and wild output is unchanged.
+
+## [0.20.0] - 2026-11-20
+
+### Added
+
+- **LANGUAGE** option (user request: "a language option matching WoobOS"): the WoobNav in
+  English, Deutsch, Español, Français, Italiano, 日本語 or Português (BR), WoobOS's and Kanto
+  Gear's seven languages. Its words live in `lang/*.lua`, one data file per language, with
+  English filling anything a file leaves out. The game's own text (Pokémon and place names,
+  categories, Pokédex entries) stays as it is. Japanese draws kana from Fusion Pixel 8px, the
+  face Kanto Gear uses, at the WoobNav fonts' own size.
+- The WoobNav's Kanto Gear Store tile in Brazilian Portuguese (it follows Kanto Gear's language).
+
+Switching LANGUAGE changes no spawn: wild and trainer output are unchanged, and no table is
+redrawn (EVERY MAP keeps its rosters).
+
+## [0.19.0] - 2026-11-20
+
+The stable release of the 0.18.x betas, with no further changes. Coming from 0.17.0:
+
+- **WoobNav**, a DexNav-style Kanto Gear app (0.18.0): every wild Pokémon on your map, its
+  odds, levels and how it's met, and a summary page per species.
+- WoobNav steps aside in battles so Kanto Gear's battle controls take over, and comes back after
+  (0.18.1).
+- WoobNav night mode: a moon/sun button switches light and dark, kept with your save (0.18.2).
+- **COMPLETE: no Pokémon on any map under a 5% chance**, TIME OF DAY SPAWNS or not (0.18.2).
+  This reshuffles COMPLETE rosters on saves from 0.17.0 or earlier; LIMITED, EVERY MAP, RANDOM
+  and trainer teams are unchanged.
+- `exports.encounters`, `exports.currentMap` and `exports.areaName`: the odds per map, for other
+  mods (0.18.0).
+
+## [0.18.2] - 2026-11-20
+
+### Changed
+
+- **COMPLETE: no Pokémon on any map under a 5% chance** (user report: the WoobNav showed 1%
+  surfing and fishing catches on Route 111 and 3-4% walking ones). 0.16.0 only made sure each
+  species had 5% or more *somewhere*. Two things still showed lower on a map:
+  - The game's smallest slots (Gen 3's 4% and 1% slots on land, water and the Super Rod;
+    Gen 2's 4% and 1%; Gen 1's two rarest) each held a species of their own. Such a slot now
+    carries the species and pool of the biggest slot out at the same times, so it adds to a
+    Pokémon you already meet at 5% or more. The slot odds and levels are still the game's.
+  - TIME OF DAY SPAWNS leans a pool 3:1 towards the Pokémon out at this hour, which could
+    leave the others at 2-4%. The lean now stops at 5%: nobody that may come out drops
+    under it.
+
+  **This reshuffles COMPLETE rosters on existing saves** (COMPLETE's pinned fixture moved from
+  5e880f5a to c09f243f). LIMITED, EVERY MAP and RANDOM rosters and trainer teams are unchanged.
+  Every species is still catchable somewhere. Checked on every map of Red, Crystal, FireRed
+  and Emerald, with TIME OF DAY SPAWNS off, PREFER and STRICT.
+
+### Added
+
+- **WoobNav night mode** (user request). A button in the top-right corner of both WoobNav pages
+  switches between light and dark: a moon in light mode, a sun in dark mode. Dark mode uses
+  Kanto Gear's own dark Pokégear colours. The choice is kept with the save, the same way Kanto
+  Gear keeps its Home screen.
+
+## [0.18.1] - 2026-11-20
+
+### Changed
+
+- **WoobNav steps aside for battles** (user request, as NaviPlay's apps do). While a battle runs
+  it reports itself not shown, so Kanto Gear takes the screen back for its battle controls. It
+  stays open underneath and returns on its own when the battle ends, its list refreshed.
+  Battles are detected by the Gen 3 engine's battle module, or a battle screen on the Gen 1/2
+  game's screen stack.
+
+## [0.18.0] - 2026-11-20
+
+### Added
+
+- **WOOBNAV, a DexNav-style Kanto Gear app** (user request). With Kanto Gear installed, a WOOBNAV tile joins
+  its Silph Store. It shows every wild Pokémon on the player's current map at Kanto Gear's
+  bottom-screen size (240x216), in its pixel style and with its fonts:
+  - six cards a page (sprite, name, chance, levels, how it's met), with page buttons and swipes;
+  - COMPLETE's pooled species listed with the share each one gets of its slot, not just the
+    first species in each slot;
+  - a summary per species (number, types, category, height and weight, Pokédex entry, base
+    stats, evolution line, Gen 3 abilities, where it's met on the map at each time of day);
+  - a back button in the top-left corner that returns to the list, then to Kanto Gear.
+
+  It follows Kanto Gear's DISPLAY MODE (second screen, handheld, combined screen, fullscreen; phone
+  as combined). It is driven by touch or mouse only, so the buttons stay with the game. Without
+  Kanto Gear nothing registers and no hook is installed. It reads the tables and never changes a
+  roll: wild and trainer output is byte-identical (golden probe on Red, Crystal, FireRed and
+  Emerald).
+- **API: per-map odds.** `encounters(mapId?, { period?, time? })` lists every species on a map,
+  method by method, with its chance in percent, its levels and whether a COMPLETE pool supplies
+  it. Odds use the game's own slot odds, and COMPLETE's pools are split as the encounter hook
+  draws them (TIME OF DAY SPAWNS weights included). Legendaries waiting there are listed under
+  `rare`. Unlike the other functions, it also answers while inactive, from the game's own tables.
+  - `currentMap()` gives the player's map; `areaName(mapId)` gives its place name.
+  - These are additions only, so apiVersion stays 3.
+  - WoobOS's Pokédex can read these instead of working out its own percentages.
+
+## [0.17.0] - 2026-11-19
+
+### Added
+
+- **CUSTOM GENERATIONS.** GENERATIONS gains a last choice, CUSTOM, which shows a GEN 1 (KANTO)
+  … GEN 9 (PALDEA) switch for each generation right under it (hidden again for any other
+  choice). Pick any mix: Gen 3-8, or Gen 1, 3 and 6. It covers wild Pokémon in every SPAWN MODE,
+  COMPLETE's catch-them-all guarantee (every species of the picked generations is catchable or
+  evolves from one that is), legendary homes, TRAINER TEAMS and its held items (only items of
+  the picked generations, plus the game's own). Every switch starts ON, so CUSTOM begins as
+  GEN 1-9.
+  - Trainers step through a left-out stage: with Gen 2 and 4 only, a Happiny grows straight
+    into Blissey (Chansey is Gen 1).
+  - Every switch off, or only generations no species mod adds: the game's original tables.
+- **API:** `generations()` (the generations in force, ascending), `settings().generations`,
+  `trainerTeams().generations`, `tables_changed`'s `generations`, `candidates({ generations })`.
+
+### Changed
+
+- **TRAINER TEAMS' held items (ON + ITEMS) grow with the journey** instead of every boss Pokémon
+  holding one from the first Gym (user request: fair for a regular player, and sensible for the
+  world). By how far into the game a battle is (its strongest Pokémon's level):
+  - the rival's first battle: nothing new;
+  - ordinary trainers: nothing before Lv 20, then one item half the time, from Lv 35 one or
+    two; a Berry or a type booster only (they used to have a 1-in-5 chance per Pokémon of
+    either, from the start);
+  - Gym Leaders, the rival and team bosses: the strongest Pokémon always holds something (a
+    Berry or its type booster before Lv 20, also Leftovers / Black Sludge before Lv 35,
+    competitive items such as Life Orb, Choice items, Focus Sash, Eviolite and Assault Vest
+    after); each of the others 40% of the time mid-game, 70% late;
+  - the Elite Four, champions and the rival's final battle: every Pokémon, any item.
+  Measured over every story trainer on Crystal and Emerald (`trainers_items_test`). Teams and
+  wild Pokémon are unchanged.
+- **Fixed: a team could hold two of one item** when two names are one item (Gold's
+  MIRACLEBERRY is the Lum Berry: Emerald's Drake held two). Items are now told apart by the
+  game's item number.
+- **TRAINER TEAMS' held items follow WoobleDex's Move Split.** With Move Split on (Gold, Silver,
+  Crystal and the Gen 3 games), Choice Band and Choice Specs are handed out by each move's own
+  physical / special class, as the battles then work it out: a Gengar with Shadow Ball and
+  Sludge Bomb is a special attacker, a Houndoom with Crunch and Fire Punch a physical one. With
+  Move Split off (or without WoobleDex), the game's own split by type, unchanged.
+- **API: `apiVersion` 3.** `maxGeneration()` is the highest generation in force, no longer
+  "every generation up to it"; read `generations()` for the set.
+- GEN 1 … GEN 1-9 are unchanged, byte for byte: wild tables in every mode and TIME OF DAY
+  SPAWNS, trainer teams and items (measured on Red, Crystal, FireRed and Emerald at GEN 1, 3
+  and 9). CUSTOM with every switch ON is GEN 1-9 exactly.
+
+## [0.16.1] - 2026-11-19
+
+### Changed
+
+- **TRAINER TEAMS: your rival's starter loses to yours.** In the original games the rival takes
+  the starter that beats yours, which was harsh once modern starters arrive knowing their own
+  type's attack. The rival's starter line now becomes a starter line YOUR starter beats: pick
+  Bulbasaur and the rival leads with a Water line, Charmander a Grass line, Squirtle a Fire
+  line. No stage of it resists your starter's type (Empoleon's Steel would shrug off Grass, so
+  Piplup's line is never the pick against Bulbasaur). Covers Red, Blue, Gold, Silver, Crystal,
+  FireRed and LeafGreen's rival and May and Brendan on Ruby, Sapphire and Emerald (Yellow's
+  Eevee is no starter and is left as it was). At GEN 1, Red's three starters trade places.
+- **The rival's starter evolves when the original does.** In every fight it shows the same
+  stage as the rival's original starter (a first stage while the original is still a
+  Charmander, a final stage when it is a Charizard), instead of evolving on its own line's
+  levels.
+- **Reshuffles existing saves' rival teams once** (the rival's other lines can change too:
+  its starter is now picked first). Other trainers, the facilities and every wild table are
+  unchanged.
+
+## [0.16.0] - 2026-11-18
+
+### Changed
+
+- **COMPLETE: no wild Pokémon is buried under 1-in-500 odds.** Every species you can find in
+  the wild has at least a 5% chance per encounter somewhere (Emerald at GEN 1-9: 0 species under
+  5%, down from 447; 76 were under 1%). Measured on Emerald (two seeds), FireRed and Red.
+  - **A slot's pool is sized by its odds.** A 40% slot shares among up to 8 species, a 1% slot
+    holds just its main species.
+  - **Evolved Pokémon are left to evolving.** Every first-stage Pokémon still lives in the wild;
+    a species that evolves from one you can catch gets no home of its own, and the main species
+    lean toward first stages. Of the evolved ones left, final forms (Raichu, Persian) come before
+    middle stages (Ivysaur, Pidgeotto), and a slot too rare to give anyone 5% always holds a
+    first stage. Emerald at GEN 1-9: 81 evolved species in the wild, down from 493 (middle
+    stages: 17, down from 116).
+  - **Fewer repeats.** The game's own Pokémon keep up to 3 of their old homes instead of every
+    one (Tentacool was in 80 tables, now 10), and a main species already placed elsewhere is
+    picked less often.
+  - **With TIME OF DAY SPAWNS,** a slot with room for one species keeps the same one day and
+    night (a day-only one under STRICT still gets a night partner), so the 5% holds at every
+    hour: measured with PREFER and STRICT on Red, Crystal, FireRed and Emerald.
+  - **Reshuffles existing COMPLETE saves' wild Pokémon once** (same seed, new rosters). LIMITED,
+    EVERY MAP and RANDOM are unchanged, byte for byte.
+- **API:** `profileOf` / `candidates` entries carry `evolvesFrom`, the species one evolves from.
+
+## [0.15.1] - 2026-11-17
+
+### Added
+
+- **A WOOBLESPAWNS shortcut on the OPTION screen.** One row at the bottom of the game's own
+  option list (Red/Blue/Yellow, Gold/Silver/Crystal, FireRed/LeafGreen, Ruby/Sapphire/Emerald)
+  opens WoobleSpawns' settings page in the Mod Manager; B returns to OPTION. The settings
+  themselves still live on that page.
+
+## [0.15.0] - 2026-11-17
+
+### Added
+
+- **TRAINER TEAMS** (OFF / ON / ON + ITEMS, default OFF). Trainers, Gym Leaders, the Elite
+  Four, champions and the rival field Pokémon from the generations GENERATIONS allows, chosen
+  to fit their original teams:
+  - **Gyms and the Elite Four keep their type.** Brock, Falkner and Roxanne stay Rock, Flying
+    and Rock; Phoebe and Agatha stay Ghost. Where a cart has too few lines of a type (Karen
+    with Crystal's own 251), one may keep its original Pokémon.
+  - **Gyms and the Elite Four lean stronger.** Their picks aim a little above each original
+    Pokémon's base stat total, so they favour the stronger lines of their type without
+    jumping a tier (Brock's Lv 12 Pokémon stay unevolved). Over 20 seeds on Red, their
+    Pokémon average 488 against the originals' 444. Other trainers stay close to their
+    originals' strength.
+  - **One line per Pokémon, per trainer.** Each original evolution line maps to one new line
+    for every fight of that trainer. The rival's lines carry across every fight, including
+    FireRed's champion battle, and evolve as their levels rise (non-level evolutions at
+    Lv 25 / 35, never below the original's stage).
+  - **Levels and team sizes are the game's own.** Legendary and mythical Pokémon never join a
+    team.
+  - **Movesets.** A Pokémon the game gave custom moves gets a set built from its new species'
+    level-up moves: its best same-type attacks, one coverage move and one status move.
+  - **Battle facilities.** Each facility uses one one-to-one species map per save, so its own
+    draws pick the same sets as before and stay consistent (the Dome's brackets, the
+    Factory's rentals, hints and swaps). Each set keeps its item, nature, EVs and IVs and gets
+    a built moveset. Covered:
+    - Crystal's Battle Tower;
+    - Emerald's Battle Frontier (all seven facilities), the Battle Tents, and the Pyramid's
+      and Pike's wild Pokémon (which keep up to two of their status moves);
+    - Trainer Hill;
+    - Ruby and Sapphire's Battle Tower;
+    - FireRed and LeafGreen's Trainer Tower.
+  - **Left alone:** other players' teams (record mixing, secret bases), e-Reader trainers and
+    link battles.
+- **ON + ITEMS: held items.**
+  - **Bosses** (Gym Leaders, the Elite Four, champions, the rival, team leaders): the
+    highest-level Pokémon gets an ace item (Leftovers, or a newer one that suits it better),
+    the rest a type booster or a Berry.
+  - **Other trainers:** about a 1 in 5 chance of a Berry or type booster.
+  - **Kept:** the game's own held items.
+  - **Gated by generation:** an item is handed out only when it exists in the running game,
+    has a working held effect (the cart's own, or WoobleDex's newer items) and its generation
+    is within GENERATIONS (the cart's own items always are). Life Orb, Choice Specs and Scarf,
+    Focus Sash and Black Sludge need GEN 4, Eviolite GEN 5, Assault Vest GEN 6. Each goes to a
+    Pokémon it suits: Black Sludge only to Poison types, Eviolite only to one that can still
+    evolve within the range.
+  - **Red, Blue and Yellow** have no trainer items, so ON + ITEMS plays like ON there.
+- **API (additive; `apiVersion` stays 2):**
+  - `settings().trainerTeams`;
+  - `trainerTeams()` → `{ mode, maxGeneration, active }`;
+  - `trainerTeamFor(class, id, party)` and `trainerIdentity(class, id, party)`;
+  - `facilitySpecies(name)`.
+
+### Unchanged
+
+- **Wild Pokémon.** TRAINER TEAMS never touches the wild tables' RNG or memory; every wild
+  table, pool and draw is identical with it OFF, ON or ON + ITEMS. This was checked against
+  the recorded 0.14.0 digests.
+- **OFF, the default,** leaves every battle and facility exactly as the game builds it. On
+  Gen 3 no `trainer.party` wrapper is installed at all.
+
+## [0.14.0] - 2026-11-13
+
+### Added
+
+- **TIME OF DAY SPAWNS** (OFF / PREFER / STRICT, default OFF). Every map gets a day roster and a
+  night roster:
+  - Hoothoot, Gastly, Murkrow and the other night species come out after dark.
+  - Pidgey, Ledyba, Sunkern and the other day species keep to the daytime.
+  - **PREFER** weights them toward their own time: about 4x as common in their own roster in
+    LIMITED, and about 2x as likely in a COMPLETE draw. Nothing is ruled out.
+  - **STRICT** keeps the species that only come out at night (or by day) to that time, like
+    Gold/Silver/Crystal. COMPLETE still makes every species catchable at some hour.
+  - The night roster keeps a slot's day species out after dark unless it is a day species, so a
+    route reads as the same place at night.
+- **The clock.** Night is 8 PM to 4 AM, the same clock WoobleDex uses:
+  - **Ruby, Sapphire and Emerald** follow WoobleDex's Clock Source: In-game (the cart's clock)
+    or Device.
+  - **FireRed, LeafGreen, Red, Blue and Yellow** use the device clock.
+  - **Gold, Silver and Crystal** use their own clock, whose night starts at 6 PM, matching the
+    game's own night slots.
+  - When the clock turns, the tables the game and other mods read (live sync) switch roster.
+- **`data/time_of_day.lua`**, which says which species keep to the day or the night:
+  - **#1-493:** PokéAPI's encounter conditions from the games with a clock (Gold/Silver/Crystal,
+    HeartGold/SoulSilver, Diamond/Pearl/Platinum). 26 species are night-only or day-only, and
+    about 160 lean one way.
+  - **Newer species** lean the way their own Pokédex entries describe, after our own review
+    (`pokemon_spawn_generator/time_of_day_overrides.py`).
+  - **A family member** with no evidence of its own follows its family (Gengar after Gastly and
+    Haunter).
+  - **The pipeline** writes it with `generate_spawn_data.py --time-of-day`; `spawn_profiles.lua`
+    is untouched.
+- **API (additive; `apiVersion` stays 2):**
+  - `settings().timeOfDay` and `period()` ("day"/"night" on the clock);
+  - an optional `period` argument on `tableFor`, `drawFor`, `poolFor` and `explain`;
+  - `timeOfDay` / `timeOfDayOnly` on `candidates()` and `profileOf()`;
+  - the event `mod.modern_spawns.period_changed { period, previous }`.
+
+### Unchanged
+
+- **OFF, the default, leaves every table, pool, draw and seed exactly as in 0.13.x.** This was
+  checked against digests recorded before the change, on Red, Crystal, FireRed and Emerald in
+  LIMITED, COMPLETE and RANDOM.
+- Existing saves only see new rosters once TIME OF DAY SPAWNS is turned on.
 
 ## [0.13.2] - 2026-10-21
 

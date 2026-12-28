@@ -1,106 +1,157 @@
 <div align="center">
 
-# Modern Spawns 🗺️
+# WoobleSpawns 🗺️
 
 *A modern Pokédex in the wild. Every route, cave and lake in Kanto, Johto and Hoenn
 gets fresh Pokémon from Generations 1 to 9, picked to fit the place.*
 
 </div>
 
-A mod for [Gen1Recomp](https://github.com/bryanthaboi/gen1recomp): Red, Blue, Yellow, Gold,
-Silver, Crystal, FireRed, LeafGreen, Ruby, Sapphire and Emerald.
+WoobleSpawns is a mod for [Gen1Recomp](https://github.com/bryanthaboi/gen1recomp) that fills the
+wild with Pokémon from across the whole series. Step into the grass on Route 1 in Red, Route 29
+in Crystal or Route 101 in Emerald and you'll meet Pokémon those games never had. They still
+make sense where you find them: Water types by the sea, Ghosts in Pokémon Tower and Mt. Pyre,
+Bugs in the forests, Ice types in the frozen caves.
 
-## ✨ Features
+The rest is the game you know. Every map keeps its original encounter rate, levels and odds;
+only the Pokémon change.
 
-### Core Mechanics
+It plays on **Red, Blue, Yellow, Gold, Silver, Crystal, FireRed, LeafGreen, Ruby, Sapphire and
+Emerald**.
 
-- 🌱 **New Pokémon, same game feel:** Every wild encounter table is refilled with species from
-  across the generations. Each map keeps the game's own encounter rate, levels and odds; only
-  the Pokémon change.
-- 🧭 **Pokémon that belong there:** Species are chosen to fit each spot's levels, terrain and
-  habitat. Water types by the sea, Ghosts in Pokémon Tower and Mt. Pyre, Electric types in the
-  Power Plant and New Mauville, Bugs in the forests, Ground types in the desert, Ice types in
-  the frozen caves. Named places in Kanto, Johto, Hoenn and the Sevii Islands each keep their
-  character, night owls stay nocturnal in Johto, and late evolutions turn up in late areas.
-- 🎲 **Four ways to play:**
-  - **LIMITED:** the classic feel. One set roster per map for your whole playthrough, picked to
-    fit like the original games: newcomers tend to share the types of the Pokémon they
-    replace, so each route and cave keeps its character.
-  - **EVERY MAP:** a fresh roster each time you enter a map.
-  - **RANDOM:** a new species every encounter.
-  - **COMPLETE:** catch them all. Every species in your range lives somewhere, so you can catch
-    the whole Pokédex in one run. The game's own Pokémon stay where they always were too (Pikachu in
-    Viridian Forest, Zigzagoon on Route 101), alongside the newcomers.
-- 🌱 **Seeds you can share:** Each save has its own seed. Type in a friend's seed for the same
-  wild Pokémon.
+## 🎯 Why play with it
 
-### Rare Finds
+- 🔁 **A fresh run of a game you know by heart.** Every save gets its own seed, so every
+  playthrough meets different Pokémon. Share your seed and a friend gets the same world.
+- 📚 **Catch them all in the region you grew up in.** By default every first-stage Pokémon in
+  your range lives somewhere in the wild, and none of them is buried behind 1-in-500 odds.
+- 🎛️ **Make it your own.** Choose which generations appear, how often the wild changes, and
+  whether to add day and night rosters, a starter from any region, modern trainer teams or
+  legendaries.
 
-- 👑 **Legendaries in the wild** (optional): Once you've entered the Hall of Fame, legendary
-  and mythical Pokémon can turn up on a few fitting maps, very rarely (1 in 1024 encounters
-  there, 1 in 2048 for a mythical), until you own them. On Gen 3 their Pokédex AREA page shows
-  where to look before then.
-- ✨ **Shiny chains:** Win or catch the same species again and again. It turns up more often
-  (every encounter from a chain of 9), is likelier to be shiny (about 1 in 82 at 100) and gains
-  perfect stats (1 / 2 / 3 from a chain of 10 / 25 / 40). Running from it or blacking out ends
-  the chain. On Gen 3, [Wilds of Hoenn](https://github.com/poooooby/wilds-of-hoenn) adds the
-  shinies and stats.
-- 📖 **Pokédex AREA page** (Gen 3): shows where each species lives under your settings. With
-  [National Dex Gen 3](https://github.com/poooooby/national_dex_gen3), you can even look up
-  where to find Pokémon you haven't seen yet. Legendaries with a home are marked as seen.
+## ✨ What's inside
 
-## ⚙️ Options
+### 🌿 Wild Pokémon that fit the place
 
-Open **OPTIONS → MODS → Modern Spawns**. Changes apply from the next encounter.
+Every species is picked for the map's levels, terrain and habitat, and late evolutions wait in
+late areas. Choose how the wild behaves: **COMPLETE** puts every first stage in the wild at a
+fair chance, **LIMITED** keeps one classic-feeling roster per map, **EVERY MAP** reshuffles each
+time you walk in, and **RANDOM** rolls a new Pokémon every encounter. Allow every generation, or
+pick any mix you like. 🗺️ The online
+[spawn finder](https://poooooby.github.io/national_dex_gen3/spawns/) shows where every Pokémon
+lives for your seed, in all 11 games, on a map.
 
-| Option | Choices | Default | What it does |
-|---|---|---|---|
-| **MODERN SPAWNS** | ON / OFF | ON | OFF keeps the game's original tables. |
-| **GENERATIONS** | GEN 1 … GEN 1-9 | GEN 1-9 | Which generations can appear (up to what's installed). GEN 1 shuffles the Gen 1 Pokémon. |
-| **SPAWN MODE** | LIMITED / EVERY MAP / RANDOM / COMPLETE | COMPLETE | How rosters are drawn (see above). |
-| **LEGENDARIES** | OFF / ON | OFF | Rare legendaries and mythicals on their home maps, after the League. |
-| **SHINY CHAINS** | ON / OFF | ON | Build chains by beating one species in a row. OFF pauses it; your chain is kept. |
-| **SEED** | up to 10 letters | your save's | Type a seed to share or replay a world. |
-| **REROLL SEED** | - / REROLL | - | Draw a new random seed for this save. |
+➡️ [Spawn modes, generations, seeds and what stays the same](docs/wild-pokemon.md)
 
-## 💾 Installation
+### 🌙 Day and night
+
+Turn on time-of-day spawns and Hoothoot, Gastly and Murkrow come out after dark while Pidgey and
+Ledyba keep to the daytime. Lean the odds towards each Pokémon's own hour, or keep them strictly
+to it, like Gold, Silver and Crystal.
+
+➡️ [How day and night work](docs/day-and-night.md)
+
+### 🎒 Choose your starter
+
+Open a ball at the professor's table and press up or down: you can look through the starters
+of every region you allow, each ball keeping its type. A card names the region, the Pokémon
+slides in, and your rival takes the starter from the same region (or the game's own, a random
+one, or any region you name).
+
+➡️ [Choosing your starter, region by region](docs/starters.md)
+
+### 🥊 Modern trainers
+
+Trainers, Gym Leaders, the Elite Four and your rival can field Pokémon from the generations you
+allow, and they keep their types. Your rival's starter is one yours can beat, and the battle
+facilities join in too. Add held items that grow with your journey, so early battles stay fair.
+With [WoobleDex](https://github.com/poooooby/national_dex_gen3), story bosses answer your Mega
+Evolution, Z-Moves and Terastallization with one of their own ⚡, never before you could.
+
+📈 Out-leveled the story? Trainer levels raise any team weaker than yours to your party's
+average, with the bosses a step above if you like. Their Pokémon evolve as they climb, with or
+without the modern teams.
+
+➡️ [Modern trainers, trainer levels, your rival, the battle facilities and held items](docs/trainer-teams.md)
+
+### 👑 Rare finds
+
+After the Hall of Fame, legendaries, mythicals and the Ultra Beasts can turn up on fitting maps,
+very rarely.
+Battle the same species again and again to build a shiny chain: more of it, better shiny odds,
+better stats.
+
+➡️ [Legendaries and shiny chains](docs/rare-finds.md)
+
+### 📟 WoobNav
+
+With [Kanto Gear](https://github.com/AverageConsumer/kanto-gear), get the WOOBNAV app from its
+Silph Store. It shows every wild Pokémon on your map with its real odds and levels, plus a
+summary for each one, in light or dark mode and in seven languages.
+
+➡️ [Using the WoobNav](docs/woobnav.md)
+
+## 💾 Getting started
 
 1. Download the latest release from the
    [Releases](https://github.com/poooooby/g1r_modern_spawns/releases) page.
 2. Import it with the Gen1Recomp Mod Manager, or drop it in your mods folder.
-3. That's it: on its own, Modern Spawns mixes up your game's own Pokémon (Red, Blue and
-   Yellow's 151, Gold, Silver and Crystal's 251, the Gen 3 games' 386). For newer Pokémon, add
-   the species mod for your game:
-   - **Red, Blue, Yellow:** [National Dex](https://github.com/sanjinpepic/gen1recomp-national-dex),
-     with its **NATIONAL DEX** option ON.
-   - **FireRed, LeafGreen, Ruby, Sapphire, Emerald:**
-     [National Dex Gen 3](https://github.com/poooooby/national_dex_gen3), plus
-     [G9 Battle Sprites (Gen 3)](https://github.com/poooooby/g9-battle-sprites-gen3) for battle art.
+3. Play. On its own, WoobleSpawns mixes up your game's own Pokémon: 151 in Red, Blue and
+   Yellow, 251 in Gold, Silver and Crystal, and 386 in the Gen 3 games. For the newer
+   generations, add [WoobleDex](https://github.com/poooooby/national_dex_gen3) and
+   [WoobleSpritePack](https://github.com/poooooby/g9-battle-sprites-gen3) for their battle
+   art. Both work in every game, Red to Emerald.
+4. 🧭 Start a new game: the first time you can walk around, a quick setup lets you pick the
+   generations, how the wild behaves, day and night, your starter and rival, and how trainers
+   play. Press left and right to choose and A to go on; you can change everything later in the
+   options. Saves you already have skip it.
+
+## ⚙️ Options
+
+Open **OPTIONS → WOOBLESPAWNS**, the shortcut at the bottom of the game's own option list (or
+**OPTIONS → MODS → WoobleSpawns**). Changes apply from the next encounter or battle.
+
+| Option | Choices | Default | What it does |
+|---|---|---|---|
+| **MODERN SPAWNS** | ON / OFF | ON | OFF keeps the game's original wild Pokémon. |
+| **GENERATIONS** | GEN 1 … GEN 1-9 / CUSTOM | GEN 1-9 | Which generations can appear, wild and on trainers' teams. CUSTOM lets you switch each one on or off. |
+| **GENERATION X** | ON / OFF | OFF | Adds WoobleDex's fan-made Generation X starters (Browt, Pombon, Gecqua and their evolutions) to whatever GENERATIONS picks. |
+| **STARTER CHOICE** | ON / OFF | ON | Press up or down on the starter screen to pick a starter from any region you allow. |
+| **RIVAL STARTER** | SAME REGION / ORIGINAL / RANDOM / KANTO … PALDEA / GENERATION X | SAME REGION | Which region your rival's starter comes from: the same as yours, the game's own, a random one for the save, or one you name. |
+| **SPAWN MODE** | LIMITED / EVERY MAP / RANDOM / COMPLETE | COMPLETE | How often the wild changes. |
+| **TIME OF DAY SPAWNS** | OFF / PREFER / STRICT | OFF | Day and night rosters. |
+| **LEGENDARIES** | OFF / ON | OFF | Rare legendaries, mythicals and Ultra Beasts after the Hall of Fame. |
+| **SHINY CHAINS** | ON / OFF | ON | OFF pauses your chain and keeps it. |
+| **MODERN TRAINERS** | OFF / ON / ON + ITEMS | OFF | Modern Pokémon for trainers; ON + ITEMS adds held items. |
+| **TRAINER LEVELS** | OFF / MATCH / TOUGH | OFF | Raises weaker trainers' teams to your party's average level; TOUGH puts the bosses a few levels above. |
+| **BOSS POWER-UPS** | ON / OFF | ON | With MODERN TRAINERS and WoobleDex: bosses Mega Evolve, use Z-Moves or Terastallize once a battle. |
+| **SEED** | up to 10 letters | your save's | Type a seed to share or replay a world. |
+| **REROLL SEED** | - / REROLL | - | Draw a new random seed for this save. |
+| **LANGUAGE** | ENGLISH / DEUTSCH / ESPANOL / FRANCAIS / ITALIANO / JAPANESE / PORTUGUES (BR) | ENGLISH | The WoobNav's language. |
 
 ## 🔗 Works With
 
 - [Wilds of Hoenn](https://github.com/poooooby/wilds-of-hoenn) and
   [Wilds of Kanto Revival](https://github.com/poooooby/wilds-of-kanto-gen-3): their visible
-  overworld Pokémon use these tables, legendaries and shiny chains too.
-- Wild-encounter guides such as Kanto Gear's show the new species.
-
-## 📌 Good to Know
-
-- 🎣 The Good and Super Rods catch new Pokémon too (water species only, at the game's own
-  levels and odds). The Old Rod keeps the game's own catches everywhere, and Rock Smash does on
-  Gen 3.
-  Gold, Silver and Crystal also keep swarms, the Bug-Catching Contest, Headbutt and the roaming
-  beasts.
-- Early routes have the fewest suitable species, so variety grows as you go.
-- On Gen 3, forms that are wild in the real games appear (Galarian and Hisuian forms, Flabébé's
-  colours, Pumpkaboo's sizes and more); megas and item forms never do.
+  overworld Pokémon use WoobleSpawns' Pokémon, legendaries and shiny chains.
+- [Kanto Gear](https://github.com/AverageConsumer/kanto-gear): the WOOBNAV app, and its own
+  wild-encounter guide shows the Pokémon WoobleSpawns picked.
+- [WoobleDex](https://github.com/poooooby/national_dex_gen3): newer Pokémon in every game,
+  working held items for trainer teams, boss power-ups in battle, and in the Gen 3 games the
+  Pokédex AREA page for Pokémon you haven't seen. Its
+  [online Pokédex](https://poooooby.github.io/national_dex_gen3/pokedex/) has a MAP tab on
+  every Pokémon: where it lives for your seed.
 
 ## 🪪 Credits
 
-- Wild level, habitat and rarity data: [PokéAPI](https://pokeapi.co/).
+- Wild level, habitat and rarity data, and which Pokémon come out by day or at night:
+  [PokéAPI](https://pokeapi.co/).
 - Shiny chains: inspired by **TTiN** and **Untamed Tohjo**, used with permission.
+- WoobNav: Kanto Gear's look and its pixel fonts by **AverageConsumer** (MIT); the fonts are
+  BobsGame nD by Robert Matthew Pelloni (WTFPL) and scientifica by Akshay Oppiliappan (OFL 1.1),
+  and Japanese uses Fusion Pixel Font by TakWolf (OFL 1.1).
 
 ---
 
-Release history: [CHANGELOG.md](CHANGELOG.md). Building on Modern Spawns or working on it? See
+Release history: [CHANGELOG.md](CHANGELOG.md). Building on WoobleSpawns or working on it? See
 [DEVELOPMENT.md](DEVELOPMENT.md).

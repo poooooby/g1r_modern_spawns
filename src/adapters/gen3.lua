@@ -31,6 +31,8 @@
 
 return function(reg, MapContext, mod)
   local A = { generation = 3, substituteAfterRoll = true }
+  -- (a species under the one id the pool keeps for it: Runtime canonicalSpecies)
+  local speciesId = reg.speciesId or function(id) return id end
 
   local LAND_WEIGHTS = { 20, 20, 10, 10, 10, 10, 5, 5, 4, 4, 1, 1 }
   local WATER_WEIGHTS = { 60, 30, 5, 4, 1 }
@@ -137,7 +139,7 @@ return function(reg, MapContext, mod)
       if area then
         local slots, w = {}, {}
         for i, s in ipairs(area.slots) do
-          slots[i] = { species = s.species, level = s.minLevel or 1,
+          slots[i] = { species = speciesId(s.species), level = s.minLevel or 1,
                        maxLevel = s.maxLevel or s.minLevel or 1 }
           w[i] = weights[i] or 0
         end
@@ -157,7 +159,7 @@ return function(reg, MapContext, mod)
         local slots, w = {}, {}
         for i = r.first, r.last do
           local s = fishing.slots[i]
-          slots[#slots + 1] = { species = s.species, level = s.minLevel or 1,
+          slots[#slots + 1] = { species = speciesId(s.species), level = s.minLevel or 1,
                                 maxLevel = s.maxLevel or s.minLevel or 1 }
           w[#w + 1] = r.weights[i - r.first + 1]
         end
@@ -217,6 +219,7 @@ return function(reg, MapContext, mod)
   -- generated one (its numeric species slot, as the engine stores it); levels,
   -- odds and held items stay the game's own. nil (left alone) if any slot
   -- has no species the engine can take.
+  local FISHING_LEVEL_KEYS = { "level", "minLevel", "maxLevel" }
   function A.fishingValue(candidates, _, assembled)
     local out = {}
     for i, entry in ipairs(candidates) do
@@ -226,6 +229,13 @@ return function(reg, MapContext, mod)
       local copy = {}
       for k, v in pairs(entry) do copy[k] = v end
       copy.species = slot
+      -- never below the species' first move (A.firstMoveLevel)
+      local first = A.firstMoveLevel(slot)
+      if first then
+        for _, key in ipairs(FISHING_LEVEL_KEYS) do
+          if tonumber(copy[key]) and copy[key] < first then copy[key] = first end
+        end
+      end
       out[i] = copy
     end
     return out
@@ -314,6 +324,24 @@ return function(reg, MapContext, mod)
     return copy
   end
 
+  -- The lowest level at which a species knows a move (a numeric slot or a registry id), or
+  -- nil when unknown. The battle builds a wild Pokemon's moves from its learnset and stops
+  -- the game when there are none ("species 803 has no moves at level 3": a Crabrawler
+  -- whose list started at Rock Smash 5), so no wild Pokemon of ours is met below it.
+  function A.firstMoveLevel(species)
+    local slot = tonumber(species) or A.liveValue(species)
+    local Pokemon = engine("src.core.game3.pokemon")
+    if not (slot and Pokemon and Pokemon.learnset) then return nil end
+    local ok, rows = pcall(Pokemon.learnset, slot)
+    if not ok or type(rows) ~= "table" then return nil end
+    local first
+    for _, r in ipairs(rows) do
+      local level, move = tonumber(r.level or r[1]), tonumber(r.move or r[2])
+      if level and move and move > 0 and (not first or level < first) then first = level end
+    end
+    return first
+  end
+
   -- ctx.rng is the game's own 16-bit stream and takes no range; this mod
   -- never draws from it (the runtime uses its seeded fallback instead).
   A.useEngineRng = false
@@ -363,6 +391,74 @@ return function(reg, MapContext, mod)
       end
     end
     return #out > 0 and out or nil
+  end
+
+  -- ------------------------------------------------------- area (WoobNav)
+
+  -- The map's canonical id (the alias this adapter generates) for any of its
+  -- aliases, or nil when it has no wild data.
+  function A.canonicalMap(id)
+    if id == nil then return nil end
+    local all = maps()
+    if all[id] then return id end
+    local rec = record(id)
+    if not (rec and rec.mapGroup and rec.mapNum) then return nil end
+    for cid, crec in pairs(all) do
+      if crec.mapGroup == rec.mapGroup and crec.mapNum == rec.mapNum then return cid end
+    end
+    return nil
+  end
+
+  -- What the cart rolls and this mod never touches: the Old Rod (fishing
+  -- slots 1-2, 70/30) and Rock Smash (60/30/5/4/1).
+  local FIXED = {
+    { kind = "fish.old", key = "fishing", first = 1, weights = { 70, 30 }, terrain = "fish" },
+    { kind = "rocks", key = "rocks", first = 1, weights = { 60, 30, 5, 4, 1 }, terrain = "rocks" },
+  }
+  function A.fixedTables(mapId)
+    local rec = maps()[mapId]
+    local out = {}
+    for _, f in ipairs(FIXED) do
+      local area = rec and rec[f.key]
+      local list = type(area) == "table" and type(area.slots) == "table" and area.slots or nil
+      if list and #list >= f.first + #f.weights - 1 and (f.key == "fishing" or (area.rate or 0) > 0) then
+        local slots, w = {}, {}
+        for i = 1, #f.weights do
+          local s = list[f.first + i - 1]
+          slots[i] = { species = speciesId(s.species), level = s.minLevel or 1, maxLevel = s.maxLevel or s.minLevel or 1 }
+          w[i] = f.weights[i]
+        end
+        out[#out + 1] = { kind = f.kind, terrain = f.terrain, def = { rate = area.rate, slots = slots }, weights = w }
+      end
+    end
+    return out
+  end
+
+  -- The place's name: Hoenn's map section (src.ui.game3.rse.mapsec) or
+  -- Kanto's (map_sections_extract), else the id made readable.
+  function A.mapName(mapId)
+    local name
+    pcall(function()
+      local data = mod and mod.game and mod.game.data
+      local def = (data and data.maps and data.maps[mapId]) or reg.get("maps", mapId)
+      local section = type(def) == "table" and def.regionMapSectionId
+      if section == nil then return end
+      local Mapsec = engine("src.ui.game3.rse.mapsec")
+      local Version = engine("src.core.GameVersion")
+      local edition = Version and Version.get and Version.get()
+      if Mapsec and (edition == "ruby" or edition == "sapphire" or edition == "emerald") then
+        local entry = Mapsec.entry(section)
+        name = entry and entry.name
+      else
+        local Sections = engine("src.import.gba.map_sections_extract")
+        local info = Sections and Sections.getInfo(section, mapId, def.floorNum)
+        name = info and info.resolved and info.rawName
+      end
+    end)
+    if type(name) ~= "string" or not name:find("%S") then
+      name = tostring(mapId):gsub("^%u%u_", ""):gsub("_", " ")
+    end
+    return (name:gsub("<LF>", " "):gsub("\n", " "))
   end
 
   -- ----------------------------------------------------------------- save

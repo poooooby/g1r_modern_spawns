@@ -40,6 +40,28 @@ end
 -- mod.options_changed exactly as MODS -> Modern Spawns does. Also injects a
 -- stub game as the loader's live game, so mod.game resolves headlessly.
 -- Returns set(key, value) and the stub game.
+-- COMPLETE's bar: a species is obtainable when it is caught somewhere
+-- (`seen[id]`) or evolves from an obtainable, non-special species under the
+-- cap (api profileOf's `evolvesFrom`). `cap` is a number (Gen 1 through it)
+-- or a set { [gen] = true } (CUSTOM GENERATIONS). Returns a function(id) -> boolean.
+function H.obtainable(seen, ms, cap)
+  local inCap = type(cap) == "table" and function(g) return cap[g] == true end
+    or function(g) return g <= cap end
+  local memo = {}
+  local function ok(id, depth)
+    if seen[id] then return true end
+    if memo[id] ~= nil then return memo[id] end
+    memo[id] = false
+    local p = ms.profileOf(id)
+    local parent = p and p.evolvesFrom and ms.profileOf(p.evolvesFrom)
+    local result = parent ~= nil and not parent.special and inCap(parent.generation)
+      and (depth or 0) < 6 and ok(parent.id, (depth or 0) + 1)
+    memo[id] = result and true or false
+    return memo[id]
+  end
+  return function(id) return ok(id, 0) end
+end
+
 function H.manager(loader, save)
   local ManagerState = require("src.mods.ManagerState")
   local game = { mods = loader, save = save or { options = {} },
@@ -63,6 +85,10 @@ function H.gen2Data(version)
     type_chart = load("type_chart"),
     gen2Encounters = load("encounters"), gen2Maps = load("maps"),
     gen2Constants = load("constants"), gen2Landmarks = load("landmarks"),
+    -- the engine's mod load registers the phone book from the event tables
+    -- (src/core/gen2/Phone.lua registerInto, since gen1recomp 2026-11-16)
+    gen2EventTables = load("events"),
+    gen2Trainers = load("trainers"),
   }
 end
 
@@ -73,6 +99,39 @@ end
 -- game: "firered" (default, matching every existing call site), "leafgreen",
 -- "emerald", "ruby" or "sapphire" -- any imported <game>/ cart. All five
 -- share one game3 engine and schema, so nothing else here is game-specific.
+-- Mount an imported Gen 3 cart's cache (the dev checkout's own <game>/...
+-- import) so engine modules that read it -- the trainers pack, items, the
+-- Battle Frontier data -- load headlessly. tests/game3_cache.lua only looks in
+-- LOVE's save folders, so the steps are taken here directly.
+function H.mountGen3(game)
+  local GC = require("tests.game3_cache")
+  GC.use(game)
+  local root = game .. "/data/generated/gba"
+  require("src.core.GameVersion").set(game)
+  require("src.import.gba.versions").selectCache(game, GC.cache(root))
+  require("src.core.game3.profile").reset()
+  local Dataset = require("src.core.game3.dataset")
+  Dataset.cacheRootOverride = root
+  Dataset.mountExtractRoots()
+  pcall(function() require("src.core.game3.items_data").install(nil) end)
+  -- the species pack (battle moves, learnsets) of this cart, which the
+  -- facilities' Pokemon are built from
+  -- (installed from disk: its paths are the versioned cache root's)
+  local disk = { read = function(_, rel)
+    local f = io.open(rel, "rb")
+    if not f then return Dataset.cache():read(rel) end
+    local s = f:read("*a")
+    f:close()
+    return s
+  end }
+  pcall(function() require("src.core.game3.pokemon").install(disk) end)
+  pcall(function() require("src.core.game3.battle.moves").loadRomPack(disk) end)
+  H._mountedGen3 = game
+  -- packs an earlier cart in the same process cached
+  require("src.core.game3.scripting.trainers")._pack = nil
+  return root
+end
+
 function H.gen3Data(game)
   local root = (game or "firered") .. "/data/generated/gba/"
   local function load(path) return dofile(root .. path) end
@@ -104,7 +163,10 @@ function H.gen3Data(game)
   P._byName = {}
   return {
     maps = maps, tilesets = {}, gen3Pokemon = P,
-    gen3Moves = { _rom = load("pokemon/battle_moves.lua").moves },
+    -- a mounted cart (H.mountGen3) gets the engine's own move module, as in
+    -- the game, so moves another mod registers land where battles read them
+    gen3Moves = H._mountedGen3 == (game or "firered") and require("src.core.game3.battle.moves")
+      or { _rom = load("pokemon/battle_moves.lua").moves },
     gen3Items = { _byId = load("items/pack.lua").items },
     gen3Encounters = load("encounters.lua"),
   }
@@ -245,6 +307,43 @@ function H.world(opts)
   world.species = function() return species end
   world.evolutionOf = opts.evolutionOf
   return world
+end
+
+-- TRAINER TEAMS: the rival's starter. `from` / `to` are profileOf records (the
+-- game's Pokemon and its replacement). For a starter line (one of the three
+-- first-stage starters of Gen 1-3 and its evolutions), the replacement must be
+-- of the type the player's starter beats, have no type resisting the player's
+-- starter's type, and show the original's stage. Returns nil when `from` is no
+-- starter, else ok, a description.
+local STARTER_DEX = {}
+for _, d in ipairs({ 1, 4, 7, 152, 155, 158, 252, 255, 258 }) do
+  for k = 0, 2 do STARTER_DEX[d + k] = true end
+end
+local WEAKER = { FIRE = "WATER", WATER = "GRASS", GRASS = "FIRE" } -- original -> replacement
+local PLAYER = { FIRE = "GRASS", WATER = "FIRE", GRASS = "WATER" } -- original -> player's starter
+local RESISTS = {
+  GRASS = { FIRE = true, GRASS = true, POISON = true, FLYING = true, BUG = true, DRAGON = true, STEEL = true },
+  FIRE = { FIRE = true, WATER = true, ROCK = true, DRAGON = true },
+  WATER = { WATER = true, GRASS = true, DRAGON = true },
+}
+function H.rivalStarterOk(from, to)
+  if not (from and STARTER_DEX[from.dex]) then return nil end
+  local function typeSet(p)
+    local s = {}
+    for _, t in ipairs(p and p.types or {}) do s[(tostring(t):gsub("_TYPE$", ""):gsub("^TYPE_", ""))] = true end
+    return s
+  end
+  local fromTypes, toTypes = typeSet(from), typeSet(to)
+  local el
+  for _, t in ipairs({ "GRASS", "FIRE", "WATER" }) do if fromTypes[t] then el = t break end end
+  local why = tostring(from.id) .. " -> " .. tostring(to and to.id)
+  if not (el and to) then return false, why end
+  if not toTypes[WEAKER[el]] then return false, why .. " (not " .. WEAKER[el] .. ")" end
+  for t in pairs(toTypes) do
+    if RESISTS[PLAYER[el]][t] then return false, why .. " (" .. t .. " resists " .. PLAYER[el] .. ")" end
+  end
+  if from.stage ~= to.stage then return false, why .. " (stage " .. tostring(to.stage) .. ")" end
+  return true, why
 end
 
 return H

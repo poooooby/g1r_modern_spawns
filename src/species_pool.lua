@@ -9,18 +9,19 @@
 --     151) and, for the species national_dex registers with none, from its
 --     evolutionsOf export;
 --   * only what the runtime cannot answer -- observed wild level window,
---     habitats, terrains, rarity, legendary/mythical -- comes from the
+--     habitats, terrains, rarity, legendary/mythical/Ultra Beast -- comes from the
 --     generated spawn_profiles.lua, keyed by dex number;
 --   * a species PokéAPI has no wild data for (all of Gen 9, some of Gen 8)
 --     gets an ESTIMATED profile from its evolution stage, base stats and
 --     types instead of being left out.
 --
 -- Alternate forms (records with `form`/`baseSpecies`) are left out, with one
--- exception: on Gen 3, the forms national_dex_gen3 registers that are wild
--- Pokemon in the real games. Which ones is this file's own list (REGIONAL,
--- LOOKS below); item and fusion forms (Origin, Therian, Crowned, ...), Floette
--- Eternal, Dusk Lycanroc and Ursaluna Bloodmoon are not on it, and neither are
--- megas or gigantamax.
+-- exception: the forms national_dex_gen3 (WoobleDex) registers that are wild
+-- Pokemon in the real games -- on Gen 3 all of them, on Red to Crystal the
+-- regional ones. Which ones is this file's own list (REGIONAL, LOOKS below);
+-- item and fusion forms (Origin, Therian, Crowned, ...), Floette Eternal, Dusk
+-- Lycanroc and Ursaluna Bloodmoon are not on it, and neither are megas or
+-- gigantamax.
 --   * a REGIONAL form (Galarian Darumaka, Hisuian Zorua, ...) has its own typing
 --     and habitat, so it is a candidate of its own, scored like any species on
 --     the runtime estimate from its own types; it shares its base's family;
@@ -59,7 +60,6 @@ local REGIONAL = set({
 
 local LOOKS = set({
   "WORMADAM_SANDY", "WORMADAM_TRASH",
-  "ROTOM_HEAT", "ROTOM_WASH", "ROTOM_FROST", "ROTOM_FAN", "ROTOM_MOW",
   "ORICORIO_PAU", "ORICORIO_POM_POM", "ORICORIO_SENSU",
   "PUMPKABOO_SMALL", "PUMPKABOO_LARGE", "PUMPKABOO_SUPER",
   "GOURGEIST_SMALL", "GOURGEIST_LARGE", "GOURGEIST_SUPER",
@@ -75,12 +75,22 @@ local LOOKS = set({
   "SINISTEA_ANTIQUE", "POLTEAGEIST_ANTIQUE", "POLTCHAGEIST_ARTISAN", "SINISTCHA_MASTERPIECE",
 })
 
--- "regional" / "look" for a form record this mod spawns, nil for any other
+-- Looks this mod used to spawn and no longer does: a form a Pokemon is only put into (Rotom's
+-- appliances, by the Rotom Catalog), like the forms that were never on the lists above (Hoopa
+-- Unbound, Shaymin's Sky Forme, the Origin Formes, the fusions, every form a battle makes).
+-- They are counted on their base (`retiredLooks`) so the look draw is still made and discarded:
+-- the generator's random stream, and with it every table already generated for a save, stays
+-- the same; where an appliance stood, plain Rotom now does.
+local RETIRED_LOOKS = set({ "ROTOM_HEAT", "ROTOM_WASH", "ROTOM_FROST", "ROTOM_FAN", "ROTOM_MOW" })
+
+-- "regional" / "look" / "retired" for a form record this mod knows, nil for any other
 local function formKind(record)
   if REGIONAL[record.id] then return "regional" end
   if LOOKS[record.id] then return "look" end
+  if RETIRED_LOOKS[record.id] then return "retired" end
   return nil
 end
+SpeciesPool.formKind = formKind
 
 local STAT_KEYS = { "hp", "attack", "defense", "speed" }
 
@@ -302,17 +312,45 @@ local function regionGeneration(record)
   return nil
 end
 
+-- -------------------------------------------------------------- time of day
+
+local TIME_CODES = { N = { "night", true }, D = { "day", true },
+                     n = { "night", false }, d = { "day", false } }
+
+-- When a species comes out (data/time_of_day.lua): "day" | "night" | nil, and
+-- whether only then. A form reads its own entry, else its base's dex number. On
+-- Gold/Silver/Crystal a species the data has no call for keeps the cart's own
+-- habit (world.timeOf: never at night, or only then) as a lean.
+local function timeOfDay(timeData, record, world)
+  if type(timeData) ~= "table" then return nil, nil end
+  local code = type(timeData.forms) == "table" and timeData.forms[record.id] or nil
+  if code == nil and type(timeData.species) == "table" then code = timeData.species[record.dex] end
+  local entry = TIME_CODES[code]
+  if entry then return entry[1], entry[2] end
+  if world.generation == 2 and world.timeOf then
+    local ok, habit = pcall(world.timeOf, record.id)
+    if ok and (habit == "day" or habit == "night") then return habit, false end
+  end
+  return nil, nil
+end
+
 -- ------------------------------------------------------------------ build
 
 -- world.species()      -> list of runtime pokemon records
 -- world.evolutionOf    -> optional function(id) -> national_dex evolution record
 -- profiles             -> the loaded spawn_profiles.lua table, or nil
 -- generationOfDex      -> function(dex) -> 1..9
-function SpeciesPool.build(world, profiles, generationOfDex)
-  local records, byId, looks = {}, {}, {}
-  -- only Gen 3 has the forms this file knows (national_dex on Gen 1/2 registers forms
-  -- under some of the same ids; those stay out as before)
+-- timeData             -> the loaded time_of_day.lua table, or nil: sets c.tod
+--                         ("day" | "night" | nil) and c.todOnly (only then, not
+--                         just mostly), read by TIME OF DAY SPAWNS alone
+function SpeciesPool.build(world, profiles, generationOfDex, timeData)
+  local records, byId, looks, retired = {}, {}, {}, {}
+  -- Gen 3 has every form this file knows. Red to Crystal have the REGIONAL ones when WoobleDex
+  -- (national_dex_gen3) registered them (world.woobleDexForms); looks stay out there, WoobleDex
+  -- picks a Pokemon's look itself. The older national_dex registers forms under some of the
+  -- same ids; those stay out as before.
   local gen3 = world.generation == 3
+  local regionals = gen3 or world.woobleDexForms == true
   for _, record in ipairs(world.species() or {}) do
     if type(record) == "table" and type(record.id) == "string"
       and type(record.dex) == "number" and record.dex >= 1
@@ -320,13 +358,26 @@ function SpeciesPool.build(world, profiles, generationOfDex)
       if record.form == nil and record.baseSpecies == nil then
         records[#records + 1] = record
         byId[record.id] = record
-      elseif gen3 then
+      elseif regionals then
         local kind = formKind(record)
         if kind == "regional" then
+          -- a form counts under its base's National number, as on Gen 3 (WoobleDex gives a
+          -- Gen 1/2 form a made-up dex of 20000 and up, to keep it off the Pokedex list)
+          local baseDex = tonumber(record.baseDex)
+          if baseDex and baseDex >= 1 and baseDex ~= record.dex then
+            local copy = {}
+            for k, v in pairs(record) do copy[k] = v end
+            copy.dex = baseDex
+            record = copy
+          end
           records[#records + 1] = record
           byId[record.id] = record
+        elseif not gen3 then
+          -- looks and retired looks: Gen 3 only
         elseif kind == "look" then
           looks[#looks + 1] = record
+        elseif kind == "retired" and type(record.baseSpecies) == "string" then
+          retired[record.baseSpecies] = (retired[record.baseSpecies] or 0) + 1
         end
       end
     end
@@ -361,6 +412,8 @@ function SpeciesPool.build(world, profiles, generationOfDex)
       family = evo.family(record.id),
       stage = evo.stage(record.id),
       evolveLevel = parent and parent.level or nil,
+      -- the species it evolves from (TRAINER TEAMS walks families with it)
+      parent = parent and parent.parent or nil,
       evolves = evo.into[record.id] == true,
       special = profileSpecial[record.dex],
     }
@@ -397,6 +450,7 @@ function SpeciesPool.build(world, profiles, generationOfDex)
       c.terrains = estimateTerrains(types)
       c.source = "estimate"
     end
+    if not c.special then c.tod, c.todOnly = timeOfDay(timeData, record, world) end
     list[#list + 1] = c
     byIdOut[c.id] = c
   end
@@ -424,6 +478,10 @@ function SpeciesPool.build(world, profiles, generationOfDex)
       base.variants = base.variants or {}
       base.variants[#base.variants + 1] = record.id
     end
+  end
+  for baseId, n in pairs(retired) do
+    local base = byIdOut[baseId]
+    if base then base.retiredLooks = n end
   end
   return { list = list, byId = byIdOut }
 end

@@ -257,15 +257,16 @@ return function(reg, MapContext, mod)
     return out
   end
 
-  -- encounter.table preview (percent weights), using its requested time of
-  -- day. DAY remains the default for callers without a time context.
-  function A.distribution(table_, kind, ctx)
+  -- encounter.table preview (percent weights). The preview has no time of
+  -- day, so grass shows the DAY list.
+  -- `period` (TIME OF DAY SPAWNS): "night" previews the grass's NITE list;
+  -- otherwise (and while OFF) the DAY list.
+  function A.distribution(table_, kind, period, time)
     local dist = {}
     local slots, weights = table_.slots, WATER_WEIGHTS
     if kind == "grass" then
-      local time = ctx and (ctx.daytime or ctx.opts and ctx.opts.daytime) or "DAY"
-      if time == "DARK" then time = "NITE" end
-      slots, weights = table_.slots[time] or {}, GRASS_WEIGHTS
+      local list = table_.slots[time or (period == "night" and "NITE" or "DAY")]
+      slots, weights = list or {}, GRASS_WEIGHTS
     end
     for i, slot in ipairs(slots) do
       if slot and slot.species then
@@ -273,6 +274,28 @@ return function(reg, MapContext, mod)
       end
     end
     return dist
+  end
+
+  -- Some engine versions pass only the native distribution to the hook.
+  -- Infer its block only if it identifies one time unambiguously.
+  function A.previewTime(ctx, native)
+    local time = ctx.daytime or ctx.tod or (ctx.opts and ctx.opts.daytime)
+    if time == "DARK" then return "NITE" end
+    if time == "MORN" or time == "DAY" or time == "NITE" then return time end
+    local grass = kindTable("grass")[ctx.mapId]
+    if not (grass and grass.slots and native and next(native)) then return nil end
+    local match
+    for _, block in ipairs(TIMES) do
+      local dist = A.distribution(grass, "grass", nil, block)
+      local same = true
+      for id, w in pairs(native) do if dist[id] ~= w then same = false end end
+      for id, w in pairs(dist) do if native[id] ~= w then same = false end end
+      if same then
+        if match then return nil end
+        match = block
+      end
+    end
+    return match
   end
 
   -- Which generated slot (flat index) the engine rolled. Gen 2 results carry
@@ -312,6 +335,43 @@ return function(reg, MapContext, mod)
     if not entry or type(entry.slots) ~= "table" then return nil end
     local list = (kind == "grass") and time and entry.slots[time] or entry.slots
     return (type(list) == "table" and #list > 0) and { list } or nil
+  end
+
+  -- ------------------------------------------------------- area (WoobNav)
+
+  -- The Old Rod, as the cart has it, on maps with a water table (a fish
+  -- group is on hundreds of headers, most of them indoors).
+  function A.hasWater(mapId)
+    local water = kindTable("water")[mapId]
+    return type(water) == "table" and type(water.slots) == "table" and #water.slots > 0
+  end
+  function A.fixedTables(mapId)
+    if not A.hasWater(mapId) then return {} end
+    local group = fishGroup(mapId)
+    local out = {}
+    local old = fishEntry(group, "old")
+    if old then
+      old.kind = "fish.old"
+      out[1] = old
+    end
+    return out
+  end
+
+  -- The map header's landmark name (src.core.gen2.Nests), else the id.
+  local landmarkName
+  function A.mapName(mapId)
+    local info = A.mapInfo(mapId)
+    local name
+    pcall(function()
+      landmarkName = landmarkName or require("src.core.gen2.Nests").landmark
+      local data = mod and mod.game and mod.game.data
+      local lm = landmarkName(data, info and info.landmark)
+      name = type(lm) == "table" and lm.name or nil
+    end)
+    if type(name) ~= "string" or name == "" then
+      name = tostring(mapId):gsub("_%d*F$", ""):gsub("_", " ")
+    end
+    return (name:gsub("\n", " "))
   end
 
   -- ----------------------------------------------------------------- save
