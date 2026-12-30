@@ -11,10 +11,11 @@ package.path = "./?.lua;./?/init.lua;" .. package.path
 
 local T = require("tests.modkit")
 local H = dofile((arg[0]:gsub("\\", "/"):match("^(.*)/") or ".") .. "/_helpers.lua")
-local data, game = H.gen4Data("heartgold")
-if not data then print("[skip] HeartGold is not imported") return end
+local VERSION = _G.MS_GEN4_VERSION or "heartgold" -- (the _ss suites set it)
+local data, game = H.gen4Data(VERSION)
+if not data then print("[skip] " .. VERSION .. " is not imported") return end
 
-local run = T.sdk.loadMods({ "mods/modern_spawns" }, { data = data, generation = 4, version = "heartgold" })
+local run = T.sdk.loadMods({ "mods/modern_spawns" }, { data = data, generation = 4, version = VERSION })
 T.eq(#run.errors, 0, "loads clean (" .. tostring(run.errors[1]) .. ")")
 local loader = run.loader
 loader.game, game.mods, game.data = game, loader, data
@@ -185,4 +186,4 @@ with({ trainer_levels = "off" })
 T.eq(Runtime.wantsHook("trainer.party"), false, "OFF again lets go of the hook")
 T.eq(show(load("20")), show(vanilla["20"]), "and Falkner has his own team")
 DSHooks.owner = owner
-T.finish("modern_spawns trainers gen4")
+T.finish("modern_spawns trainers " .. VERSION)

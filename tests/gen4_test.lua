@@ -9,8 +9,9 @@ package.path = "./?.lua;./?/init.lua;" .. package.path
 
 local T = require("tests.modkit")
 local H = dofile((arg[0]:gsub("\\", "/"):match("^(.*)/") or ".") .. "/_helpers.lua")
-local data, game = H.gen4Data("heartgold")
-if not data then print("[skip] HeartGold is not imported") return end
+local VERSION = _G.MS_GEN4_VERSION or "heartgold" -- (the _ss suites set it)
+local data, game = H.gen4Data(VERSION)
+if not data then print("[skip] " .. VERSION .. " is not imported") return end
 
 -- the clock the engine and the mod read (set before the load: the sandbox takes its own copy)
 local realDate, hour = os.date, 12
@@ -19,7 +20,7 @@ os.date = function(fmt, t)
   return realDate(fmt, t)
 end
 
-local run = T.sdk.loadMods({ "mods/modern_spawns" }, { data = data, generation = 4, version = "heartgold" })
+local run = T.sdk.loadMods({ "mods/modern_spawns" }, { data = data, generation = 4, version = VERSION })
 T.eq(#run.errors, 0, "loads clean (" .. tostring(run.errors[1]) .. ")")
 local loader = run.loader
 loader.game, game.mods, game.data = game, loader, data
@@ -336,4 +337,4 @@ Runtime.emit("save.loaded", { save = game.player })
 T.eq(loader.modSave.modern_spawns.seed, "MINE", "a seed Red's save left there is not a typed one")
 
 os.date = realDate
-T.finish("modern_spawns HeartGold")
+T.finish("modern_spawns " .. VERSION)

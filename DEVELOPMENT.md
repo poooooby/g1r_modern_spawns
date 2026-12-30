@@ -11,7 +11,8 @@ luajit mods/modern_spawns/tests/<name>_test.lua
 ```
 
 Most need an imported game (Red under `red/`, FireRed under `firered/`, Gold under `gold/`,
-HeartGold under `heartgold/`: `gen4_test.lua` skips itself without it)
+HeartGold under `heartgold/`: `gen4_test.lua` skips itself without it; the `_ss` suites run the
+same checks on SoulSilver under `soulsilver/`)
 and, for Gen 3, `mods/national_dex_gen3`. `tests/rse_test.lua` runs against Ruby, Sapphire
 and Emerald directly. Every test, fixture and the data generator are listed by exact path in
 `.modkitignore` so none of them ships.

@@ -7,7 +7,9 @@ pokemon_spawn_generator/pokemon_spawn_profiles.schema.json
 # Test suites (they require engine modules) and their national_dex stubs
 tests/_helpers.lua
 tests/gen4_test.lua
+tests/gen4_ss_test.lua
 tests/trainers_gen4_test.lua
+tests/trainers_gen4_ss_test.lua
 tests/drivers/gen4_probe.lua
 tests/drivers/hooks_probe.lua
 tests/generator_test.lua
