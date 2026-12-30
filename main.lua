@@ -141,13 +141,9 @@ return function(mod)
     end
   end
 
-  -- HeartGold and SoulSilver have the wild Pokemon and the trainers so far: the starter screen, the
-  -- first-run setup, the OPTION row and the WoobNav are each written for the engines of Red to
-  -- Emerald
-  if generation > 3 then
-    makeApi({ mod = mod, Runtime = Runtime, Config = Config, Trainers = Trainers })
-    return
-  end
+  -- HeartGold and SoulSilver: the starter screen and the WoobNav are each still to be written for
+  -- their engine, and there is no Mod Manager in the game (src/options_page_ds.lua instead)
+  local ds = generation > 3
 
   -- the words of STARTER CHOICE's card and the first-run setup (lang/*.lua, LANGUAGE)
   local makeI18n = loadSibling(mod, "src/i18n.lua", true)
@@ -171,7 +167,7 @@ return function(mod)
   -- STARTER CHOICE: the starter screen's region card (optional: missing or broken, the game's
   -- own three starters)
   local StarterChoice
-  local makeStarterChoice = Starters and loadSibling(mod, "src/starter_choice/init.lua", true)
+  local makeStarterChoice = Starters and not ds and loadSibling(mod, "src/starter_choice/init.lua", true)
   if makeStarterChoice then
     local ok, result = pcall(makeStarterChoice, { mod = mod, Config = Config, Runtime = Runtime,
       Starters = Starters, T = T, Trainers = Trainers, Rng = Rng, Look = Look,
@@ -191,6 +187,16 @@ return function(mod)
 
   makeApi({ mod = mod, Runtime = Runtime, Config = Config, Trainers = Trainers,
             StarterChoice = StarterChoice, Setup = Setup })
+  if ds then
+    local makePage = loadSibling(mod, "src/options_page_ds.lua", true)
+    if makePage then
+      local ok, err = pcall(function()
+        makePage({ mod = mod, Config = Config, schema = schema }).install()
+      end)
+      if not ok then mod.log:warn("the OPTIONS page is off: %s", tostring(err)) end
+    end
+    return
+  end
   -- a WOOBLESPAWNS row on the game's OPTION screen that opens this mod's
   -- settings page (optional: missing or broken, the Mod Manager still has it)
   local makeShortcut = loadSibling(mod, "src/options_shortcut.lua", true)

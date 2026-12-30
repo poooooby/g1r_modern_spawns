@@ -110,15 +110,14 @@ summary for each one, in light or dark mode and in seven languages.
 
 **HeartGold and SoulSilver are a preview.** Those games are still taking shape in Gen1Recomp, so
 expect things to break now and then until an update catches up. You get the wild Pokémon (every spawn mode, day
-and night, legendaries and seeds), modern trainers and trainer levels. The starter choice, the
-first-time setup and the WoobNav play on Red to Emerald. Needs Gen1Recomp 0.4.22 or later, like the mod itself.
+and night, legendaries and seeds), modern trainers, trainer levels, the first-time setup and the
+settings in the game's own options. The starter choice and the WoobNav play on Red to Emerald. Needs Gen1Recomp 0.4.22 or later, like the mod itself.
 ➡️ [WoobleSpawns on HeartGold and SoulSilver](docs/heartgold-soulsilver.md)
 
 ## ⚙️ Options
 
 Open **OPTIONS → WOOBLESPAWNS**, the shortcut at the bottom of the game's own option list (or
-**OPTIONS → MODS → WoobleSpawns**). Changes apply from the next encounter or battle. On HeartGold
-and SoulSilver, set them in the Gen1Recomp launcher before you start the game.
+**OPTIONS → MODS → WoobleSpawns**). Changes apply from the next encounter or battle.
 
 | Option | Choices | Default | What it does |
 |---|---|---|---|

@@ -71,7 +71,8 @@ return function(deps)
     local yellow = Setup.version() == "yellow"
     local out = {}
     for _, key in ipairs(Setup.KEYS) do
-      if rows[key] and not (yellow and (key == "starter_choice" or key == "starter_rival")) then
+      if rows[key] and Config.optionHere(key, Setup.generation)
+         and not (yellow and (key == "starter_choice" or key == "starter_rival")) then
         out[#out + 1] = key
       end
     end
@@ -270,14 +271,15 @@ return function(deps)
 
   -- An option written exactly as the Mod Manager writes it (ManagerState:setOption: both option
   -- buckets, persisted, mod.options_changed raised), so every module reacts as it would there.
-  -- Gen 3's Manager hands setOption the game's own options table as `save.options`.
+  -- Gen 3's Manager hands setOption the game's own options table as `save.options`; on HeartGold
+  -- (no Manager there) `save` is the method that saves, and the options are the game's own too.
   local ManagerState = engine("src.mods.ManagerState")
   function Setup.write(key, value)
     local game = mod.game
     local ok, err = false, "no Mod Manager"
     if ManagerState and ManagerState.setOption and type(game) == "table" then
       local proxy = game
-      if Setup.generation == 3 then
+      if Setup.generation >= 3 then
         proxy = setmetatable({ save = type(game.options) == "table" and { options = game.options } or game.save },
           { __index = game })
       end

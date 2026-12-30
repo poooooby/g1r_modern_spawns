@@ -22,17 +22,21 @@ WoobleSpawns on the DS trip through Johto and Kanto.
   Leaders and the Elite Four keep their types, and Silver leads with a starter that yours beats,
   the same line in every fight. ON + ITEMS hands out the games' own held items.
 
-The starter choice, the first-time setup and the WoobNav play on Red to Emerald.
+- 🧭 **A quick setup on a new adventure.** The first time you can walk around, pick the generations,
+  how the wild behaves, day and night, and how trainers play. Press or tap, and it's done.
+
+The starter choice and the WoobNav play on Red to Emerald.
 
 ## Settings and seeds
 
-These games have no options page for mods, so set everything in the Gen1Recomp launcher, then
-start the game.
+Open the menu, then **OPTIONS → WOOBLESPAWNS**. Changes apply from the next encounter or battle.
 
-- **SEED** shows the seed of the save you last opened. Type another one, open your save, and it
-  becomes that save's seed. Type it before a new adventure and the adventure starts with it. Save in
-  the game to keep it.
-- **REROLL SEED** draws a new seed once, the next time you open a save.
+- **SEED** shows your adventure's seed. Choose it to type another one; leave it empty to keep the one
+  you have. Save in the game to keep it.
+- **REROLL SEED** draws a new one.
+
+The same settings are in the Gen1Recomp launcher. A seed typed there becomes the seed of the next
+save you open, or of the adventure you start.
 
 ## What stays the game's own
 

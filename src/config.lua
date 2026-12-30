@@ -422,6 +422,15 @@ function Config.genSet(set)
            key = contiguous and tostring(max) or table.concat(list, ",") }
 end
 
+-- ------------------------------------------------------------ options by game
+
+-- The options that do nothing yet on HeartGold / SoulSilver (generation 4): its OPTIONS page and the
+-- first-run setup leave them out.
+local NOT_ON_GEN4 = { starter_choice = true, starter_rival = true, boss_power = true }
+function Config.optionHere(key, generation)
+  return not (generation == 4 and NOT_ON_GEN4[key])
+end
+
 -- ------------------------------------------------------------ option writes
 
 -- The mod API has mod.options:define/get but no :set. The Mod Manager

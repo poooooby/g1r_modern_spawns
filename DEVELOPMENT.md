@@ -51,12 +51,22 @@ What API 3's hooks ask of a wrapper (`src/mods/UnifiedCallbacks.lua`):
 not the map's own and is left alone. Its registries are frozen, so there is no live sync. `KEPT`
 and `DRY` in it are maps that get no table (their Pokemon are the point of the place, or the map has a water
 table and no water). Its grass entry sets `perTime`: the generator then keeps COMPLETE's minimum share
-within each time of day (`mergeByTime`). `main.lua` loads neither the starter screen, the setup, the
-OPTION row nor the WoobNav there. `src/adapters/trainers_gen4.lua` is MODERN TRAINERS' side: trainers
+within each time of day (`mergeByTime`). `main.lua` loads neither the starter screen nor the WoobNav there. `src/adapters/trainers_gen4.lua` is MODERN TRAINERS' side: trainers
 go by number, who is who by class number (class 119 is Silver's first battle, `OTHERS` fight beside
 the player or stand in for the Frontier), and a new species always gets new moves, as the engine
-keeps the old ones. Test: `trainers_gen4_test.lua`, every trainer through the engine's `Trainer.load`. Options change only in the launcher, so
-`runtime.lua` `adoptLauncherSeed` takes up SEED and REROLL SEED when an adventure opens.
+keeps the old ones. Test: `trainers_gen4_test.lua`, every trainer through the engine's `Trainer.load`. Options changed in the launcher raise no
+event, so `runtime.lua` `adoptLauncherSeed` takes up SEED and REROLL SEED when an adventure opens.
+
+There is no Mod Manager in these games. `src/options_page_ds.lua` adds the WOOBLESPAWNS row to their
+OPTIONS screen (`ui.options.rows`) and pushes a page of our own on the engine's page stack
+(`game.menu.recomp`, `src/core/ds/Recomp.lua`), which draws it and takes its taps. The page's rows
+are `ManagerState:buildOptionRows` on a stand-in manager, so a change is saved and announced
+(`mod.options_changed`) as on the other games; SEED goes through the game's naming screen. A Gen 4 mod can't
+load `src.ui.OptionsMenu`, so the page takes its methods from the page it opens from.
+`Config.optionHere` says which options are left out there (`NOT_ON_GEN4`): the page and the setup both ask
+it. The setup sits on the mods' own screen stack (`game.stack`), which holds the game, and its words
+may have a `.ds` form in `lang/`. Tests: `options_ds_test.lua` (and `_ss`); driver
+`tests/drivers/settings_ds_probe.lua` (sandbox only: it writes options).
 
 `tests/drivers/hooks_probe.lua` (`SHOT_DIR`, `POKEPORT_GAME`, `POKEPORT_VERSION`) checks the wild and trainer
 hooks in the running game: thousands of the engine's own rolls over every map, that its tables stay

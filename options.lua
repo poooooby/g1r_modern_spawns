@@ -172,7 +172,7 @@ return {
     type = "text",
     maxLen = 10,
     default = "",
-    description = "The seed every spawn draw comes from, one per save. On HeartGold and SoulSilver, a seed typed in the launcher becomes that of the next save you open. Press A to type a new one (letters, up to 10). The same seed and settings always give the same LIMITED and COMPLETE tables, so seeds can be shared. It is kept with your next SAVE.",
+    description = "The seed every spawn draw comes from, one per save. A seed typed in the launcher for HeartGold or SoulSilver becomes that of the next save you open. Press A to type a new one (letters, up to 10). The same seed and settings always give the same LIMITED and COMPLETE tables, so seeds can be shared. It is kept with your next SAVE.",
   },
   {
     -- An action, not a setting: stepping to REROLL draws a new seed, and the

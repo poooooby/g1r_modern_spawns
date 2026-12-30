@@ -89,7 +89,9 @@ return {
     -- the first-run setup on a new save (src/setup/)
     ["setup.welcome"] = "WELCOME!",
     ["setup.welcome.body"] = "A few choices before your journey starts: wild Pokémon, your starter and trainers.",
+    ["setup.welcome.body.ds"] = "A few choices before your journey starts: wild Pokémon and trainers.",
     ["setup.later"] = "Change them any time in OPTIONS > MODS.",
+    ["setup.later.ds"] = "Change them any time in OPTIONS > WOOBLESPAWNS.",
     ["setup.step"] = "%d/%d",
     ["setup.start"] = "START",
     ["setup.next"] = "NEXT",
@@ -101,6 +103,7 @@ return {
     ["setup.max_generation.1"] = "Only Gen 1 Pokémon, mixed across the game.",
     ["setup.max_generation.n"] = "Pokémon from Gen 1 to Gen %d.",
     ["setup.max_generation.custom"] = "Your own mix of generations, set in the Mod Manager.",
+    ["setup.max_generation.custom.ds"] = "Your own mix of generations.",
     ["setup.spawn_mode.seeded"] = "Each route keeps one set of Pokémon all game.",
     ["setup.spawn_mode.map"] = "A route's Pokémon change each time you enter it.",
     ["setup.spawn_mode.random"] = "Every wild encounter is a surprise.",

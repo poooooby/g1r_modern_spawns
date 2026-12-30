@@ -40,8 +40,13 @@ return function(Setup, deps)
 
   -- ------------------------------------------------------------- words
 
+  -- (HeartGold and SoulSilver have words of their own where the Mod Manager or the starter come up)
   local function word(key, ...)
     if not T then return key end
+    if Setup.generation == 4 then
+      local own = T(key .. ".ds")
+      if own ~= key .. ".ds" then return own end
+    end
     if select("#", ...) > 0 then return T.f(key, ...) end
     return T(key)
   end

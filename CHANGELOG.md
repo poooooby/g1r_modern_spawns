@@ -14,13 +14,15 @@ All notable changes to this mod are documented here, in
   COMPLETE places every first stage and keeps everyone it places at 5% or more in the morning, by
   day and at night. The Old Rod, Rock Smash, Headbutt, Sweet Scent, outbreaks, roamers, the radio
   Sounds, the Safari Zone, the Bug-Catching Contest and the Unown halls stay the game's own.
-  Starters, the setup and the WoobNav are not there yet.
+  The starter choice and the WoobNav are not there yet.
 - **HeartGold and SoulSilver (preview): MODERN TRAINERS and TRAINER LEVELS.** Every story trainer's
   team from Gen 1-4: Leaders and the Elite Four keep their types, Silver's starter is a line yours
   beats in every fight, and ON + ITEMS uses the games' own held items. The Battle Frontier and
   the friends who fight beside you keep their teams.
-- On those two games options are set in the launcher, so a SEED typed there becomes the seed of the
-  next adventure opened, and REROLL SEED rolls once.
+- **HeartGold and SoulSilver (preview): settings in the game.** OPTIONS → WOOBLESPAWNS opens a page of
+  the mod's settings in the game's own look; SEED is typed on the game's naming screen. A SEED
+  typed in the launcher becomes the seed of the next adventure opened, and REROLL SEED there rolls once.
+- **HeartGold and SoulSilver (preview): the first-run setup** on a new adventure.
 - `encounters()` answers there with MORN / DAY / NITE grass lists, as on Gold; `generation()` is 4.
 
 ### Changed
