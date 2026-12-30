@@ -5,6 +5,8 @@ All notable changes to this mod are documented here, in
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-12-30
+
 ### Changed
 
 - **The first-run setup is drawn in WoobOS's look**: a bevelled box with tall grass swaying in
