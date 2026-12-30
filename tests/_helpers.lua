@@ -64,13 +64,43 @@ end
 
 function H.manager(loader, save)
   local ManagerState = require("src.mods.ManagerState")
+  -- the live game always has its data; without the wild tables live sync has nothing to write
+  -- (a test of live sync sets game.data to the data itself)
+  local data = loader.baseData
   local game = { mods = loader, save = save or { options = {} },
+                 data = data and setmetatable({ encounters = false, gen2Encounters = false,
+                                                gen3Encounters = false }, { __index = data }) or nil,
                  writeOptions = function() end }
   loader.game = game
   local state = setmetatable({ game = game }, { __index = ManagerState })
   return function(key, value)
     ManagerState.setOption(state, "modern_spawns", key, value)
   end, game
+end
+
+-- A wild table as the game meets it: every slot of the cart's list run through the encounter
+-- hooks the way the engine does (the roll on the game's own table, then encounter.species).
+-- `tables` is what the engine hands encounter.roll; extra ctx fields in `ctx`.
+function H.met(tables, list, mapId, terrain, ctx)
+  local Runtime = require("src.mods.Runtime")
+  local out = {}
+  for i, slot in ipairs(list) do
+    local c = { mapId = mapId, terrain = terrain, rng = function() return 4321 end }
+    for k, v in pairs(ctx or {}) do c[k] = v end
+    local enc = Runtime.call("encounter.roll", function(t)
+      assert(t == tables, "the engine rolls its own table")
+      return { species = list[i].species, level = list[i].level, slot = i }
+    end, tables, c)
+    out[i] = Runtime.call("encounter.species", function(e) return e end, enc, c)
+  end
+  return out
+end
+
+-- What the Gen 3 engine makes of an encounter the hooks hand back (src/core/game3/encounters.lua
+-- engine_encounter): its species as a numeric slot, in both fields.
+function H.engineEncounter(P, enc)
+  local id = tonumber(enc.species) or P.speciesFromName(enc.species) or tonumber(enc.speciesId)
+  return { species = id, speciesId = tonumber(enc.speciesId), level = enc.level }
 end
 
 -- A Gen 2 dataset shaped the way Game2 builds it before mods load
@@ -328,7 +358,8 @@ function H.world(opts)
       return ids
     end,
   }
-  local world = H.module("src/adapters/gen1.lua")(reg, H.module("src/map_context.lua"))
+  local world = H.module("src/adapters/gen1.lua")(reg, H.module("src/map_context.lua"),
+    { game = { data = { encounters = encounters } } })
   world.species = function() return species end
   world.evolutionOf = opts.evolutionOf
   return world

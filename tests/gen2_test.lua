@@ -32,6 +32,18 @@ local function roll(live, mapId, terrain, daytime, kind)
       rng = function(n) return 0 end })
 end
 
+-- the map's table as it is met: each slot the engine rolls, through the hooks
+local function met(live, mapId, terrain, daytime)
+  local def = live[terrain][mapId]
+  local list = daytime and def.slots[daytime] or def.slots
+  return H.met(live, list, mapId, terrain, { daytime = daytime, kind = "wild", tables = live })
+end
+
+local function inPool(pools, index, species)
+  for _, id in ipairs(pools and pools[index] or {}) do if id == species then return true end end
+  return false
+end
+
 -- a fixed "random" for the engine's own slot pick: always the given value
 local function fixed(value) return function() return value end end
 
@@ -43,11 +55,8 @@ local function checkTables(version, data, api)
   local grassMaps = 0
   for mapId, vanilla in pairs(live.grass) do
     grassMaps = grassMaps + 1
-    local tables = roll(live, mapId, "grass", "DAY")
-    local mine = tables.grass[mapId]
-    T.check(mine ~= vanilla, version .. " " .. mapId .. " grass is generated")
-    local other = next(live.grass) == mapId and select(1, next(live.grass, mapId)) or next(live.grass)
-    T.eq(tables.grass[other], live.grass[other], version .. " other maps read the game's own")
+    T.eq(roll(live, mapId, "grass", "DAY"), live, version .. " " .. mapId .. ": the engine rolls its own tables")
+    local mine, pools, before = api.tableFor(mapId, "grass"), api.poolFor(mapId, "grass"), 0
     for _, time in ipairs(TIMES) do
       T.eq(mine.rates[time], vanilla.rates[time], version .. " " .. mapId .. " " .. time .. " rate")
       T.eq(#mine.slots[time], #vanilla.slots[time], version .. " " .. mapId .. " " .. time .. " slots")
@@ -55,10 +64,14 @@ local function checkTables(version, data, api)
         T.eq(mine.slots[time][i].level, slot.level, version .. " " .. mapId .. " level")
         T.check(registered(mine.slots[time][i].species), version .. " " .. mapId .. " registered")
       end
-      -- the engine's own Gen 2 roll over the handed table
-      local enc = Encounter.grassSlot(tables, mapId, time, fixed(0))
-      T.eq(enc and enc.species, mine.slots[time][1].species,
-           version .. " " .. mapId .. " " .. time .. ": Encounter.grassSlot rolls it")
+      -- every slot the engine rolls is met as one of its slot's species, at the slot's level
+      local met = met(live, mapId, "grass", time)
+      for i, enc in ipairs(met) do
+        T.check(inPool(pools, before + i, enc.species), version .. " " .. mapId .. " " .. time .. " slot " .. i
+          .. " is met as its own species (" .. tostring(enc.species) .. ")")
+        T.eq(enc.level, vanilla.slots[time][i].level, version .. " " .. mapId .. " " .. time .. " met at its level")
+      end
+      before = before + #vanilla.slots[time]
     end
     -- one vanilla species -> one new species, across all three times; a table whose every slot
     -- held one species (Ruins of Alph's Unown) gets one per slot position instead, still the
@@ -94,13 +107,13 @@ local function checkTables(version, data, api)
   T.check(grassMaps > 50, version .. ": every grass map (" .. grassMaps .. ")")
 
   for mapId, vanilla in pairs(live.water) do
-    local tables = roll(live, mapId, "water")
-    local mine = tables.water[mapId]
+    local mine, pools = api.tableFor(mapId, "water"), api.poolFor(mapId, "water")
     T.eq(mine.rate, vanilla.rate, version .. " " .. mapId .. " water rate")
     T.eq(#mine.slots, #vanilla.slots, version .. " " .. mapId .. " water slots")
-    local enc = Encounter.waterSlot(tables, mapId, fixed(0))
-    T.eq(enc and enc.species, mine.slots[1].species,
-         version .. " " .. mapId .. ": Encounter.waterSlot rolls it")
+    for i, enc in ipairs(met(live, mapId, "water")) do
+      T.check(inPool(pools, i, enc.species), version .. " " .. mapId .. " water slot " .. i
+        .. " is met as its own species (" .. tostring(enc.species) .. ")")
+    end
   end
 end
 
@@ -180,7 +193,12 @@ T.eq(script, live, "randomwildmon scripts keep the game's table")
 local swarmView = {}
 for k, v in pairs(live) do swarmView[k] = v end
 swarmView.grass = setmetatable({ ROUTE_35 = live.swarmGrass.ROUTE_35 }, { __index = live.grass })
-T.eq(roll(swarmView, "ROUTE_35", "grass", "DAY"), swarmView, "a swarm is left alone")
+T.eq(roll(swarmView, "ROUTE_35", "grass", "DAY"), swarmView, "a swarm rolls its own table")
+local swarmSlots = live.swarmGrass.ROUTE_35.slots.DAY
+for i, enc in ipairs(H.met(swarmView, swarmSlots, "ROUTE_35", "grass",
+                           { daytime = "DAY", kind = "wild", tables = swarmView })) do
+  T.eq(enc.species, swarmSlots[i].species, "a swarm's slot " .. i .. " is left alone")
+end
 
 -- ------- fishing
 
@@ -199,7 +217,8 @@ T.eq(row.chance, group.chance, "the bite gate is the game's")
 T.eq(row.old, group.old, "the Old Rod rows are the game's")
 T.eq(#row.super, #group.super, "the Super Rod keeps its row count")
 for i, r in ipairs(row.super) do
-  T.eq(r.chance, group.super[i].chance, "super row " .. i .. " keeps its odds")
+  -- (the last row takes every roll left: the cart's 255 and API 3's 256 are the same)
+  T.eq(r.chance, i == #row.super and 256 or group.super[i].chance, "super row " .. i .. " keeps its odds")
   T.eq(r.day, nil, "super row " .. i .. " has no day/night variant left")
   T.check(data.pokemon[r.species] ~= nil, "super row " .. i .. " is registered")
 end

@@ -69,41 +69,29 @@ return function(deps)
 
   -- ------------------------------------------------------------- world
 
-  local function registryGet(name, id)
-    local registry = mod.content and mod.content[name]
-    if not registry then return nil end
-    local ok, value = pcall(function() return registry:get(id) end)
-    if ok then return value end
-    return nil
-  end
-
-  local function registryIds(name)
-    local registry = mod.content and mod.content[name]
-    if not registry then return {} end
-    local ok, result = pcall(function() return registry:each() end)
-    if not ok then return {} end
-    if type(result) == "function" then
-      local ids = {}
-      for id in result do ids[#ids + 1] = id end
-      return ids
-    end
-    return type(result) == "table" and result or {}
-  end
+  -- (src/content.lua: mod.content's records, in the engine's own spelling)
+  local Content = deps.makeContent(mod)
+  local registryGet, registryIds = Content.get, Content.ids
 
   -- One id per species. On Gen 3 the engine makes a cart species' id from its name, so once the
   -- species pack is read again a renamed one (a translation mod: WEEDLE, ASPICOT) is listed under
   -- its new name as well as the id it was patched or registered with, and the cart's own slots
-  -- name it by the new one. The id patched or registered is kept (the registry lists those last):
-  -- the same one whenever this is read, so a seed's tables are the same in every language.
+  -- name it by the new one. The id that is not just its present name is kept, the patched or
+  -- registered one: the same whenever this is read, so a seed's tables are the same in every
+  -- language.
   local generation = tonumber(mod.generation) or 1
   local idOfSlot, oneIds
   local function readSpecies()
     if oneIds then return end
     local ids, slots, keep = registryIds("pokemon"), {}, {}
+    local function named(id, rec)
+      local name = type(rec.name) == "string" and rec.name:upper():gsub("[^%w]+", "_"):gsub("^_+", ""):gsub("_+$", "")
+      return name == id
+    end
     for i, id in ipairs(ids) do
       local rec = registryGet("pokemon", id)
       slots[i] = type(rec) == "table" and tonumber(rec.index) or false
-      if slots[i] then keep[slots[i]] = id end
+      if slots[i] and (keep[slots[i]] == nil or not named(id, rec)) then keep[slots[i]] = id end
     end
     local out = {}
     for i, id in ipairs(ids) do
@@ -119,7 +107,7 @@ return function(deps)
   end
   -- any id the registry knows a species by -> the one kept for it
   local function canonicalSpecies(id)
-    if generation ~= 3 or type(id) ~= "string" then return id end
+    if generation ~= 3 or type(id) ~= "string" then return Content.speciesId(id) end
     readSpecies()
     local rec = registryGet("pokemon", id)
     local slot = type(rec) == "table" and tonumber(rec.index)
@@ -258,6 +246,7 @@ return function(deps)
     memory = Generator.newMemory()
     homesCache.key, homesCache.homes = nil, nil
     speciesIndex = nil
+    Content.forget()
     for _, fn in ipairs(invalidateListeners) do pcall(fn) end
   end
 
@@ -596,7 +585,7 @@ return function(deps)
     if not world.slotCandidates then return world.slotIndex(mapId, kind, ctx, rolled) end
     local list = world.slotCandidates(mapId, kind, ctx, rolled) or {}
     if #list <= 1 then return list[1] end
-    local odds = world.slotWeights and world.slotWeights(kind) or {}
+    local odds = world.slotWeights and world.slotWeights(kind, mapId) or {}
     local weights = {}
     for i, index in ipairs(list) do weights[i] = odds[index] or 1 end
     slotDraws = slotDraws + 1
@@ -877,24 +866,12 @@ return function(deps)
   end
 
   -- COMPLETE DEX: the pool species for the slot the engine just rolled.
-  -- Gen 3 rolls the game's own table (the adapter maps it back to a slot);
-  -- Gen 1 rolls the primary table this mod handed it.
+  -- The engine rolls the game's own table; the adapter maps the roll back to a slot.
   local function completeSpecies(mapId, kind, ctx, rolled)
     local pools = poolsOf(mapId, kind)
     if not pools then return nil end
     local period = periodFor(ctx)
-    local index
-    if world.substituteAfterRoll then
-      index = rolledSlot(mapId, kind, ctx, rolled)
-    else
-      local def = generated(mapId, kind, period)
-      for i, slot in ipairs(def and def.slots or {}) do
-        if slot.species == rolled.species and slot.level == rolled.level then
-          index = i
-          break
-        end
-      end
-    end
+    local index = rolledSlot(mapId, kind, ctx, rolled)
     local list = index and pools[index]
     return list and #list > 0 and poolPick(mapId, kind, index, list, period) or nil
   end
@@ -1321,14 +1298,16 @@ return function(deps)
 
   -- ------------------------------------------------------------- hooks
 
-  -- The encounter handed back with a new species, in the shape the running
-  -- engine takes it (Gen 3: a numeric slot; see the adapter).
+  -- a species as the hooks take it (Gen 3: by number; see the adapter)
+  local function hookId(species) return world.hookId and world.hookId(species) or species end
+
+  -- The encounter with a new species. It is the one the engine rolled, changed in place: mod API
+  -- 3 then writes the species back in every shape that game keeps it in (Gen 3: the id and the
+  -- numeric slot), which it cannot do for a table of our own.
   local function withSpecies(out, species)
-    if world.withSpecies then return world.withSpecies(out, species) end
-    local copy = {}
-    for k, v in pairs(out) do copy[k] = v end
-    copy.species = species
-    return copy
+    if not world.hasSpecies(species) then return nil end
+    out.species = hookId(species)
+    return out
   end
 
   -- The last wild encounter this mod decided ({ mapId, species, level }),
@@ -1336,43 +1315,58 @@ return function(deps)
   Runtime.lastEncounter = nil
   -- Never below the species' first move (Gen 3: the battle stops the game on a wild
   -- Pokemon with no move; world.firstMoveLevel). The level is raised, the species kept.
-  local function fitLevel(out)
+  local function fitLevel(out, species)
     if not world.firstMoveLevel or type(out) ~= "table" or type(out.level) ~= "number" then
       return out
     end
-    local ok, first = pcall(world.firstMoveLevel, out.speciesId or out.species)
-    if not (ok and type(first) == "number") or out.level >= first then return out end
-    local copy = {}
-    for k, v in pairs(out) do copy[k] = v end
-    copy.level = first
-    return copy
+    local ok, first = pcall(world.firstMoveLevel, species or out.species)
+    if ok and type(first) == "number" and out.level < first then out.level = first end
+    return out
   end
   Runtime._fitLevel = fitLevel
 
-  local function decided(ctx, out)
-    out = fitLevel(out)
+  local function decided(ctx, out, species)
+    out = fitLevel(out, species)
     if type(out) == "table" then
-      Runtime.lastEncounter = { mapId = ctx and ctx.mapId, species = out.species,
+      Runtime.lastEncounter = { mapId = ctx and ctx.mapId, species = species or out.species,
                                 speciesId = out.speciesId, level = out.level }
     end
     return out
   end
 
+  -- A rod's candidate list with each row's species swapped for the generated one: new rows (the
+  -- game's own are never changed), its levels, odds and items kept. nil (left alone) when a slot
+  -- has no species. Gold's day / night variants of a row go: the generated species is the row's.
+  local FISH_KEYS = { "level", "minLevel", "maxLevel", "chance", "item" }
+  local function fishRows(candidates, slots)
+    local out = {}
+    for i, row in ipairs(candidates) do
+      local species = slots[i] and slots[i].species
+      if not (species and world.hasSpecies(species)) then return nil end
+      local new = { species = hookId(species) }
+      for _, key in ipairs(FISH_KEYS) do
+        if row[key] ~= 0 then new[key] = row[key] end
+      end
+      -- Gold writes its last row's odds as 255 of 256; API 3 takes rows whose odds end on 256, and
+      -- would even out any others. The last row takes every roll left either way.
+      if generation == 2 and new.chance and i == #candidates then new.chance = 256 end
+      -- never below the species' first move (Gen 3)
+      local first = world.firstMoveLevel and world.firstMoveLevel(species)
+      for _, key in ipairs({ "level", "minLevel", "maxLevel" }) do
+        if first and tonumber(new[key]) and new[key] < first then new[key] = first end
+      end
+      out[i] = new
+    end
+    return out
+  end
+
   function Runtime.install()
-    -- The generated table replaces the game's for this roll; the adapter
-    -- knows what the engine pipes here (Gen 1 a per-map def, Gen 2 the whole
-    -- kind-first table) and which rolls are this mod's to change.
+    -- The engine always rolls the game's own table (rate, slot odds and levels are the game's);
+    -- encounter.species below turns the slot it rolled into the generated species. A table handed
+    -- to `next` here would be written into the game's own by mod API 3.
     mod.hooks:wrap("encounter.roll", function(nextFn, value, ctx)
-      -- TIME OF DAY SPAWNS: a turned clock re-syncs the live tables BEFORE the
-      -- engine rolls (Gen 3 rolls on them, then the species hook maps the slot)
+      -- TIME OF DAY SPAWNS: a turned clock re-syncs the live tables BEFORE the engine rolls
       pcall(function() checkPeriod(periodFor(ctx)) end)
-      local ok, replaced = pcall(function()
-        local kind = world.rollKind(ctx)
-        local def = kind and generated(ctx.mapId, kind, periodFor(ctx))
-        return def and world.rollValue(value, ctx, kind,
-                                       world.assemble(ctx.mapId, kind, def))
-      end)
-      if ok and replaced ~= nil then return nextFn(replaced, ctx) end
       return nextFn(value, ctx)
     end, HOOK_PRIORITY)
 
@@ -1385,6 +1379,8 @@ return function(deps)
       local kind = world.rollKind(ctx)
       if not kind then return out end
       if not Runtime.isActive() then return out end
+      -- Gold's swarms roll a table of their own in the map's place: theirs stays the game's
+      if world.swarming and world.swarming(ctx, kind) then return out end
       -- HeartGold: a roll that is none of the map's own slots (a roaming legendary, an outbreak, a
       -- radio Sound, the Bug-Catching Contest, the Safari Zone) stays the game's
       if world.generation == 4 then
@@ -1410,43 +1406,40 @@ return function(deps)
       end
       local okL, legend = pcall(legendaryFor, ctx, kind)
       if okL and legend then
-        local swapped = withSpecies(out, legend)
-        if swapped then return decided(ctx, swapped) end
+        local swapped = withSpecies(out, legend) and legend
+        if swapped then return decided(ctx, out, swapped) end
       end
       -- the chained species, when the chain makes it so
       if chainOn() and chain.species then
         local forced = chain:forced(canMeet(ctx.mapId, kind, chain.species, periodFor(ctx)),
           function() return (rollInt(ctx, 1, 10000) - 1) / 10000 end)
-        local swapped = forced and withSpecies(out, forced)
-        if swapped then return decided(ctx, swapped) end
+        local swapped = forced and withSpecies(out, forced) and forced
+        if swapped then return decided(ctx, out, swapped) end
       end
       if Config.spawnMode(mod) == "random" then
         local ok, species = pcall(randomSpecies, ctx.mapId, kind, ctx, out)
         if ok and species then
-          local swapped = withSpecies(out, species)
-          if swapped then return decided(ctx, swapped) end
+          local swapped = withSpecies(out, species) and species
+          if swapped then return decided(ctx, out, swapped) end
         end
         return decided(ctx, out)
       end
       if Config.spawnMode(mod) == "complete" then
         local ok, species = pcall(completeSpecies, ctx.mapId, kind, ctx, out)
         if ok and species then
-          local swapped = withSpecies(out, species)
-          if swapped then return decided(ctx, swapped) end
+          local swapped = withSpecies(out, species) and species
+          if swapped then return decided(ctx, out, swapped) end
         end
       end
-      -- Engines whose roll ignores the table handed to `next` (Gen 3): map
-      -- the slot the engine rolled to its generated species now.
-      if world.substituteAfterRoll then
-        local ok, species = pcall(function()
-          local index = rolledSlot(ctx.mapId, kind, ctx, out)
-          local def = index and generated(ctx.mapId, kind, periodFor(ctx))
-          return def and def.slots[index] and def.slots[index].species
-        end)
-        if ok and species then
-          local swapped = withSpecies(out, species)
-          if swapped then return decided(ctx, swapped) end
-        end
+      -- the slot the engine rolled, as its generated species
+      local ok, species = pcall(function()
+        local index = rolledSlot(ctx.mapId, kind, ctx, out)
+        local def = index and generated(ctx.mapId, kind, periodFor(ctx))
+        return def and def.slots[index] and def.slots[index].species
+      end)
+      if ok and species then
+        local swapped = withSpecies(out, species) and species
+        if swapped then return decided(ctx, out, swapped) end
       end
       return decided(ctx, out)
     end, HOOK_PRIORITY)
@@ -1485,8 +1478,7 @@ return function(deps)
           end
           def = drawn
         end
-        return def and world.fishingValue(candidates, kind,
-                                          world.assemble(mapId, kind, def))
+        return def and fishRows(candidates, def.slots)
       end)
       if ok and replaced ~= nil then return nextFn(rod, mapId, replaced, ...) end
       return nextFn(rod, mapId, candidates, ...)

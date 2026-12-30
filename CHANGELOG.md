@@ -21,8 +21,11 @@ All notable changes to this mod are documented here, in
 
 ### Changed
 
-- **Needs gen1recomp 0.4.22 or later** (the first with HeartGold) and mod API 3. Wild tables and
-  trainer teams on Red to Emerald are the same as 0.27.0's for every seed.
+- **Needs gen1recomp 0.4.22 or later** (the first with HeartGold). The mod runs on mod API 3 on
+  every game, the engine's one interface for all generations. Wild tables and trainer teams on Red
+  to Emerald are the same as 0.27.0's for every seed.
+- For mods that listen to `encounter.roll`: it carries the game's own table there now, and the
+  species is swapped in `encounter.species`, on every game (as on Gen 3 before).
 
 ### Fixed
 

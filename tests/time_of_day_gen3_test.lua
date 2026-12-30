@@ -54,9 +54,9 @@ end
 -- the engine's own encounter result for a cart slot (encounters.lua mod_encounter)
 local function encounter(g, mapId, terrain, slot)
   local P = g.data.gen3Pokemon
-  return Runtime.call("encounter.species", function(e) return e end,
+  return H.engineEncounter(P, Runtime.call("encounter.species", function(e) return e end,
     { species = P.keyName(slot.species), speciesId = slot.species, level = slot.minLevel },
-    { mapId = mapId, terrain = terrain, rng = function() return 4321 end })
+    { mapId = mapId, terrain = terrain, rng = function() return 4321 end }))
 end
 
 -- ======================================================== Emerald

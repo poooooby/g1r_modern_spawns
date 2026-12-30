@@ -47,8 +47,11 @@ local function load(game)
   end
   function g.battle(id)
     local foe = Trainers.foeFromId(id)
-    local named = G3.partyNames(foe.party)
-    return Runtime.call("trainer.party", function(_, _, p) return p end, foe.trainerClass, id, named), named
+    -- the battle's rows are changed in place, and the engine then takes them back by number
+    -- (src/core/game3/battle_bridge.lua hooked_trainer_party)
+    local handed = G3.partyNames(foe.party)
+    local out = Runtime.call("trainer.party", function(_, _, p) return p end, foe.trainerClass, id, handed)
+    return G3.partyNums(out), G3.partyNames(foe.party), out == handed
   end
   function g.speciesOf(row) return idOfSlot[tonumber(row.species) or -1] or row.species end
   function g.types(id)
@@ -92,8 +95,8 @@ local em = load("emerald")
 local roxanne = em.find("LEADER", "ROXANNE")
 T.check(#roxanne >= 1, "Emerald: Roxanne found (" .. #roxanne .. " fights)")
 T.eq(Runtime.wantsHook("trainer.party"), false, "OFF: no trainer.party wrapper")
-local out, own = em.battle(roxanne[1])
-T.check(out == own, "OFF: the battle's own party")
+local _, _, own = em.battle(roxanne[1])
+T.check(own, "OFF: the battle's own party")
 
 em.set("trainer_teams", "on")
 local _, _, changed = checkTyped(em, "Roxanne", roxanne[1], "ROCK")
@@ -174,10 +177,12 @@ local items, wrong = 0, {}
 for _, id in ipairs(roxanne) do
   local new, vanilla = em.battle(id)
   for i, row in ipairs(new) do
-    if row.item and not vanilla[i].heldItem then
+    -- (the battle reads `item`, else `heldItem`: src/core/game3/battle/init.lua)
+    local held = row.item or row.heldItem
+    if held and held ~= 0 and not vanilla[i].heldItem then
       items = items + 1
-      if type(row.item) ~= "number" or row.heldItem ~= row.item then wrong[#wrong + 1] = "fields" end
-      if (HeldItems.effectOf(row.item)) == 0 then wrong[#wrong + 1] = tostring(row.item) end
+      if type(held) ~= "number" then wrong[#wrong + 1] = "fields" end
+      if (HeldItems.effectOf(held)) == 0 then wrong[#wrong + 1] = tostring(held) end
     end
   end
 end
@@ -201,7 +206,7 @@ for i, row in ipairs(rox) do
   T.check(em.api.profileOf(sid) and em.api.profileOf(sid).generation <= 3,
     tostring(sid) .. " is one of Emerald's own (MODERN TRAINERS off)")
   if row.species == roxOwn[i].speciesId and type(roxOwn[i].moves) == "table" and #roxOwn[i].moves > 0 then
-    T.eq(H.serialize(row.moves), H.serialize(roxOwn[i].moves), tostring(sid) .. " keeps its own custom moves")
+    T.eq(H.serialize(row.moves), H.serialize(roxOwn[i].moveIds), tostring(sid) .. " keeps its own custom moves")
   end
 end
 T.eq(math.floor(sum / #rox + 0.5), 40, "Roxanne's team averages the party's 40 (the egg left out)")

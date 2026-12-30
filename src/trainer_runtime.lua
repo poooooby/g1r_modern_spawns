@@ -431,9 +431,15 @@ return function(deps)
   TR.rivalSwap = rivalSwap
 
   -- The new party for a battle, or nil to leave it as it is.
-  function TR.party(class, id, party)
+  -- `pass` (the hook's): hands the party on and answers what comes back, once everything about
+  -- the battle has been read.
+  function TR.party(class, id, party, pass)
     local battle = adapter.read(class, id, party)
     if not battle then return nil end
+    local function write(species, items)
+      if adapter.clearMoves then adapter.clearMoves(party, battle, species) end
+      return adapter.write(pass and pass() or party, battle, species, items)
+    end
     local levels = levelsFor(battle)
     local st = state()
     if not st then
@@ -448,7 +454,7 @@ return function(deps)
       local swapped = rivalSwap(battle, species)
       if not levels and not swapped then return nil end
       battle.levels = levels
-      return adapter.write(party, battle, species)
+      return write(species)
     end
     -- the rows the team is planned at: raised ones evolve by their new level
     local rows = battle.rows
@@ -489,7 +495,7 @@ return function(deps)
       offerPlanner()
     end
     battle.levels = levels
-    return adapter.write(party, battle, species, items, st)
+    return write(species, items)
   end
 
   -- the moves a species' held item is chosen by (exports._trainerMovesFor)
@@ -510,8 +516,13 @@ return function(deps)
   end
 
   local function onParty(nextFn, class, id, party, ...)
-    local out = nextFn(class, id, party, ...)
-    local ok, replaced = pcall(TR.party, class, id, out)
+    local extra, out = { n = select("#", ...), ... }, nil
+    local function pass()
+      if out == nil then out = nextFn(class, id, party, unpack(extra, 1, extra.n)) or party end
+      return out
+    end
+    local ok, replaced = pcall(TR.party, class, id, party, pass)
+    out = pass()
     if ok and type(replaced) == "table" and #replaced > 0 then return replaced end
     if not ok then
       log:warn("trainer teams: %s %s keeps its own team (%s)", tostring(class), tostring(id),

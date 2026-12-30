@@ -145,7 +145,8 @@ do
   for _, class in ipairs(classes) do
     for _, m in ipairs(data.gen2Trainers.classes[class].trainers) do
       local own = Trainers.party(data, { roster = m.party })
-      local new = Runtime.call("trainer.party", function(_, _, p) return p end, class, m.id, own)
+      local new = Runtime.call("trainer.party", function(_, _, p) return p end, class, m.id,
+        Trainers.party(data, { roster = m.party })) -- (changed in place: a second one)
       local rival = class == "RIVAL1" or class == "RIVAL2"
       local kind = ELITE[class] and "elite" or rival and "rival" or GYM[class] and "boss" or "ordinary"
       battles[#battles + 1] = { label = class .. ":" .. m.id, kind = kind, rivalId = rival and "rival" or nil,
@@ -199,7 +200,8 @@ do
     local ok, foe = pcall(Trainers.foeFromId, id)
     if ok and foe and foe.party then
       local named = G3.partyNames(foe.party)
-      local new = Runtime.call("trainer.party", function(_, _, x) return x end, foe.trainerClass, id, named)
+      local new = Runtime.call("trainer.party", function(_, _, x) return x end, foe.trainerClass, id,
+        G3.partyNames(foe.party)) -- (changed in place: a second one)
       local rival = cn and cn:find("TRAINER") and (t.name == "MAY" or t.name == "BRENDAN")
       local kind = (cn == "ELITE FOUR" or cn == "CHAMPION") and "elite" or rival and "rival"
         or (cn == "LEADER" or cn == "AQUA LEADER" or cn == "MAGMA LEADER") and "boss"

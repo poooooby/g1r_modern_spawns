@@ -40,11 +40,11 @@ return function(deps)
   end
   T.set(language())
 
-  local Art = makeArt(mod)
+  local Art = makeArt(mod, deps.recordOf)
   local Info = makeInfo({ mod = mod, T = T, profileOf = function(id)
     local ok, p = pcall(ex.profileOf, id)
     return ok and p or nil
-  end })
+  end, recordOf = deps.recordOf })
   local View = makeView({ Art = Art, Rates = Rates, T = T })
 
   local N = { View = View, Art = Art, Info = Info, T = T, registered = false }

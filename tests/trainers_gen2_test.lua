@@ -12,8 +12,8 @@ package.path = "./?.lua;./?/init.lua;" .. package.path
 local T = require("tests.modkit")
 local H = dofile((arg[0]:gsub("\\", "/"):match("^(.*)/") or ".") .. "/_helpers.lua")
 local Runtime = require("src.mods.Runtime")
-local Mon = require("src.battle.gen2.Mon")
 local Trainers = require("src.world.gen2.Trainers")
+local Mon = require("src.battle.gen2.Mon")
 
 local data = H.gen2Data("crystal")
 local run = T.sdk.loadMods({ "mods/modern_spawns" }, { data = data, generation = 2 })
@@ -33,7 +33,11 @@ end
 local function battle(class, id)
   local m = member(class, id)
   local own = Trainers.party(data, { roster = m.party })
-  return Runtime.call("trainer.party", function(_, _, p) return p end, class, id, own), own, m
+  -- (the battle's own Pokemon are changed in place; it then refreshes each: Battle.lua)
+  local handed = Trainers.party(data, { roster = m.party })
+  local out = Runtime.call("trainer.party", function(_, _, p) return p end, class, id, handed)
+  for _, mon in ipairs(out) do Mon.refreshStats(mon, data) end
+  return out, own, m, handed
 end
 local function types(species)
   local s = {}
@@ -44,7 +48,7 @@ end
 -- ------- OFF
 
 T.eq(Runtime.wantsHook("trainer.party"), false, "OFF: no trainer.party wrapper")
-local out, own = battle("FALKNER", "FALKNER1")
+local out, _, _, own = battle("FALKNER", "FALKNER1")
 T.check(out == own, "OFF: the battle's own Pokemon")
 
 -- ------- ON

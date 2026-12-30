@@ -23,9 +23,9 @@ loader.modSave.modern_spawns = { seed = "KANTO" }
 local live = data.gen3Encounters
 
 local function encounter(mapId, kind, slot)
-  return Runtime.call("encounter.species", function(e) return e end,
+  return H.engineEncounter(P, Runtime.call("encounter.species", function(e) return e end,
     { species = P.keyName(slot.species), speciesId = slot.species, level = slot.minLevel },
-    { mapId = mapId, terrain = kind, rng = function() return 4321 end })
+    { mapId = mapId, terrain = kind, rng = function() return 4321 end }))
 end
 
 local RANGES = { GOOD_ROD = { 3, 5 }, SUPER_ROD = { 6, 10 } }

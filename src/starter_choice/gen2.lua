@@ -17,12 +17,6 @@ return function(S, deps)
 
   local cur -- this ball's run: { ball, original, picker, entry, world, waited }
 
-  local function copy(t)
-    local out = {}
-    for k, v in pairs(t or {}) do out[k] = v end
-    return out
-  end
-
   local function game() return mod.game end
 
   local function nameByIndex(index)
@@ -179,23 +173,49 @@ return function(S, deps)
     return cur and cur.entry and cur.entry.species ~= cur.original
   end
 
+  -- The script's own species, as its commands hand it to the game (the picture, the name, the
+  -- cry, the gift: src/script/gen2/Vm.lua), is the pick's while `run` goes: the cart's script
+  -- row stays as it is.
+  local GIVES = { "showPicFn", "getMonNameFn", "cryFn", "givePokeFn" }
+  local function asPick(vm, entry, run)
+    if type(vm) ~= "table" then return run() end
+    local own = cur.original
+    local kept = {}
+    for _, key in ipairs(GIVES) do
+      local fn = rawget(vm, key)
+      if type(fn) == "function" then
+        kept[key] = fn
+        vm[key] = function(species, ...)
+          return fn(tonumber(species) == own and entry.species or species, ...)
+        end
+      end
+    end
+    local ok, r = pcall(run)
+    for key, fn in pairs(kept) do vm[key] = fn end
+    if not ok then error(r, 0) end
+    return r
+  end
+
+  -- the species a command names, as the cart's number (args[1] is its operand)
+  local function speciesOf(cmd, args)
+    return tonumber(cmd.species) or type(args) == "table" and tonumber(args[1]) or nil
+  end
+
   local function onCommand(nextFn, ctx, name, args, cmd)
     if type(cmd) ~= "table" or not inLab(ctx, cur ~= nil and cur.given) then
       return nextFn(ctx, name, args, cmd)
     end
-    local species = cmd.species
+    local function run() return nextFn(ctx, name, args, cmd) end
+    local species = speciesOf(cmd, args)
     if name == "pokepic" and BALL_OF[species] then
       detach()
       local p = S.open(BALL_OF[species], host)
       if not p then
         cur = nil
-        return nextFn(ctx, name, args, cmd)
+        return run()
       end
       cur = { ball = BALL_OF[species], original = species, picker = p, entry = p:entry() }
-      local row = copy(cmd)
-      local idx = p:entry().species
-      row.species, row.object, row.args = idx, idx, { idx }
-      local r = nextFn(ctx, name, row.args, row)
+      local r = asPick(ctx.vm, p:entry(), run)
       local g = game()
       if g and g.world then
         attach(g.world)
@@ -223,9 +243,7 @@ return function(S, deps)
     end
     if name == "cry" and not cur.waited and cur.picker then
       -- the opening cry is the shown Pokemon's
-      local row = copy(cmd)
-      row.id = cur.picker:entry().species
-      return nextFn(ctx, name, args, row)
+      return asPick(ctx.vm, cur.picker:entry(), run)
     end
     if not changed() then return nextFn(ctx, name, args, cmd) end
     if name == "writetext" and not cur.asked and cmd.text and ctx.vm and type(ctx.vm.text) == "table" then
@@ -242,21 +260,14 @@ return function(S, deps)
         return r
       end
     elseif (name == "getmonname" or name == "givepoke") and species == cur.original then
-      local row = copy(cmd)
-      row.species = cur.entry.species
-      if type(row.args) == "table" then
-        row.args = copy(row.args)
-        row.args[1] = cur.entry.species
-      end
+      local entry = cur.entry
       if name == "givepoke" then
         cur.given = true
-        S.record(cur.entry)
-        local entry = cur.entry
-        local r = nextFn(ctx, name, row.args or args, row)
-        cur = nil
-        return r
+        S.record(entry)
       end
-      return nextFn(ctx, name, row.args or args, row)
+      local r = asPick(ctx.vm, entry, run)
+      if name == "givepoke" then cur = nil end
+      return r
     end
     return nextFn(ctx, name, args, cmd)
   end

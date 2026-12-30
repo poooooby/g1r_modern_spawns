@@ -23,7 +23,7 @@ return function(deps)
   end
   local function data() return mod.game and mod.game.data end
   local function record(id)
-    local ok, rec = pcall(function() return mod.content.pokemon:get(id) end)
+    local ok, rec = pcall(function() return deps.recordOf(id) end)
     return ok and type(rec) == "table" and rec or nil
   end
 

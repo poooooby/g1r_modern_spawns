@@ -25,10 +25,14 @@ local live = data.gen2Encounters
 local profile = {}
 for _, c in ipairs(api.candidates({ maxGeneration = 9 })) do profile[c.id] = c end
 
-local function roll(mapId, terrain, daytime)
-  return Runtime.call("encounter.roll", function(tables) return tables end, live,
-    { mapId = mapId, terrain = terrain, daytime = daytime, kind = "wild",
-      rng = function() return 0 end })
+-- the map's surfing table as it is met at a time of day
+local function species(slots)
+  local out = {}
+  for i, s in ipairs(slots) do out[i] = s.species .. "@" .. s.level end
+  return table.concat(out, " ")
+end
+local function surf(mapId, daytime)
+  return species(H.met(live, live.water[mapId].slots, mapId, "water", { daytime = daytime, kind = "wild" }))
 end
 
 -- ------- STRICT keeps each slot's time
@@ -88,10 +92,7 @@ for mapId in pairs(live.water) do
   local day, night = api.tableFor(mapId, "water", "day"), api.tableFor(mapId, "water", "night")
   if day and night then
     if H.serialize(day.slots) ~= H.serialize(night.slots) then twins = twins + 1 end
-    local atDay = roll(mapId, "water", "DAY").water[mapId]
-    local atNight = roll(mapId, "water", "NITE").water[mapId]
-    if H.serialize(atDay.slots) ~= H.serialize(day.slots)
-      or H.serialize(atNight.slots) ~= H.serialize(night.slots) then
+    if surf(mapId, "DAY") ~= species(day.slots) or surf(mapId, "NITE") ~= species(night.slots) then
       follows = false
     end
   end

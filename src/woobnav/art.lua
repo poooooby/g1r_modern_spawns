@@ -8,7 +8,7 @@
 --
 -- Every love call is guarded: headless (tests) the fonts are nil and text measures by length.
 
-return function(mod)
+return function(mod, recordOf)
   local A = {}
   local floor, max, min = math.floor, math.max, math.min
   local G = love and love.graphics
@@ -516,7 +516,7 @@ return function(mod)
 
   local function gen3Pic(id)
     local P = engine("src.core.game3.pokemon")
-    local rec = mod.content and mod.content.pokemon and mod.content.pokemon:get(id)
+    local rec = recordOf(id)
     local index = type(rec) == "table" and tonumber(rec.index)
     if not (P and P.frontPic and index) then return nil end
     local ok, pic = pcall(P.frontPic, index, nil, false, nil, "summary")

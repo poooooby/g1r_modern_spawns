@@ -89,9 +89,9 @@ else
   local mapId = "FR_ROUTE_1"
   local land = data.gen3Encounters[mapId].land
   local function encounter(slot, rng)
-    return Runtime.call("encounter.species", function(e) return e end,
+    return H.engineEncounter(P, Runtime.call("encounter.species", function(e) return e end,
       { species = P.keyName(slot.species), speciesId = slot.species, level = slot.minLevel },
-      { mapId = mapId, terrain = "land", rng = function() return rng or 4321 end })
+      { mapId = mapId, terrain = "land", rng = function() return rng or 4321 end }))
   end
   -- the species this mod puts in Route 1's first land slot, as the engine's number
   local chained = encounter(land.slots[1]).species

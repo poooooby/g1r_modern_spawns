@@ -22,7 +22,7 @@
 -- Scent (no hook), and the maps in KEPT below.
 
 return function(reg, MapContext, mod)
-  local A = { generation = 4, substituteAfterRoll = true, noLiveSync = true }
+  local A = { generation = 4, noLiveSync = true }
 
   local TIMES = { "MORN", "DAY", "NITE" }
   local GRASS_SLOTS = 12
@@ -229,7 +229,6 @@ return function(reg, MapContext, mod)
   end
 
   -- (the engine rolls the cart's own table whatever is handed on)
-  function A.rollValue() return nil end
 
   local function entryOf(mapId, kind)
     for _, entry in ipairs(A.tables(mapId)) do if entry.kind == kind then return entry end end
@@ -291,19 +290,6 @@ return function(reg, MapContext, mod)
       end
     end
     return nil
-  end
-
-  function A.fishingValue(candidates, _, assembled)
-    local out = {}
-    for i, row in ipairs(candidates) do
-      local gen = assembled.slots[i]
-      if not gen then return nil end
-      local copy = {}
-      for k, v in pairs(row) do copy[k] = v end
-      copy.species = gen.species
-      out[i] = copy
-    end
-    return out
   end
 
   -- encounter.table's preview: { [species] = percent }, the grass of `period` or of now

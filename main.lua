@@ -11,7 +11,7 @@
 -- pokemon_spawn_generator/generate_spawn_data.py (--lua, --time-of-day).
 --
 -- Module map:
---   src/native.lua        the engine's own registries and buses on Gen 1-3 (API 3)
+--   src/content.lua       the game's records, through mod API 3's one shape for every game
 --   src/config.lua        options, SpawnConfig tuning, option-bucket writer
 --   src/rng.lua           deterministic PRNG + hash
 --   src/map_context.lua   runtime map -> habitat tags
@@ -56,16 +56,6 @@ local function loadSibling(mod, name, optional)
 end
 
 return function(mod)
-  -- the engine's own shapes on Red to Emerald, under the API 3 HeartGold needs (src/native.lua)
-  local makeNative = loadSibling(mod, "src/native.lua")
-  if not makeNative then return end
-  local own = makeNative(mod)
-  if not own then
-    mod.log:error("the engine's services are not where they were -- modern spawns stay off")
-    return
-  end
-  mod = own
-
   local schema = loadSibling(mod, "options.lua")
   if type(schema) == "table" then mod.options:define(schema) end
 
@@ -75,6 +65,7 @@ return function(mod)
   local SpeciesPool = loadSibling(mod, "src/species_pool.lua")
   local Generator = loadSibling(mod, "src/generator.lua")
   local makeRuntime = loadSibling(mod, "src/runtime.lua")
+  local makeContent = loadSibling(mod, "src/content.lua")
   local makeLiveSync = loadSibling(mod, "src/live_sync.lua")
   local makeApi = loadSibling(mod, "src/api.lua")
   local makeDexArea = loadSibling(mod, "src/dex_area.lua")
@@ -89,7 +80,7 @@ return function(mod)
     [4] = loadSibling(mod, "src/adapters/gen4.lua"),
   }
   if not (Config and Rng and MapContext and SpeciesPool and Generator
-          and makeRuntime and makeLiveSync and makeApi and adapters[1]
+          and makeRuntime and makeContent and makeLiveSync and makeApi and adapters[1]
           and adapters[2] and adapters[3] and adapters[4]) then
     return
   end
@@ -117,7 +108,7 @@ return function(mod)
   local Runtime = makeRuntime({
     mod = mod, Config = Config, Generator = Generator, SpeciesPool = SpeciesPool,
     MapContext = MapContext, Rng = Rng, profiles = profiles, adapters = adapters,
-    makeLiveSync = makeLiveSync, Chain = Chain, Rates = Rates,
+    makeLiveSync = makeLiveSync, makeContent = makeContent, Chain = Chain, Rates = Rates,
     timeOfDay = timeOfDay, makeClock = makeClock,
   })
   Runtime.install()
@@ -213,6 +204,7 @@ return function(mod)
   local makeWoobNav = loadSibling(mod, "src/woobnav/init.lua", true)
   if makeWoobNav then
     local ok, err = pcall(makeWoobNav, { mod = mod, Rates = Rates,
+      recordOf = function(id) return Runtime.registry.get("pokemon", id) end,
       load = function(name) return loadSibling(mod, name, true) end })
     if not ok then mod.log:warn("WoobNav is off: %s", tostring(err)) end
   end

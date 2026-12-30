@@ -36,9 +36,14 @@ for _, c in ipairs(api.candidates({ maxGeneration = 9 })) do profile[c.id] = c e
 
 local function roll(mapId, period)
   api._pinPeriod(period)
-  local value = Runtime.call("encounter.roll", function(def) return def end, Data.encounters[mapId],
-                             { mapId = mapId, terrain = "grass", rng = function() return 0 end })
-  return value and value.grass
+  local def = Data.encounters[mapId]
+  return H.met(def, def.grass.slots, mapId, "grass")
+end
+local function same(met, tab)
+  for i, slot in ipairs(tab.slots) do
+    if met[i].species ~= slot.species or met[i].level ~= slot.level then return false end
+  end
+  return true
 end
 
 local differs, perRoll = 0, true
@@ -46,12 +51,11 @@ for _, m in ipairs(maps) do
   local day, night = api.tableFor(m, "grass", "day"), api.tableFor(m, "grass", "night")
   if day and night then
     if H.serialize(day) ~= H.serialize(night) then differs = differs + 1 end
-    if H.serialize(roll(m, "day")) ~= H.serialize(day) then perRoll = false end
-    if H.serialize(roll(m, "night")) ~= H.serialize(night) then perRoll = false end
+    if not same(roll(m, "day"), day) or not same(roll(m, "night"), night) then perRoll = false end
   end
 end
 api._pinPeriod(nil)
-T.check(perRoll, "every roll hands the engine the table for its time")
+T.check(perRoll, "every roll is met from the table for its time")
 T.check(differs > #maps / 2, ("most maps have a night roster of their own (%d of %d)"):format(differs, #maps))
 
 -- ------- STRICT on Red

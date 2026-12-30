@@ -72,12 +72,13 @@ local function case(renamed, before)
   for _, id in ipairs(numbers) do
     local foe = Trainers.foeFromId(id)
     if foe and #(foe.party or {}) > 0 then
+      -- (as the engine takes it back: everything by number)
       local party = Mods.call("trainer.party", function(_, _, p) return p end, foe.trainerClass, id,
                               G3.partyNames(foe.party))
       local s = {}
-      for i, row in ipairs(party) do
-        s[i] = ("%s@%s/%s/%s"):format(tostring(tonumber(row.speciesId) or row.species), tostring(row.level),
-          tostring(row.heldItemId or row.heldItem), table.concat(row.moves or {}, "+"))
+      for i, row in ipairs(G3.partyNums(party)) do
+        s[i] = ("%s@%s/%s/%s"):format(tostring(row.species), tostring(row.level),
+          tostring(row.heldItem), table.concat(row.moves or {}, "+"))
       end
       print("TEAM " .. id .. " " .. table.concat(s, " "))
     end

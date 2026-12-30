@@ -340,7 +340,7 @@ return function(S, deps)
       local species = S.pickSpecies()
       local var = tonumber(row[1] or row.var)
       if species and var and pickInParty(species) then
-        nextFn(modCtx, "setvar", { op = "setvar", var, 1, var = var, value = 1 })
+        S.setVar(modCtx.vm or modCtx.runner, var, 1)
       end
       return r
     elseif op == "loadword" then
@@ -354,10 +354,7 @@ return function(S, deps)
         local swapped = S.swapText(vm, key, from, to, LINE_KEY, "your " .. from)
           or asked and (S.swapText(vm, key, from, to, LINE_KEY) or S.swapText(vm, key, name, to, LINE_KEY))
         if swapped then
-          local r2 = {}
-          for k, v in pairs(row) do r2[k] = v end
-          r2.value, r2[2] = swapped, swapped
-          return nextFn(modCtx, op, r2)
+          return S.withRow(row, { value = swapped, [2] = swapped }, function() return nextFn(modCtx, op, row) end)
         end
       end
     end

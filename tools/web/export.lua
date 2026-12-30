@@ -71,20 +71,10 @@ local MapContext = H.module("src/map_context.lua")
 local SpeciesPool = H.module("src/species_pool.lua")
 local profiles = H.module("data/spawn_profiles.lua")
 local timeData = H.module("data/time_of_day.lua")
-local reg = {
-  get = function(name, id)
-    local r = loader.content[name]
-    if not r then return nil end
-    local ok, v = pcall(function() return r:get(id) end)
-    return ok and v or nil
-  end,
-  ids = function(name)
-    local r = loader.content[name]
-    local out = {}
-    if r then for id in r:each() do out[#out + 1] = id end end
-    return out
-  end,
-}
+-- (the records as the mod reads them: mod API 3's, through src/content.lua)
+local Content = H.module("src/content.lua")({ generation = GENERATION, game = game,
+  content = require("src.mods.UnifiedContent").new(loader, loader.mods.modern_spawns, loader.content) })
+local reg = { get = Content.get, ids = Content.ids, speciesId = Content.speciesId }
 local world = H.module("src/adapters/gen" .. GENERATION .. ".lua")(reg, MapContext, { game = game })
 function world.species()
   local out = {}

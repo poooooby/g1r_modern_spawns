@@ -44,11 +44,19 @@ for mapId, enc in pairs(Data.encounters) do
     if vanilla and vanilla.rate > 0 and #vanilla.slots > 0 then
       if terrain == "water" then waterMaps = waterMaps + 1 else grassMaps = grassMaps + 1 end
       local ctxTerrain = terrain
-      local rolled = Runtime.call("encounter.roll", function(def) return def end,
-        terrain == "water" and { grass = vanilla } or enc,
-        { mapId = mapId, terrain = ctxTerrain })
-      local g = rolled.grass
-      T.check(g ~= vanilla, mapId .. " " .. terrain .. " rolls on a generated table")
+      local g = api.tableFor(mapId, terrain)
+      T.check(g and g ~= vanilla, mapId .. " " .. terrain .. " has a generated table")
+      local pools = api.poolFor(mapId, terrain)
+      for i, met in ipairs(H.met(terrain == "water" and { grass = vanilla } or enc, vanilla.slots, mapId, ctxTerrain)) do
+        -- (a species in two slots at one level can have rolled either)
+        local fits = false
+        for j, slot in ipairs(vanilla.slots) do
+          if slot.species == vanilla.slots[i].species and slot.level == met.level then
+            for _, id in ipairs(pools[j] or {}) do fits = fits or id == met.species end
+          end
+        end
+        T.check(fits, mapId .. " " .. terrain .. " slot " .. i .. " is met as its own species (" .. tostring(met.species) .. ")")
+      end
       T.eq(g.rate, vanilla.rate, mapId .. " " .. terrain .. " rate kept")
       T.eq(#g.slots, #vanilla.slots, mapId .. " " .. terrain .. " slot count kept")
       for i, slot in ipairs(vanilla.slots) do
@@ -76,9 +84,13 @@ T.eq(Runtime.call("encounter.roll", function(def) return def end,
      Data.encounters.ROUTE_1, "OFF rolls Yellow's own table")
 loader.modOptions.modern_spawns.enabled = "on"
 loader.modOptions.modern_spawns.max_generation = "1"
-T.check(Runtime.call("encounter.roll", function(def) return def end,
-                  Data.encounters.ROUTE_1, { mapId = "ROUTE_1", terrain = "grass" })
-     ~= Data.encounters.ROUTE_1, "GEN 1 shuffles Yellow's Gen 1 species")
+local route1 = Data.encounters.ROUTE_1
+local moved = false
+for i, met in ipairs(H.met(route1, route1.grass.slots, "ROUTE_1", "grass")) do
+  if met.species ~= route1.grass.slots[i].species then moved = true end
+  T.check(Data.pokemon[met.species].dex <= 151, "GEN 1: " .. met.species)
+end
+T.check(moved, "GEN 1 shuffles Yellow's Gen 1 species")
 
 run.release()
 GameVersion.set("red")

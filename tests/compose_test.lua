@@ -52,9 +52,9 @@ local area, fish = data.gen3Encounters[mapId].land, data.gen3Encounters[mapId].f
 -- the engine's own result shapes (src/core/game3/encounters.lua mod_encounter)
 local function step(i)
   local slot = area.slots[(i - 1) % #area.slots + 1]
-  return Runtime.call("encounter.species", function(e) return e end,
+  return H.engineEncounter(P, Runtime.call("encounter.species", function(e) return e end,
     { species = P.keyName(slot.species), speciesId = slot.species, level = slot.minLevel },
-    { mapId = mapId, terrain = "land", rng = function() return 1000 + i end })
+    { mapId = mapId, terrain = "land", rng = function() return 1000 + i end }))
 end
 local function cast()
   local list = {}
@@ -89,7 +89,7 @@ for _, mode in ipairs({ "seeded", "complete", "map", "random" }) do
     local vanilla = area.slots[(i - 1) % #area.slots + 1].species
     if r.species ~= vanilla then moved = true end
   end
-  T.check(numeric, mode .. ": the randomizer is handed numeric species and speciesId")
+  T.check(numeric, mode .. ": the randomizer is handed species under both of its names")
   T.check(moved, mode .. ": the randomizer is handed WoobleSpawns' species, not the cart's")
   T.eq(#outer.seen.species, 24, mode .. ": the randomizer runs on every step encounter")
   local f = cast()

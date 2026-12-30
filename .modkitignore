@@ -8,6 +8,7 @@ pokemon_spawn_generator/pokemon_spawn_profiles.schema.json
 tests/_helpers.lua
 tests/gen4_test.lua
 tests/drivers/gen4_probe.lua
+tests/drivers/hooks_probe.lua
 tests/generator_test.lua
 tests/species_pool_test.lua
 tests/integration_test.lua

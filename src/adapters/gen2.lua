@@ -24,27 +24,53 @@
 return function(reg, MapContext, mod)
   local A = { generation = 2 }
 
+  -- (a species as the engine spells it: src/content.lua)
+  local speciesId = reg.speciesId or function(id) return id end
+
   local TIMES = { "MORN", "DAY", "NITE" }
   local GRASS_WEIGHTS = { 30, 30, 20, 10, 5, 4, 1 }
   local WATER_WEIGHTS = { 60, 30, 10 }
   local ROD_KEYS = { GOOD_ROD = "good", SUPER_ROD = "super" }
   local FISH_KINDS = { good = "fish.good", super = "fish.super" }
 
-  local function kindTable(kind)
-    local value = reg.get("encounters", kind)
-    return type(value) == "table" and value or {}
+  -- A map's tables: { grass = { rates, slots } by time of day, water = { rate, slots } }, slots as
+  -- { level, species }
+  local function plain(list)
+    local out = {}
+    for i, s in ipairs(list or {}) do out[i] = { level = s.level, species = s.species } end
+    return out
+  end
+  local function tablesOf(mapId)
+    local rec = reg.get("encounters", mapId)
+    if type(rec) ~= "table" then return {} end
+    local out = {}
+    if rec.grass and rec.grass.times then
+      local rates, slots = {}, {}
+      for _, time in ipairs(TIMES) do
+        local t = rec.grass.times[time] or {}
+        rates[time], slots[time] = t.rate, plain(t.slots)
+      end
+      out.grass = { rates = rates, slots = slots }
+    end
+    if rec.water then out.water = { rate = rec.water.rate, slots = plain(rec.water.slots) } end
+    return out
   end
 
+  local infos = {} -- (map headers never change in play, and every read is a copy)
   function A.mapInfo(mapId)
-    local value = reg.get("maps", mapId)
-    return type(value) == "table" and value or nil
+    if infos[mapId] == nil and mapId ~= nil then
+      local value = reg.get("maps", mapId)
+      if type(value) == "table" then infos[mapId] = value end
+    end
+    return infos[mapId]
   end
 
   local function fishGroup(mapId)
     local info = A.mapInfo(mapId)
     local id = info and info.fishGroup
     if not id or id == 0 or id == "FISHGROUP_NONE" then return nil, nil end
-    local group = kindTable("fishGroups")[id]
+    local groups = reg.get("encounters", "fishGroups")
+    local group = type(groups) == "table" and type(groups.entries) == "table" and groups.entries[id]
     return type(group) == "table" and group or nil, id
   end
 
@@ -55,12 +81,11 @@ return function(reg, MapContext, mod)
   -- previous few maps" in the rolling history meaningless.
   function A.mapOrder()
     local ids, seen = {}, {}
-    for _, kind in ipairs({ "grass", "water" }) do
-      for id in pairs(kindTable(kind)) do
-        if type(id) == "string" and not seen[id] then
-          seen[id] = true
-          ids[#ids + 1] = id
-        end
+    for _, id in ipairs(reg.ids("encounters")) do
+      local rec = tablesOf(id)
+      if (rec.grass or rec.water) and not seen[id] then
+        seen[id] = true
+        ids[#ids + 1] = id
       end
     end
     local romIndex = {}
@@ -104,7 +129,8 @@ return function(reg, MapContext, mod)
   function A.tables(mapId)
     local entries = {}
     local info = A.mapInfo(mapId)
-    local grass = kindTable("grass")[mapId]
+    local own = tablesOf(mapId)
+    local grass = own.grass
     if type(grass) == "table" and type(grass.slots) == "table" then
       local slots, weights, times, rate = {}, {}, {}, 0
       for _, time in ipairs(TIMES) do
@@ -124,7 +150,7 @@ return function(reg, MapContext, mod)
                                   times = times }
       end
     end
-    local water = kindTable("water")[mapId]
+    local water = own.water
     if type(water) == "table" and type(water.slots) == "table" and #water.slots > 0 then
       local weights = {}
       for i = 1, #water.slots do weights[i] = WATER_WEIGHTS[i] or 0 end
@@ -154,7 +180,8 @@ return function(reg, MapContext, mod)
     if not habits then
       habits = {}
       local seen = {}
-      for _, entry in pairs(kindTable("grass")) do
+      for _, mapId in ipairs(reg.ids("encounters")) do
+        local entry = tablesOf(mapId).grass
         for _, time in ipairs(TIMES) do
           for _, slot in ipairs(type(entry) == "table" and entry.slots
                                 and entry.slots[time] or {}) do
@@ -175,7 +202,7 @@ return function(reg, MapContext, mod)
   -- Generator output -> the engine's own shapes.
   function A.assemble(mapId, kind, result)
     if kind == "grass" then
-      local vanilla = kindTable("grass")[mapId] or {}
+      local vanilla = tablesOf(mapId).grass or {}
       local slots, n = {}, 0
       for _, time in ipairs(TIMES) do
         local list = {}
@@ -190,7 +217,7 @@ return function(reg, MapContext, mod)
       return { map = mapId, rates = rates, slots = slots }
     end
     if kind == "water" then
-      local vanilla = kindTable("water")[mapId] or {}
+      local vanilla = tablesOf(mapId).water or {}
       return { map = mapId, rate = vanilla.rate, slots = result.slots }
     end
     -- fish: the vanilla rows' cumulative chances with new species; day/nite
@@ -222,17 +249,15 @@ return function(reg, MapContext, mod)
     return ctx.terrain == "water" and "water" or "grass"
   end
 
-  -- encounter.roll pipes the whole kind-first table (or a swarm view of it).
-  -- Replace just this map's entry; pass a swarm through untouched.
-  function A.rollValue(tables, ctx, kind, table_)
-    if type(tables) ~= "table" then return nil end
-    local live = kindTable(kind)[ctx.mapId]
-    local piped = tables[kind] and tables[kind][ctx.mapId]
-    if piped ~= live then return nil end -- a swarm substituted this map
-    local out = {}
-    for k, v in pairs(tables) do out[k] = v end
-    out[kind] = setmetatable({ [ctx.mapId] = table_ }, { __index = tables[kind] })
-    return out
+  -- A swarm rolls a view with the map's entry swapped for the swarm's (ctx.tables): not the
+  -- game's own table for the map, so its Pokemon stay.
+  function A.swarming(ctx, kind)
+    local piped = type(ctx) == "table" and ctx.tables
+    local data = mod and mod.game and mod.game.data
+    local live = data and data.gen2Encounters
+    if type(piped) ~= "table" or not live or piped == live then return false end
+    return type(piped[kind]) == "table" and type(live[kind]) == "table"
+      and piped[kind][ctx.mapId] ~= live[kind][ctx.mapId]
   end
 
   function A.fishingKind(rod, mapId, candidates, ctx)
@@ -246,15 +271,6 @@ return function(reg, MapContext, mod)
       return nil
     end
     return FISH_KINDS[rodKey]
-  end
-
-  -- The group row handed down the chain: the vanilla row with this rod's
-  -- list replaced (the bite gate `chance` and the other rods untouched).
-  function A.fishingValue(candidates, kind, rows)
-    local out = {}
-    for k, v in pairs(candidates) do out[k] = v end
-    out[kind == "fish.good" and "good" or "super"] = rows
-    return out
   end
 
   -- encounter.table preview (percent weights). The preview has no time of
@@ -279,7 +295,8 @@ return function(reg, MapContext, mod)
   -- Which generated slot (flat index) the engine rolled. Gen 2 results carry
   -- the slot index; grass adds the time-of-day block offset.
   function A.slotIndex(mapId, kind, ctx, rolled)
-    local vanilla = kindTable(kind)[mapId]
+    local vanilla = tablesOf(mapId)[kind]
+    local species = speciesId(rolled.species)
     if type(vanilla) ~= "table" then return nil end
     local list, offset = vanilla.slots, 0
     if kind == "grass" then
@@ -293,10 +310,10 @@ return function(reg, MapContext, mod)
     end
     if type(list) ~= "table" then return nil end
     local i = tonumber(rolled.slot)
-    if not (i and list[i] and list[i].species == rolled.species) then
+    if not (i and list[i] and list[i].species == species) then
       i = nil
       for j, slot in ipairs(list) do
-        if slot.species == rolled.species and slot.level == rolled.level then i = j break end
+        if slot.species == species and slot.level == rolled.level then i = j break end
       end
     end
     return i and offset + i or nil
@@ -320,7 +337,7 @@ return function(reg, MapContext, mod)
   -- The Old Rod, as the cart has it, on maps with a water table (a fish
   -- group is on hundreds of headers, most of them indoors).
   function A.hasWater(mapId)
-    local water = kindTable("water")[mapId]
+    local water = tablesOf(mapId).water
     return type(water) == "table" and type(water.slots) == "table" and #water.slots > 0
   end
   function A.fixedTables(mapId)

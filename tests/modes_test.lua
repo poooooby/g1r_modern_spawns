@@ -82,8 +82,9 @@ setOption("spawn_mode", "map")
 enterMap("ROUTE_1")
 local visit1 = H.serialize(api.tableFor("ROUTE_1", "grass"))
 T.eq(H.serialize(api.tableFor("ROUTE_1", "grass")), visit1, "stable within one visit")
-T.eq(roll("ROUTE_1").grass.slots[1].species, api.tableFor("ROUTE_1", "grass").slots[1].species,
-     "the roll uses the current visit's table")
+local first = Data.encounters.ROUTE_1.grass.slots[1]
+T.eq(species("ROUTE_1", { species = first.species, level = first.level }).species,
+     api.tableFor("ROUTE_1", "grass").slots[1].species, "the roll uses the current visit's table")
 local changed = false
 for _ = 1, 8 do
   enterMap("ROUTE_2")
@@ -137,10 +138,11 @@ for _ in pairs(drawn) do draws = draws + 1 end
 T.check(sameShape, "RANDOM drawFor keeps the game's slot count")
 T.check(draws > 1, "RANDOM drawFor draws afresh each call (" .. draws .. " distinct)")
 
--- SEEDED ignores the species hook
+-- SEEDED: the slot the engine rolled, as its species in the fixed table
 setOption("spawn_mode", "seeded")
-local kept = species("ROUTE_1", { species = "PIDGEY", level = 3 })
-T.eq(kept.species, "PIDGEY", "SEEDED leaves the rolled species to the table")
+local kept = species("ROUTE_1", { species = vanillaSlot.species, level = vanillaSlot.level })
+T.eq(kept.species, api.tableFor("ROUTE_1", "grass").slots[1].species, "SEEDED meets the table's species")
+T.eq(kept.level, vanillaSlot.level, "at the rolled level")
 T.eq(H.serialize(api.drawFor("ROUTE_1", "grass")), H.serialize(api.tableFor("ROUTE_1", "grass")),
      "SEEDED drawFor is the fixed table")
 setOption("enabled", "off")

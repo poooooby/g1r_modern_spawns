@@ -333,6 +333,24 @@ return function(deps)
 
   -- Gen 3 text `key` with the name `from` swapped for `to` in its text tokens, stored in the
   -- VM under `textKey` (returned); nil when the text doesn't hold `needle` (default `from`).
+  -- A script variable, set where the script reads it (Gen 3). Under mod API 3 a script.command
+  -- wrapper's `next` runs its command once, so no command of our own can be sent through it.
+  function S.setVar(vm, id, value)
+    local Flags = S.engine("src.core.game3.scripting.flags")
+    return Flags ~= nil and vm ~= nil and pcall(Flags.setVar, vm.store, vm.ctx, id, value)
+  end
+
+  -- Runs a command with some of its row's fields changed, then puts them back: mod API 3 writes
+  -- what `next` is handed into the game's own script row, which must read as before next time.
+  function S.withRow(row, changes, run)
+    local kept = {}
+    for k, v in pairs(changes) do kept[k], row[k] = row[k], v end
+    local ok, r = pcall(run)
+    for k in pairs(changes) do row[k] = kept[k] end
+    if not ok then error(r, 0) end
+    return r
+  end
+
   function S.swapText(vm, key, from, to, textKey, needle)
     if not (vm and vm.getText and type(from) == "string" and type(to) == "string") then return nil end
     local ok, original = pcall(vm.getText, vm, key)

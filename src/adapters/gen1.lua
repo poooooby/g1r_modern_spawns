@@ -24,9 +24,25 @@ return function(reg, MapContext, mod)
     return DEFAULT_LADDER
   end
 
+  -- the map's walking and surfing tables: { grass = { rate, slots = { { species, level } },
+  -- buckets? }, water }. A table's own ladder is not in API 3's record, so it is read from the
+  -- live game's data.
   local function encounter(mapId)
-    local value = reg.get("encounters", mapId)
-    return type(value) == "table" and value or nil
+    local rec = reg.get("encounters", mapId)
+    if type(rec) ~= "table" then return nil end
+    local data = mod and mod.game and mod.game.data
+    local live = data and data.encounters and data.encounters[mapId]
+    local out = {}
+    for _, kind in ipairs({ "grass", "water" }) do
+      local area = rec[kind]
+      if area then
+        local slots = {}
+        for i, s in ipairs(area.slots or {}) do slots[i] = { species = s.species, level = s.level } end
+        local own = type(live) == "table" and live[kind]
+        out[kind] = { rate = area.rate, slots = slots, buckets = type(own) == "table" and own.buckets or nil }
+      end
+    end
+    return out
   end
 
   local function superRod(mapId)
@@ -35,9 +51,13 @@ return function(reg, MapContext, mod)
     return type(group) == "table" and #group > 0 and group or nil
   end
 
+  local infos = {} -- (map headers never change in play, and every read is a copy)
   function A.mapInfo(mapId)
-    local value = reg.get("maps", mapId)
-    return type(value) == "table" and value or nil
+    if infos[mapId] == nil and mapId ~= nil then
+      local value = reg.get("maps", mapId)
+      if type(value) == "table" then infos[mapId] = value end
+    end
+    return infos[mapId]
   end
 
   -- The game's own map order first, so history is deterministic; any map
@@ -128,22 +148,11 @@ return function(reg, MapContext, mod)
     return ctx.terrain == "water" and "water" or "grass"
   end
 
-  -- The value to hand `next` in encounter.roll. Encounter.roll only reads
-  -- `.grass`, and water rolls arrive as the same { grass = water } wrapper
-  -- (OverworldController onStepComplete).
-  function A.rollValue(_, _, _, table_)
-    return { grass = table_ }
-  end
-
   -- encounter.fishing: only the Super Rod has per-map groups. A map with no
   -- group (candidates nil) keeps "Not even a nibble!".
   function A.fishingKind(rod, _, candidates)
     if rod == "SUPER_ROD" and candidates ~= nil then return "superRod" end
     return nil
-  end
-
-  function A.fishingValue(_, _, group)
-    return group
   end
 
   -- encounter.table preview: weight per species on the table's own ladder.
@@ -160,15 +169,25 @@ return function(reg, MapContext, mod)
     return dist
   end
 
-  -- Which slot of the generated table (by index) the engine just rolled,
-  -- matched on the game's own table by species and level.
-  function A.slotIndex(mapId, kind, _, rolled)
+  -- Every slot of the game's table the engine's roll could have come from (species and level),
+  -- and the first of them.
+  function A.slotCandidates(mapId, kind, _, rolled)
+    local enc = encounter(mapId)
+    local def, out = enc and enc[kind], {}
+    for i, slot in ipairs(def and def.slots or {}) do
+      if slot.species == rolled.species and slot.level == rolled.level then out[#out + 1] = i end
+    end
+    return out
+  end
+  function A.slotIndex(mapId, kind, ctx, rolled)
+    return A.slotCandidates(mapId, kind, ctx, rolled)[1]
+  end
+
+  -- The table's odds per slot, for picking among several candidates.
+  function A.slotWeights(kind, mapId)
     local enc = encounter(mapId)
     local def = enc and enc[kind]
-    for i, slot in ipairs(def and def.slots or {}) do
-      if slot.species == rolled.species and slot.level == rolled.level then return i end
-    end
-    return nil
+    return def and ladderWeights(def) or {}
   end
 
   -- ------------------------------------------------------------ live sync

@@ -27,9 +27,11 @@ T.eq(api.spawnMode(), "complete", "COMPLETE is the default")
 local t = api.tableFor("ROUTE_1", "grass")
 T.check(t ~= nil, "Route 1 has a generated table")
 local plain = Data.encounters.ROUTE_1
-local rolled = Runtime.call("encounter.roll", function(def) return def end, plain,
-                            { mapId = "ROUTE_1", terrain = "grass" })
-T.check(rolled ~= plain, "the engine rolls the generated table")
+local moved = false
+for i, met in ipairs(H.met(plain, plain.grass.slots, "ROUTE_1", "grass")) do
+  if met.species ~= plain.grass.slots[i].species then moved = true end
+end
+T.check(moved, "Route 1 is met with the generated species")
 
 -- every Gen 1 species (but the legendaries) lives somewhere
 local seen = {}

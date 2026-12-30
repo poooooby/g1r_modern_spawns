@@ -156,15 +156,15 @@ return function(reg, mod, world)
     local rows = {}
     for i, row in ipairs(party) do
       if type(row) ~= "table" then return nil end
-      local id = tonumber(row.speciesId) and speciesIdOf(tonumber(row.speciesId)) or row.species
+      local id = reg.speciesId and reg.speciesId(row.species) or row.species
       -- a two-opponent battle merges two trainers' parties: each row is its own trainer's
-      local rowOwner = tonumber(row.trainerId)
+      local rowOwner = tonumber((row.native or row).trainerId)
       local rowIdentity
       if rowOwner and rowOwner ~= trainerId and p.trainers[rowOwner] then
         rowIdentity = (classify(rowOwner, p))
       end
-      local item = row.heldItem
-      if item == "" or item == 0 or item == "NONE" or item == "ITEM_NONE" then item = nil end
+      local item = row.item
+      if item == "NONE" or item == "ITEM_NONE" then item = nil end
       rows[i] = { species = id, level = tonumber(row.level) or 5, item = item,
                   customMoves = type(row.moves) == "table" and #row.moves > 0,
                   identity = rowIdentity }
@@ -209,7 +209,7 @@ return function(reg, mod, world)
     local Moves = engine("src.core.game3.battle.moves")
     local ok, m = pcall(function() return Moves.get(num) end)
     if not ok or type(m) ~= "table" then return nil end
-    return { name = m.id, type = typeName(m.type), power = m.power, accuracy = m.accuracy,
+    return { name = m.id, type = typeName(m.type), power = m.power, accuracy = m.accuracy, pp = m.pp,
              category = splitCategory(num) or (m.category ~= "status" and m.category or nil) }
   end
 
@@ -313,36 +313,44 @@ return function(reg, mod, world)
 
   -- ------------------------------------------------------------ write
 
-  function A.write(party, battle, species, items)
-    local out = {}
+  -- A new species' old moves go before the party is handed on: mod API 3 cannot swap one move of
+  -- a Gen 3 trainer's for another (it finds no PP for a move it knows by name), only add them to
+  -- a Pokemon with none. The engine teaches a Pokemon left with none the moves it knows.
+  local function changes(battle, species, i)
+    return species[i] and species[i] ~= battle.rows[i].species and slotOf(species[i]) or nil
+  end
+  function A.clearMoves(party, battle, species)
     for i, row in ipairs(party) do
-      local copy = {}
-      for k, v in pairs(row) do copy[k] = v end
+      if changes(battle, species, i) then row.moves = {} end
+    end
+  end
+
+  -- Each changed row (this battle's own copy) with its new species, level and item, by number (by
+  -- name a form and its species can be one: see gen3.lua hookId).
+  function A.write(party, battle, species, items)
+    for i, row in ipairs(party) do
       local newId = species[i]
       local level = battle.levels and battle.levels[i] or battle.rows[i].level
-      if battle.levels and battle.levels[i] then copy.level = level end
-      if newId and newId ~= battle.rows[i].species then
-        local slot = slotOf(newId)
-        if slot then
-          copy.species, copy.speciesId = slot, slot
-          copy.nickname = nil
-          if battle.rows[i].customMoves and A.Planner then
-            copy.moves = A.builtSet(A.Planner, newId, level)
-          else
-            copy.moves = nil
+      if battle.levels and battle.levels[i] then row.level = level end
+      local slot = changes(battle, species, i)
+      if slot then
+        row.species = tostring(slot)
+        if row.nickname then row.nickname = (reg.get("pokemon", newId) or {}).name end
+        local moves = {}
+        if battle.rows[i].customMoves and A.Planner then
+          for _, num in ipairs(A.builtSet(A.Planner, newId, level) or {}) do
+            local m = moveInfo(num)
+            if m then moves[#moves + 1] = { id = tostring(num), pp = m.pp, maxPp = m.pp } end
           end
-          copy.moveIds = nil
         end
+        row.moves = moves
       end
       local item = items and items[i]
       -- (a BOSS POWER-UPS Mega Stone or Z-Crystal: an item with no held effect of its own)
       local num = item and (A.itemNumber(item) or A.powerItemNumber(item))
-      if num then
-        copy.heldItem, copy.heldItemId, copy.item = num, num, num
-      end
-      out[i] = copy
+      if num then row.item = tostring(num) end
     end
-    return out
+    return party
   end
 
   return A

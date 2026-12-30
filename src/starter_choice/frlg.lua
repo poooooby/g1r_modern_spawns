@@ -22,12 +22,6 @@ return function(S, deps)
   local cur -- { ball, original, picker, entry, given }
   local lab -- the ball the player is looking at ({ ball }), picker or not (RIVAL STARTER)
 
-  local function copy(t)
-    local out = {}
-    for k, v in pairs(t or {}) do out[k] = v end
-    return out
-  end
-
   local function varOf(vm, id)
     if not (Flags and vm) then return nil end
     local ok, v = pcall(Flags.getVar, vm.store, vm.ctx, id)
@@ -142,7 +136,7 @@ return function(S, deps)
   local new, held = { up = false, down = false }, { up = false, down = false }
 
   -- hold the script at the picture until A (or B): up / down cycle
-  local function hold(nextFn, modCtx, vm)
+  local function hold(vm)
     local ctx = vm.ctx
     local p = cur.picker
     local fresh, done = true, false
@@ -165,7 +159,7 @@ return function(S, deps)
         cur.entry = entry
         p:lock() -- (the picture stays up behind the question)
         if entry.species ~= cur.original then
-          nextFn(modCtx, "setvar", { op = "setvar", VAR_MON, entry.species, var = VAR_MON, value = entry.species })
+          S.setVar(vm, VAR_MON, entry.species)
         end
         done = true
         return false -- the question opens next frame, so this press doesn't also hurry its text
@@ -195,13 +189,13 @@ return function(S, deps)
 
   -- RIVAL STARTER: VAR_TEMP_3 (his species for "<RIVAL> received the CHARMANDER") from the
   -- region he takes his starter from, once the player's starter is given
-  local function rivalVar(nextFn, modCtx)
+  local function rivalVar(vm)
     local ball = lab and lab.ball
     lab = nil
     local rival = ball and S.rivalSpecies(nil, ball)
     local no = rival and S.engineSpecies(rival)
     if no then
-      nextFn(modCtx, "setvar", { op = "setvar", VAR_RIVAL, no, var = VAR_RIVAL, value = no })
+      S.setVar(vm, VAR_RIVAL, no)
     end
   end
 
@@ -223,12 +217,12 @@ return function(S, deps)
         if e.species == original then cur.originalId = e.id end
       end
       if p:entry().species ~= original then
-        nextFn(modCtx, "setvar", { op = "setvar", VAR_MON, p:entry().species, var = VAR_MON, value = p:entry().species })
+        S.setVar(vm, VAR_MON, p:entry().species)
       end
       local r = nextFn(modCtx, op, row)
       if S.View and MonPic then S.View.measure(MonPic._img, MonPic.species) end
       if r then return r end
-      return hold(nextFn, modCtx, vm)
+      return hold(vm)
     end
     if op == "specialvar" and row[2] ~= nil and tonumber(row[2]) == specialId("GetStarterSpecies") then
       -- Oak in the Champion's room: "...since you first left with <starter>"
@@ -236,13 +230,13 @@ return function(S, deps)
       local species = S.pickSpecies()
       local var = tonumber(row[1] or row.var)
       if species and var then
-        nextFn(modCtx, "setvar", { op = "setvar", var, species, var = var, value = species })
+        S.setVar(vm, var, species)
       end
       return r
     end
     if op == "givemon" and lab and not cur and tonumber(row[1] or row.species) == VAR_MON then
       local r = nextFn(modCtx, op, row)
-      rivalVar(nextFn, modCtx)
+      rivalVar(vm)
       return r
     end
     if op == "release" then lab = nil end
@@ -251,9 +245,7 @@ return function(S, deps)
        and cur.entry.species ~= cur.original then
       local key = confirmText(vm, row.value or row[2])
       if key then
-        local r2 = copy(row)
-        r2.value, r2[2] = key, key
-        return nextFn(modCtx, op, r2)
+        return S.withRow(row, { value = key, [2] = key }, function() return nextFn(modCtx, op, row) end)
       end
     elseif op == "givemon" and tonumber(row[1] or row.species) == VAR_MON and cur.entry then
       local entry = cur.entry
@@ -261,7 +253,7 @@ return function(S, deps)
       S.record(entry)
       cur.picker:close()
       cur = nil
-      rivalVar(nextFn, modCtx)
+      rivalVar(vm)
       return r
     elseif op == "release" then
       -- NO: the ball goes back on the table, the picture with it

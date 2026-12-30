@@ -35,12 +35,29 @@ return function(reg, mod)
   -- a Mega Stone or Z-Crystal is held like any item
   A.powerItems = true
 
-  local function memberOf(class, memberId)
+  -- A class's trainers: { id, name, party }. API 3 gives a class's parties in order; who each one
+  -- is (the id the hook goes by) is only in the cart's own record, kept under `native`.
+  local function membersOf(class)
     local record = reg.get("trainers", class)
-    for _, member in ipairs(type(record) == "table" and record.trainers or {}) do
-      if member.id == memberId then return member end
+    if type(record) ~= "table" then return {} end
+    local own = type(record.native) == "table" and record.native.trainers or {}
+    local out = {}
+    for i, party in ipairs(record.parties or {}) do
+      local who = own[i] or {}
+      out[i] = { id = who.id, name = (record.partyNames or {})[i] or who.name, party = party }
     end
-    return nil
+    return out
+  end
+
+  local members = {}
+  local function memberOf(class, memberId)
+    if not members[class] then
+      members[class] = {}
+      for _, member in ipairs(membersOf(class)) do
+        if member.id and not members[class][member.id] then members[class][member.id] = member end
+      end
+    end
+    return members[class][memberId]
   end
 
   function A.identityOf(class, member)
@@ -53,8 +70,7 @@ return function(reg, mod)
   function A.identities()
     local out = {}
     for _, class in ipairs(reg.ids("trainers")) do
-      local record = reg.get("trainers", class)
-      for _, member in ipairs(type(record) == "table" and record.trainers or {}) do
+      for _, member in ipairs(membersOf(class)) do
         local id = A.identityOf(class, member)
         local info = out[id] or { appearances = {}, gymType = A.GYM_TYPES[class], boss = isBoss(class) }
         out[id] = info
@@ -87,7 +103,7 @@ return function(reg, mod)
     for i, mon in ipairs(party) do
       if type(mon) ~= "table" or type(mon.species) ~= "string" then return nil end
       local own = member.party and member.party[i]
-      rows[i] = { species = mon.species, level = tonumber(mon.level) or 5,
+      rows[i] = { species = reg.speciesId(mon.species), level = tonumber(mon.level) or 5,
                   item = mon.item, customMoves = own and own.moves and #own.moves > 0 }
     end
     return { identity = A.identityOf(class, member), key = class .. ":" .. memberId,
@@ -188,47 +204,51 @@ return function(reg, mod)
 
   local TRAINER_DVS = { attack = 9, defense = 8, speed = 8, special = 8 }
 
-  -- The party with each changed slot rebuilt (a new species, item or TRAINER LEVELS level);
-  -- unchanged slots keep their own built Pokemon.
+  local STATS = { "hp", "attack", "defense", "speed", "specialAttack", "specialDefense" }
+
+  -- The party with each changed slot's Pokemon (this battle's own, freshly built) given its new
+  -- species, item or TRAINER LEVELS level: the numbers and moves are the ones the game builds a
+  -- trainer's Pokemon with. The game itself follows with its name, types and gender.
   function A.write(party, battle, species, items)
     local Mon = engine("src.battle.gen2.Mon")
     local d = data()
     if not (Mon and d) then return nil end
-    local out = {}
     for i, mon in ipairs(party) do
-      local newSpecies = species[i] or mon.species
+      local own = battle.rows[i].species
+      local newSpecies = species[i] or own
       local item = items and items[i]
       local level = battle.levels and battle.levels[i] or mon.level
-      if newSpecies ~= mon.species or item or level ~= mon.level then
-        local moves
-        if battle.rows[i].customMoves and newSpecies == mon.species and type(mon.moves) == "table" then
-          -- the game's own moves for its own Pokemon, at any level
-          moves = {}
-          for j, m in ipairs(mon.moves) do
-            local copy = {}
-            for k, v in pairs(m) do copy[k] = v end
-            moves[j] = copy
-          end
-        elseif battle.rows[i].customMoves and A.Planner then
-          local built = A.builtSet(A.Planner, newSpecies, level)
-          if built then
-            moves = {}
-            for _, id in ipairs(built) do
-              local def = d.moves and d.moves[id]
-              moves[#moves + 1] = { id = id, pp = def and def.pp or 0, maxPp = def and def.pp or 0 }
-            end
-          end
-        end
+      if newSpecies ~= own or level ~= mon.level then
         local dvs = {}
         for k, v in pairs(TRAINER_DVS) do dvs[k] = v end
-        local rebuilt = Mon.new(d, newSpecies, level, {
-          moves = moves, item = item or mon.item, dvs = dvs, nickname = mon.nickname })
-        out[i] = rebuilt or mon
-      else
-        out[i] = mon
+        local built = Mon.new(d, newSpecies, level, { dvs = dvs })
+        if built then
+          local custom = battle.rows[i].customMoves
+          if custom and newSpecies ~= own then
+            custom = A.Planner and A.builtSet(A.Planner, newSpecies, level)
+            if custom then
+              built.moves = {}
+              for j, id in ipairs(custom) do
+                local pp = d.moves and d.moves[id] and d.moves[id].pp or 0
+                built.moves[j] = { id = id, pp = pp, maxPp = pp }
+              end
+            end
+            custom = false
+          end
+          -- (the game's own moves for its own Pokemon stay, at any level)
+          if not custom then
+            local moves = {}
+            for j, m in ipairs(built.moves) do moves[j] = { id = m.id, pp = m.pp, maxPp = m.maxPp or m.pp } end
+            mon.moves = moves
+          end
+          mon.species, mon.level = newSpecies, level
+          for _, key in ipairs(STATS) do mon.stats[key] = built.stats[key] end
+          mon.maxHp, mon.hp = built.maxHp, built.hp
+        end
       end
+      if item then mon.item = item end
     end
-    return out
+    return party
   end
 
   function A.canShow(id)

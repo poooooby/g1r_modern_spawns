@@ -100,16 +100,17 @@ return function(reg)
     return out
   end
 
-  -- New rows (the data rows are shared: never changed in place); TRAINER LEVELS' new levels
-  -- in battle.levels.
+  -- A changed slot is a new row (the game's rows are its data, never changed); TRAINER LEVELS'
+  -- new levels come in battle.levels.
   function A.write(party, battle, species)
     local out = {}
     for i, slot in ipairs(party) do
-      local row = {}
-      for k, v in pairs(slot) do row[k] = v end
-      row.species = species[i] or slot.species
-      if battle.levels and battle.levels[i] then row.level = battle.levels[i] end
-      out[i] = row
+      local id, level = species[i] or slot.species, battle.levels and battle.levels[i] or slot.level
+      if id == slot.species and level == slot.level then
+        out[i] = slot
+      else
+        out[i] = { species = id, level = level, nickname = slot.nickname }
+      end
     end
     return out
   end

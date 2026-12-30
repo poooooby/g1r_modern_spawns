@@ -44,9 +44,9 @@ local live = data.gen3Encounters
 -- the hooks
 local function encounter(mapId, kind, slot)
   local name = P.keyName(slot.species)
-  return Runtime.call("encounter.species", function(e) return e end,
+  return H.engineEncounter(P, Runtime.call("encounter.species", function(e) return e end,
     { species = name, speciesId = slot.species, level = slot.minLevel },
-    { mapId = mapId, terrain = kind, rng = function() return 4321 end })
+    { mapId = mapId, terrain = kind, rng = function() return 4321 end }))
 end
 
 -- the maps the game runs under: FR_ aliases with a map record
@@ -134,7 +134,7 @@ end)
 set("max_generation", "9")
 set("enabled", "off")
 plain = encounter("FR_ROUTE_1", "land", live.FR_ROUTE_1.land.slots[1])
-T.eq(plain.species, P.keyName(live.FR_ROUTE_1.land.slots[1].species), "OFF: the game's own encounter")
+T.eq(plain.species, live.FR_ROUTE_1.land.slots[1].species, "OFF: the game's own encounter")
 set("enabled", "on")
 
 -- ------- preview

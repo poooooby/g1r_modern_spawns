@@ -250,14 +250,13 @@ local function buildEvolutionIndex(records, byId, evolutionOf)
   end
 
   -- runtime first: the records' own evolution lists (the cart's species).
-  -- Gen 1 spells a step { method = "LEVEL", species }, Gen 2
-  -- { method = "EVOLVE_LEVEL", into }, Gen 3 { method = "EVO_LEVEL", species }.
+  -- Mod API 3 spells a step { method = "LEVEL", species, level } on every game.
   for _, record in ipairs(records) do
     for _, evo in ipairs(type(record.evolutions) == "table" and record.evolutions or {}) do
-      local target = type(evo) == "table" and (evo.species or evo.into) or nil
+      local target = type(evo) == "table" and evo.species or nil
       if type(target) == "string" then
-        local byLevel = evo.method == "LEVEL" or evo.method == "EVOLVE_LEVEL"
-          or evo.method == "EVO_LEVEL"
+        -- (by level alone: Tyrogue's and Wurmple's steps also compare something)
+        local byLevel = evo.method == "LEVEL" and evo.comparison == nil
         link(record.id, target, byLevel and tonumber(evo.level) or nil)
       end
     end

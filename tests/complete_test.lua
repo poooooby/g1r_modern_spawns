@@ -13,6 +13,9 @@ local T = require("tests.modkit")
 local H = dofile((arg[0]:gsub("\\", "/"):match("^(.*)/") or ".") .. "/_helpers.lua")
 local Runtime = require("src.mods.Runtime")
 
+-- live sync rewrites data's species, so compare against an untouched copy (read first: reading
+-- the cart again puts the engine's own species names back, without the mods')
+local live = H.gen3Data("emerald").gen3Encounters
 local data = H.gen3Data("emerald")
 local P = data.gen3Pokemon
 local run = T.sdk.loadMods({ "mods/national_dex_gen3", "mods/modern_spawns" },
@@ -27,8 +30,6 @@ local ms = loader.exports.modern_spawns
 set("spawn_mode", "complete")
 T.eq(ms.spawnMode(), "complete", "COMPLETE DEX is a SPAWN MODE")
 
--- live sync rewrites data's species, so compare against an untouched copy
-local live = H.gen3Data("emerald").gen3Encounters
 -- the maps the mod generates for (every alias the game may roll under)
 local maps = {}
 for id in pairs(data.gen3Encounters) do

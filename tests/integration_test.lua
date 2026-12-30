@@ -30,6 +30,11 @@ local function setOption(run, key, value)
   run.loader.modOptions.modern_spawns[key] = value
 end
 
+-- the map's table as it is met: each slot of the game's, through the hooks
+local function met(mapId, terrain, encDef)
+  return { grass = { rate = encDef.grass.rate, slots = H.met(encDef, encDef.grass.slots, mapId, terrain) } }
+end
+
 local function roll(mapId, terrain, encDef)
   -- the vanilla link hands back whatever table it was asked to roll on
   return Runtime.call("encounter.roll", function(def) return def end, encDef,
@@ -48,9 +53,14 @@ T.eq(api.maxGeneration(), 9, "cap is GEN 1-9")
 -- ------- grass: structure kept, species redistributed
 
 local vanillaGrass = Data.encounters.ROUTE_1
-local rolled = roll("ROUTE_1", "grass", vanillaGrass)
-T.check(rolled ~= vanillaGrass, "ROUTE_1 grass rolls on the generated table")
-T.eq(rolled.grass.rate, vanillaGrass.grass.rate, "rate kept")
+T.eq(roll("ROUTE_1", "grass", vanillaGrass), vanillaGrass, "the engine rolls its own table")
+local rolled = met("ROUTE_1", "grass", vanillaGrass)
+local moved = false
+for i, slot in ipairs(vanillaGrass.grass.slots) do
+  if rolled.grass.slots[i].species ~= slot.species then moved = true end
+end
+T.check(moved, "ROUTE_1 grass is met with the generated species")
+T.eq(api.tableFor("ROUTE_1", "grass").rate, vanillaGrass.grass.rate, "rate kept")
 T.eq(#rolled.grass.slots, #vanillaGrass.grass.slots, "slot count kept")
 local levelsKept, allRegistered = true, true
 for i, slot in ipairs(vanillaGrass.grass.slots) do
@@ -62,15 +72,16 @@ T.check(allRegistered, "every species is registered")
 T.eq(H.serialize(Data.encounters.ROUTE_1), vanillaRoute1, "game data is untouched")
 
 -- caves roll the grass table as "indoor"
-local cave = roll("MT_MOON_1F", "indoor", Data.encounters.MT_MOON_1F)
+local cave = met("MT_MOON_1F", "indoor", Data.encounters.MT_MOON_1F)
 T.eq(#cave.grass.slots, #Data.encounters.MT_MOON_1F.grass.slots, "indoor keeps its slots")
 
 -- ------- water keeps the { grass = water } wrapper shape
 
 local water = Data.encounters.ROUTE_19.water
-local wet = roll("ROUTE_19", "water", { grass = water })
-T.check(wet.grass ~= water, "surfing rolls on the generated water table")
-T.eq(wet.grass.rate, water.rate, "water rate kept")
+local wet = met("ROUTE_19", "water", { grass = water })
+moved = false
+for i, slot in ipairs(water.slots) do if wet.grass.slots[i].species ~= slot.species then moved = true end end
+T.check(moved, "surfing meets the generated water species")
 T.eq(#wet.grass.slots, #water.slots, "water slot count kept")
 
 -- ------- Super Rod
@@ -162,7 +173,11 @@ T.eq(roll("ROUTE_1", "grass", vanillaGrass), vanillaGrass, "OFF rolls the origin
 T.check(not api.isActive(), "and reports inactive")
 setOption(run, "enabled", "on")
 setOption(run, "max_generation", "1")
-T.check(roll("ROUTE_1", "grass", vanillaGrass) ~= vanillaGrass, "GEN 1 rolls a generated table")
+moved = false
+for i, slot in ipairs(met("ROUTE_1", "grass", vanillaGrass).grass.slots) do
+  if slot.species ~= vanillaGrass.grass.slots[i].species then moved = true end
+end
+T.check(moved, "GEN 1 is met with a generated table")
 local gen1Only = true
 for _, slot in ipairs(api.tableFor("ROUTE_1", "grass").slots) do
   local p = api.profileOf(slot.species)

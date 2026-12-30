@@ -21,9 +21,29 @@ now (players read them); what changed goes in [CHANGELOG.md](CHANGELOG.md).
 
 ## Mod API 3 and HeartGold / SoulSilver
 
-The DS games load only `"api": 3` mods. API 3 also hands a mod converted records and hook payloads
-on Red to Emerald, where the adapters read each engine's own shapes, so there `src/native.lua` puts
-the engine's registries and buses back (what API 2 gives); on Gen 4 the mod object is used as it is.
+The mod runs on mod API 3 on every game: `mod.content`, `mod.hooks` and `mod.events` hand it the same
+record and payload shapes from Red to SoulSilver, and nothing goes around them.
+
+`src/content.lua` is the one reader of the game's records. Its answers are copies; species are kept
+until the tables are dropped (`Runtime.invalidate`). It puts two things back the engine's way, since
+saves, seeds, exports and the live data go by them: Gold's species spelling (API 3 writes FARFETCH_D
+as FARFETCHD) and Gen 3's type `PSYCHIC`. Fields a species mod adds are under `native` in API 3 and are read beside
+the others again.
+
+What API 3's hooks ask of a wrapper (`src/mods/UnifiedCallbacks.lua`):
+
+- `next` runs the chain below once; a second call answers the same. A script command of our own
+  cannot go through it (`S.setVar` sets the variable instead).
+- A NEW table given to `next` in place of an argument is written into the game's own. So
+  `encounter.roll` passes its table on untouched and `encounter.species` swaps the species of the
+  slot that was rolled, on every game; a script row is changed for one call and put back
+  (`S.withRow`).
+- Changing a record in place keeps the fields only the engine knows; a new one is built from what it
+  holds. Trainer Pokémon are changed in place (Gen 1: a new row).
+- On Gen 3 a species is named by its number as a string (`A.hookId`): a name a form shares is refused
+  as ambiguous. A trainer's new moves are given after its old ones are emptied, or they find no PP.
+- On Gen 2 a rod's rows must end on odds of 256. The cart writes 255, and any other set is evened out,
+  so `fishRows` ends them on 256.
 
 `src/adapters/gen4.lua` is the Gen 4 side. The engine's roll says only `{ species, level }`, so
 `encounter.species` maps it back to the map's slots and swaps the species; a roll that fits no slot is
@@ -33,6 +53,10 @@ table and no water). Its grass entry sets `perTime`: the generator then keeps CO
 within each time of day (`mergeByTime`). `main.lua` loads neither the trainers, the starter screen, the
 setup, the OPTION row nor the WoobNav there. Options change only in the launcher, so
 `runtime.lua` `adoptLauncherSeed` takes up SEED and REROLL SEED when an adventure opens.
+
+`tests/drivers/hooks_probe.lua` (`SHOT_DIR`, `POKEPORT_GAME`, `POKEPORT_VERSION`) checks the wild and trainer
+hooks in the running game: thousands of the engine's own rolls over every map, that its tables stay
+as they were, and a few trainers' battles.
 
 ## API (`mod.exports`)
 
@@ -303,7 +327,7 @@ working):
 | `omni.lua` | OmniUI: `registerScreen("modern_spawns_starter")` (picked over OmniUI's own kinds) drawing a card per ball with `view.lua`'s parts from `Host.omniModel(state)`; the game's own screen keeps the input. Also keeps OmniUI's own starter renderer (which calls `onDone` itself and so gave the starter twice) off our bag |
 | `gen1.lua` | Red/Blue `oaks_lab.lua` rows through `script.command`: `push_screen DexEntryMenu` (the page's `update` / `draw` overridden on the instance, the species swapped in place), `ask`, `_OaksLabReceivedMonText`, `give_pokemon`; `_OaksLabRivalReceivedMonText` (RIVAL STARTER, picker or not: the script names the ball he took); `load_player_starter_name` |
 | `gen2.lua` | Elm's `pokepic` / `cry` / `waitbutton` (the instance's `pollWaitButton` ticks the picker) / `writetext` (the name swapped in `vm.text` for that box) / `getmonname` / `givepoke` |
-| `frlg.lua` | after `showmonpic VAR_TEMP_2` a native wait (`ctx.mode = "native"`, `nativePoll`) ticks the picker; A writes `VAR_TEMP_2` through a `setvar` row; after `givemon VAR_TEMP_2` (picker or not) `VAR_TEMP_3`, the rival's species, follows RIVAL STARTER; the confirm text goes through our own text key; `MonPic.draw` wrapped once (`__modernSpawnsStarter`) to slide, centre and refresh the animated frame |
+| `frlg.lua` | after `showmonpic VAR_TEMP_2` a native wait (`ctx.mode = "native"`, `nativePoll`) ticks the picker; A sets `VAR_TEMP_2` (`S.setVar`); after `givemon VAR_TEMP_2` (picker or not) `VAR_TEMP_3`, the rival's species, follows RIVAL STARTER; the confirm text goes through our own text key; `MonPic.draw` wrapped once (`__modernSpawnsStarter`) to slide, centre and refresh the animated frame |
 | `rse.lua` | the engine's `StarterChoose` wrapped once and re-pointed: `species` (label, picture, Emerald's give, `IsStarterInParty`, the credits: the open bag's picker, else the saved pick for that ball), `frame` (up / down in `input`), `open` (records the pick before the screen's `onDone`, arms a one-shot `Party.giveMonToPlayer` swap for Ruby/Sapphire's named gift) |
 
 After the pick the game's flags stay the ball's (Red `EVENT_CHOSE_*`, Crystal

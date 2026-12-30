@@ -10,14 +10,8 @@
 -- ROUTE1, "3:19", ...); the one the game runs under is the alias that also
 -- has a map record, and only that one is generated.
 --
--- The difference that shapes this adapter: FireRed's own roll ignores the
--- table a mod hands encounter.roll's `next` (src/core/game3/encounters.lua
--- re-reads the map's record). So nothing is swapped before the roll
--- (rollValue answers nil); instead `substituteAfterRoll` asks the runtime to
--- map the slot the engine rolled to the generated species in
--- encounter.species. Roles group slots by vanilla species, so that mapping
--- is exact. The engine takes the species back as its numeric slot
--- (withSpecies): a mod species has no name the engine can look up.
+-- The engine rolls the game's own table, and the runtime maps the slot it
+-- rolled to the generated species in encounter.species, as on every game.
 --
 -- Fishing: one 10-slot table per map, Old Rod 1-2, Good Rod 3-5, Super Rod
 -- 6-10 (src/core/game3/encounters.lua FISHING_RANGES). The Good and Super
@@ -30,7 +24,7 @@
 -- scripted encounters.
 
 return function(reg, MapContext, mod)
-  local A = { generation = 3, substituteAfterRoll = true }
+  local A = { generation = 3 }
   -- (a species under the one id the pool keeps for it: Runtime canonicalSpecies)
   local speciesId = reg.speciesId or function(id) return id end
 
@@ -56,7 +50,9 @@ return function(reg, MapContext, mod)
 
   local function record(id)
     local value = reg.get("encounters", id)
-    return type(value) == "table" and value or nil
+    if type(value) ~= "table" then return nil end
+    return { mapGroup = value.mapGroup, mapNum = value.mapNum, land = value.grass, water = value.water,
+             fishing = value.fishing, rocks = value.rocks }
   end
 
   local function slotsOf(rec, kind)
@@ -66,10 +62,11 @@ return function(reg, MapContext, mod)
   end
 
   -- runtime map id -> encounter record, one per mapGroup:mapNum
-  local canonical
+  -- (kept, as are each map's aliases: every read of the registry is a copy)
+  local canonical, aliases
   local function maps()
     if canonical then return canonical end
-    canonical = {}
+    canonical, aliases = {}, {}
     local chosen = {}
     local ids = reg.ids("encounters")
     table.sort(ids, function(a, b) return tostring(a) < tostring(b) end)
@@ -78,6 +75,8 @@ return function(reg, MapContext, mod)
       if rec and rec.mapGroup and rec.mapNum then
         local key = rec.mapGroup .. ":" .. rec.mapNum
         local hasMap = reg.get("maps", id) ~= nil
+        aliases[key] = aliases[key] or {}
+        table.insert(aliases[key], id)
         local current = chosen[key]
         -- prefer the alias with a map record; else the first FR_/LG_ one
         if not current or (hasMap and not current.hasMap) then
@@ -91,7 +90,9 @@ return function(reg, MapContext, mod)
     return canonical
   end
 
+  local infos = {} -- (map headers never change in play, and every read is a copy)
   function A.mapInfo(mapId)
+    if mapId == nil or infos[mapId] then return infos[mapId] end
     local value = reg.get("maps", mapId)
     if type(value) ~= "table" then return nil end
     -- MAP_TYPE_UNDERGROUND (4): caves roll the land table on every tile.
@@ -99,7 +100,8 @@ return function(reg, MapContext, mod)
     -- only its place keywords say what it is); routes (3) read as routes.
     local environment = ({ [1] = "TOWN", [2] = "TOWN", [4] = "CAVE", [5] = "OCEAN",
                            [6] = "OCEAN", [8] = "INDOOR" })[value.mapType] or "ROUTE"
-    return { tileset = value.tileset, mapType = value.mapType, environment = environment }
+    infos[mapId] = { tileset = value.tileset, mapType = value.mapType, environment = environment }
+    return infos[mapId]
   end
 
   -- No map order exists on Gen 3; the average wild level of a map's tables
@@ -203,8 +205,6 @@ return function(reg, MapContext, mod)
     return nil
   end
 
-  function A.rollValue() return nil end
-
   -- encounter.fishing hands (rod, mapId, candidates): the rod as a name
   -- ("OLD_ROD" / "GOOD_ROD" / "SUPER_ROD") and that rod's slots as
   -- { species, level, minLevel, maxLevel, item, chance }. The Old Rod and a
@@ -213,32 +213,6 @@ return function(reg, MapContext, mod)
     local kind = ROD_KIND[rod]
     if not kind or type(candidates) ~= "table" or #candidates == 0 then return nil end
     return kind
-  end
-
-  -- The rod's candidate list with each slot's species swapped for the
-  -- generated one (its numeric species slot, as the engine stores it); levels,
-  -- odds and held items stay the game's own. nil (left alone) if any slot
-  -- has no species the engine can take.
-  local FISHING_LEVEL_KEYS = { "level", "minLevel", "maxLevel" }
-  function A.fishingValue(candidates, _, assembled)
-    local out = {}
-    for i, entry in ipairs(candidates) do
-      local gen = assembled.slots[i]
-      local slot = gen and A.liveValue(gen.species)
-      if not slot then return nil end
-      local copy = {}
-      for k, v in pairs(entry) do copy[k] = v end
-      copy.species = slot
-      -- never below the species' first move (A.firstMoveLevel)
-      local first = A.firstMoveLevel(slot)
-      if first then
-        for _, key in ipairs(FISHING_LEVEL_KEYS) do
-          if tonumber(copy[key]) and copy[key] < first then copy[key] = first end
-        end
-      end
-      out[i] = copy
-    end
-    return out
   end
 
   function A.distribution(table_, kind)
@@ -312,16 +286,11 @@ return function(reg, MapContext, mod)
     return type(rec) == "table" and tonumber(rec.index) or nil
   end
 
-  -- The encounter handed back to the engine: the species as its numeric
-  -- slot (src/core/game3/encounters.lua engine_encounter).
-  function A.withSpecies(out, id)
-    local rec = reg.get("pokemon", id)
-    local slot = type(rec) == "table" and tonumber(rec.index) or nil
-    if not slot then return nil end
-    local copy = {}
-    for k, v in pairs(out) do copy[k] = v end
-    copy.species, copy.speciesId = slot, slot
-    return copy
+  -- A species as mod API 3's hooks take it: its number, spelled as an id. By name the engine
+  -- cannot tell a species from a form that shares it (GEODUDE and WoobleDex's Alolan one).
+  function A.hookId(id)
+    local slot = A.liveValue(id)
+    return slot and tostring(slot) or nil
   end
 
   -- The lowest level at which a species knows a move (a numeric slot or a registry id), or
@@ -357,17 +326,7 @@ return function(reg, MapContext, mod)
   local function aliasIds(mapId)
     local rec = maps()[mapId]
     if not (rec and rec.mapGroup and rec.mapNum) then return { mapId } end
-    local key, out = rec.mapGroup .. ":" .. rec.mapNum, {}
-    for _, id in ipairs(reg.ids("encounters")) do
-      if type(id) == "string" then
-        local other = record(id)
-        if other and other.mapGroup and other.mapNum
-          and (other.mapGroup .. ":" .. other.mapNum) == key then
-          out[#out + 1] = id
-        end
-      end
-    end
-    return #out > 0 and out or { mapId }
+    return aliases[rec.mapGroup .. ":" .. rec.mapNum] or { mapId }
   end
 
   -- The map's mapGroup, mapNum (the Pokedex AREA page keys maps by them).
