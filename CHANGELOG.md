@@ -5,6 +5,31 @@ All notable changes to this mod are documented here, in
 
 ## [Unreleased]
 
+### Changed
+
+- **The first-run setup is drawn in WoobOS's look**: a bevelled box with tall grass swaying in
+  it, a slanted WOOBLESPAWNS plate, a tick per page, shaded keys with a light crossing them, and
+  WoobOS's lettering. Options with up to four choices show them all, each on a key of
+  its own to tap or click; SPAWN MODE's stand two by two, where up and down move between rows.
+  Same pages, words and saved settings as before.
+- **STARTER CHOICE has the same look, in the ball's element**: tall grass, flames or water move
+  behind the Pokémon in a box over the picture's window (over Birch's label on Ruby, Sapphire and
+  Emerald, then over the Pokémon after A), with the region on a plate, its name, a tick per region
+  and an up and a down key to press, tap or click. It replaces the card, the dots and the arrow
+  column. On FireRed and LeafGreen the box stays up behind the YES/NO question. On Gold, Silver and
+  Crystal the game's own picture shows in the Pokémon's colours instead of the window's grey.
+  OmniUI's page is made of the same parts: a card per ball, YES and NO as keys.
+- **Retro on Red to Crystal, modern on the Gen 3 games**, for both (`src/look/init.lua`), light or
+  dark as the player has WoobOS (light without it).
+- `src/look/` (new) holds that look apart from the setup, so it can be used elsewhere. New fonts,
+  all SIL OFL 1.1: Goldman, Rubik, Press Start 2P, Pixelify Sans, and M PLUS 1p's kana.
+
+### Fixed
+
+- **STARTER CHOICE centres every Pokémon by its resting pose**, sideways too: with WoobleSpritePack
+  on Red and Blue some (Squirtle) sat low, and one caught mid-hop could sit off centre. The place
+  comes from the pack's `restBox` export where it has one, else from the animation's first seconds.
+
 ## [0.26.1] - 2026-12-28
 
 ### Fixed

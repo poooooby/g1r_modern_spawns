@@ -159,8 +159,33 @@ return function(deps)
     return true
   end
 
+  -- a choice picked by itself (its key tapped)
+  function Session:choose(value)
+    local key = self:page()
+    if value == self.values[key] then return false end
+    for i, c in ipairs(self.choices[key] or {}) do
+      if c.value == value then
+        self.dir = i < self:choiceIndex(key) and -1 or 1
+        self.prevValue, self.values[key], self.changedAt = self.values[key], value, clock()
+        return true
+      end
+    end
+    return false
+  end
+
+  -- up / down on an option page whose keys stand in rows (`cols` across, view.lua's): the row over / under
+  function Session:moveRow(dir)
+    local key = self:page()
+    local list, cols = self.choices[key], self.cols or 0
+    if not list or cols < 2 or cols >= #list then return false end
+    local to = list[self:choiceIndex(key) + dir * cols]
+    return to ~= nil and self:choose(to.value)
+  end
+
   local function turn(self, to, dir)
+    self.cols = nil
     self.prevPage = self:page()
+    self.press[dir < 0 and "back" or "next"] = clock()
     self.at = to
     self.pageDir, self.pageAt = dir, clock()
     self.changedAt = -10
@@ -233,6 +258,7 @@ return function(deps)
   function Session:finish()
     if self.done then return true end
     self.done = true
+    self.press.next = clock()
     for _, ch in ipairs(self:changes()) do Setup.write(ch.key, ch.value) end
     pcall(function() mod.save:set(PENDING, nil) end)
     self.closing = clock()
@@ -301,6 +327,7 @@ return function(deps)
     Setup.syncTrigger()
   end
 
+  local BUTTONS = { "a", "b", "start", "up", "down", "left", "right" }
   -- one tick of the open session's input: `pressed(button)` -> true for a fresh press
   function Setup.input(pressed)
     local s = Setup.session
@@ -310,6 +337,7 @@ return function(deps)
     local Host = Setup.Host
     local function snd(name) if Host and Host.sound then pcall(Host.sound, name) end end
     local page = s:page()
+    for _, b in ipairs(BUTTONS) do if pressed(b) then Setup.buttonsUsed = true end end
     if pressed("a") or pressed("start") then
       if s:next() then snd(s.closing and "done" or "next") end
     elseif pressed("b") then
@@ -317,7 +345,8 @@ return function(deps)
     elseif pressed("left") or pressed("right") then
       if page ~= "welcome" and page ~= "summary" and s:change(pressed("left") and -1 or 1) then snd("move") end
     elseif pressed("up") or pressed("down") then
-      if s:moveCursor(pressed("up") and -1 or 1) then snd("move") end
+      local dir = pressed("up") and -1 or 1
+      if s:moveCursor(dir) or s:moveRow(dir) then snd("move") end
     end
   end
 

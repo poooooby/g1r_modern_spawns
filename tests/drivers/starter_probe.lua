@@ -121,6 +121,9 @@ local function body(game, log, dir)
     if Setup.session then Setup.close() end
     Setup.syncTrigger()
   end
+  -- STARTER_THEME=dark: that look, whatever the player's
+  local theme = os.getenv("STARTER_THEME")
+  if theme and Setup and Setup.View then Setup.View.look.theme = function() return theme end end
   local states = {}
   for id, m in pairs(loader and loader.mods or {}) do
     if m.state == "loaded" or m.state == "active" then states[#states + 1] = id end
@@ -204,6 +207,7 @@ local function body(game, log, dir)
   if os.getenv("STARTER_MEASURE") == "1" then
     local okP, Pokemon = pcall(require, "src.core.game3.pokemon")
     local bad, n = 0, 0
+    S.View.useRestBox = false
     for _, b in ipairs({ "grass", "fire", "water" }) do
       for _, e in ipairs(S.list(b) or {}) do
         local okF, pic = pcall(Pokemon.frontPic, e.species, nil, false, 0x8000, "overworld")
@@ -278,6 +282,23 @@ local function body(game, log, dir)
   if os.getenv("STARTER_EVERY") == "1" then
     -- one settled shot per entry, in list order (a contact sheet's frames), then stop
     local n = S.active:count()
+    -- each species' offset from the sprite pack's restBox beside the sampled one (a pixel or two apart)
+    local V, measure = S.View, S.View.measure
+    V.measure = function(img, key)
+      measure(img, key)
+      if img and key ~= nil then
+        V.useRestBox = false
+        measure(img, "sampled:" .. tostring(key))
+        V.useRestBox = true
+      end
+    end
+    local function offsets(key)
+      local own = V.offsetOf(nil, key)
+      V.useRestBox = false
+      local sampled = V.offsetOf(nil, "sampled:" .. tostring(key))
+      V.useRestBox = true
+      return ("offset %s sampled %s"):format(tostring(own), tostring(sampled))
+    end
     -- frames step faster than the clock here, and the page masks HT / WT and its text while
     -- the cry plays (real time): wait for the clock, then for the cry to end
     local function settle()
@@ -293,16 +314,45 @@ local function body(game, log, dir)
     end
     settle()
     for i = 1, n do
-      log(("every %02d %s"):format(i, S.active:entry().name))
+      local e = S.active:entry()
+      log(("every %02d %s %s"):format(i, e.name, offsets(S.generation == 2 and e.id or e.species)))
       U.shot(game, dir .. ("/every_%02d.png"):format(i))
       if i < n then U.tap(game, "down") settle() end
     end
     return
   end
+  -- STARTER_LANG=ja: the words in that language (in memory)
+  if os.getenv("STARTER_LANG") then S.T.set(os.getenv("STARTER_LANG")) end
   U.wait(4)
   U.shot(game, dir .. "/01_opening.png")
   U.wait(80)
   U.shot(game, dir .. "/02_own.png")
+  -- the keys by touch, and what a frame of the look costs
+  if S.View.keysLive then
+    local function tapOn(r)
+      return loader.hooks:call("input.pointer", function() return false end, game,
+        { phase = "pressed", x = r[1] + r[3] / 2, y = r[2] + r[4] / 2 })
+    end
+    local before = S.active.idx
+    local okD, d = pcall(tapOn, S.View.hits.down)
+    local mid = S.active.idx
+    U.wait(20)
+    local okU, u = pcall(tapOn, S.View.hits.up)
+    log("tap down", tostring(okD and d), before, "->", mid, "tap up", tostring(okU and u), "->", S.active.idx)
+    U.wait(60)
+    local draw, t, n = S.View.draw, 0, 0
+    collectgarbage() collectgarbage("stop")
+    local kb = 0
+    S.View.draw = function(...)
+      local k0, t0 = collectgarbage("count"), love.timer.getTime()
+      draw(...)
+      t, n, kb = t + love.timer.getTime() - t0, n + 1, kb + collectgarbage("count") - k0
+    end
+    U.wait(60)
+    S.View.draw = draw
+    collectgarbage("restart")
+    log(string.format("the look: %.2f ms, %.2f KB a frame", t / math.max(1, n) * 1000, kb / math.max(1, n)))
+  end
   U.tap(game, "down")
   U.wait(1)
   -- the slide, frozen part way (a screenshot frame outlasts it)

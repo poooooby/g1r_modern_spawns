@@ -152,13 +152,17 @@ return function(mod)
     end)
   end
 
+  -- the look the setup and the starter screens share (optional: without it neither draws anything)
+  local makeLook = loadSibling(mod, "src/look/init.lua", true)
+  local Look = makeLook and makeLook({ mod = mod, load = function(name) return loadSibling(mod, name, true) end })
+
   -- STARTER CHOICE: the starter screen's region card (optional: missing or broken, the game's
   -- own three starters)
   local StarterChoice
   local makeStarterChoice = Starters and loadSibling(mod, "src/starter_choice/init.lua", true)
   if makeStarterChoice then
     local ok, result = pcall(makeStarterChoice, { mod = mod, Config = Config, Runtime = Runtime,
-      Starters = Starters, T = T, Trainers = Trainers, Rng = Rng,
+      Starters = Starters, T = T, Trainers = Trainers, Rng = Rng, Look = Look,
       load = function(name) return loadSibling(mod, name, true) end })
     if ok then StarterChoice = result else mod.log:warn("STARTER CHOICE is off: %s", tostring(result)) end
   end
@@ -168,7 +172,7 @@ return function(mod)
   local Setup
   local makeSetup = loadSibling(mod, "src/setup/init.lua", true)
   if makeSetup then
-    local ok, result = pcall(makeSetup, { mod = mod, Config = Config, T = T, schema = schema,
+    local ok, result = pcall(makeSetup, { mod = mod, Config = Config, T = T, schema = schema, Look = Look,
       load = function(name) return loadSibling(mod, name, true) end })
     if ok then Setup = result else mod.log:warn("the first-run setup is off: %s", tostring(result)) end
   end

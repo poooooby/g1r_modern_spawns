@@ -58,6 +58,17 @@ return function(S, deps)
   end
   local BOX = { top = PIC.y, bottom = PIC.y + PIC.h }
 
+  -- A sprite pack puts its own frame in `menu.sprite` as the page draws, a new image each time: those
+  -- are centred by species, the cart's own picture by itself.
+  local cartPic
+  local function noted(menu)
+    cartPic = menu.sprite
+    if S.View then S.View.measure(cartPic) end
+  end
+  local function keyOf(menu)
+    return menu.sprite ~= cartPic and menu.species or nil
+  end
+
   local function swap(menu, entry)
     local D = dem()
     if not D then return end
@@ -65,15 +76,24 @@ return function(S, deps)
     menu.def, menu.sprite, menu.spriteTrueColor = fresh.def, fresh.sprite, fresh.spriteTrueColor
     menu.pageCount, menu.species, menu.metricMasks = fresh.pageCount, fresh.species, fresh.metricMasks
     menu.page, menu.picDelay, menu.crySrc = 1, 0, nil
+    noted(menu)
+  end
+
+  local G = love and love.graphics
+  local FX = S.engine("src.render.PaletteFX")
+  -- the palette a page's picture goes through, or nil (a true colour picture)
+  local function colorsOf(menu)
+    if menu.spriteTrueColor or not (FX and FX.monPal) then return nil end
+    local ok, pal = pcall(FX.monPal, menu.game.data, menu.species)
+    return ok and type(pal) == "table" and pal or nil
   end
 
   local host = {}
   function host.apply(p, entry, prev)
     local menu = cur and cur.menu
     if not menu then return end
-    p.prevImg = menu.sprite
+    p.prevImg, p.prevKey, p.prevColors = menu.sprite, keyOf(menu), colorsOf(menu)
     swap(menu, entry)
-    if S.Omni and S.Omni.drawing() then S.View.measure(menu.sprite, entry.species) end
   end
   function host.cry(p, entry)
     local menu = cur and cur.menu
@@ -93,8 +113,10 @@ return function(S, deps)
     if not (D and cur and cur.picker) then return end
     cur.menu = menu
     local p = cur.picker
-    if S.Omni and S.Omni.drawing() and menu.sprite then S.View.measure(menu.sprite, p:entry().species) end
+    noted(menu)
     menu.update = function(self, dt)
+      local key = keyOf(self)
+      if key and S.View then S.View.measure(self.sprite, key) end
       if not p.closed and (self.picDelay or 0) <= 0 and isTop(self) then
         local input = self.game.input
         local okN, nUp = pcall(input.wasPressed, input, "up")
@@ -124,19 +146,33 @@ return function(S, deps)
     local card = model.cards[1]
     card.ball, card.entry, card.picker = cur.ball, cur.picker:entry(), cur.picker
     card.img, card.mirror, card.selected, card.locked = menu.sprite, true, true, false
+    card.key = keyOf(menu)
+    card.paint, card.arg = H.LAYOUT.pic.paint, colorsOf(menu)
     return model
+  end
+
+  -- over the page's picture, clear of the number under it and the name column at 72
+  local SHOW = { cx = 32, cy = 33.5, scale = 1, flip = true, room = 43 }
+  H.LAYOUT = { ui = { w = 160, h = 144 }, unit = 0.8, box = { x = 3, y = 6, w = 66, h = 56 }, pic = SHOW,
+               ticksY = 57, keys = { x = 61, cy = 36, size = 12 } }
+  -- the cart's picture is shades, coloured by the species' palette as the page's zone is
+  function SHOW.paint(fn, colors)
+    local sh = colors and FX and FX.shader and FX.shader()
+    if not sh then return fn() end
+    FX.sendColors(sh, colors)
+    G.setShader(sh)
+    fn()
+    G.setShader()
   end
 
   function H.layout(p, game)
     if S.Omni and S.Omni.drawing() then return nil end
     local menu = cur and cur.menu
-    if not (menu and isTop(menu)) then return nil end
+    if not (menu and isTop(menu)) or (menu.picDelay or 0) > 0 then return nil end
+    SHOW.img, SHOW.key, SHOW.prevImg, SHOW.prevKey = menu.sprite, keyOf(menu), p.prevImg, p.prevKey
+    SHOW.arg, SHOW.prevArg = colorsOf(menu), p.prevColors
     return H.LAYOUT
   end
-  H.LAYOUT = { ui = { w = 160, h = 144 }, style = "gb",
-               card = { cx = PIC.x + PIC.w / 2, bottom = 15, minW = 44 },
-               -- left of the picture, inside the page's frame, clear of the name column
-               column = { x = 5, cy = PIC.y + PIC.h / 2 + 4 } }
 
   function H.canStep(p)
     local menu = cur and cur.menu

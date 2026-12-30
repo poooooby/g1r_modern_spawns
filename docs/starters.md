@@ -4,10 +4,13 @@ Any region's starter, right at the professor's table.
 [Back to the README](../README.md)
 
 With **STARTER CHOICE** on (it is by default), the starter screen opens just as it always has,
-on your game's own Pokémon. A small card above it names the region it comes from, and arrows
-beside it let you press **Up** or **Down** to look through the starters of every other region
-you allow. The Pokémon slides in, its cry plays, and the card follows along. Take the one you
-like the way you always would.
+on your game's own Pokémon. It stands in a box of its ball's element, with tall grass, flames or
+water moving behind it and the name of its region across the top. Press **Up** or **Down** to look
+through the starters of every other region you allow: the next Pokémon slides in and its cry
+plays. Take the one you like the way you always would.
+
+Red to Crystal draw it in a retro pixel style, and the Game Boy Advance games in a modern one.
+If you play with WoobleOS in a dark theme, it goes dark too.
 
 ## What you can pick
 
@@ -68,7 +71,7 @@ Sapphire and Emerald. Everything else about the game is untouched.
 - 🎨 With [WoobleSpritePack](https://github.com/poooooby/g9-battle-sprites-gen3), the Pokémon
   play their animations while you look through them.
 - 🖥️ It works with WoobleView's Fill Screen, with WoobleOS, and with OmniUI, whose starter page
-  shows the region card and arrows on every ball.
-- 👆 You can also tap or click the arrows.
+  shows all three balls side by side.
+- 👆 You can also tap or click the up and down keys.
 - Turn STARTER CHOICE off in the options for the original screen.
 - Yellow's rival keeps his Eevee.

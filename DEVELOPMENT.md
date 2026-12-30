@@ -282,9 +282,9 @@ working):
 | File | What it does |
 |---|---|
 | `init.lua` | the lists (`S.list(ball)`: registered first stages of the ball's element within `Runtime.registeredGenerations()`, plus the cart's own, opening on it), the picker (`S.open`, `tick` with hold-repeat 0.35 / 0.14 s, the cry once settled, `slide()` over 0.18 s), per-ball session memory, the save record (`mod.save` `starter` = `{ dex, gen, ball }`, cleared for the cart's own) and the rival (`S.rivalRegion(entry?)`: RIVAL STARTER's region or nil; `S.rivalDex(ball, entry?)` his first stage there, `beats` or, under MODERN TRAINERS, `fair`) |
-| `view.lua` | the region card / arrow column (or, on RSE, a taller card with its dots and an arrow chip beside it) in `render.hud` at priority 110, game pixels mapped by `compat.lua`; `withSlide` turns the game's one draw of the picture into two quad-cropped draws (old leaving, new arriving), and centres a settled picture in its box (`measure` / `offsetOf`, by species where the pack animates); `input.pointer` taps on the arrows. Both hooks are wrapped only while a picker is open (`attach` / `detach`) |
+| `view.lua` | the look in `render.hud` at priority 110, from the host's layout in game pixels (`H.layout`: `box`, `pic`, `keys`, rows; `unit` = game pixels a kit unit, 0.8 on Game Boy screens) mapped by `compat.lua`: the element's box and scene, the Pokémon drawn again in it at window resolution (`V.picture`; `pic.paint` colours a picture of shades), the plate, name, ticks and keys. It covers the game's own window, which keeps drawing underneath: `withSlide` turns the game's one draw of the picture into two quad-cropped draws and centres a settled one. WoobleSpritePack's `restBox(image)` export says where its Pokémon stand at rest (`Compat.restBox`), right from the first frame; for any other picture, or an older pack, `V.measure` reads a picture's opaque box: once for a still one, and for a sprite pack's animation (by species) 24 times over its first two seconds, keeping the middle reading, so a hop doesn't shift it; `pic.room` draws a taller Pokémon smaller (Red's page), so the screen still works if the look can't be drawn. `input.pointer` taps on the keys. Both hooks are wrapped only while a picker is open (`attach` / `detach`); `Picker:lock()` keeps the picture up without keys once A is pressed |
 | `compat.lua` | WoobleView `uiMap()`, OmniUI's exports / `overlay` option, WoobleOS layers on top (`woobBusy`) |
-| `omni.lua` | OmniUI: `registerScreen("modern_spawns_starter")` (picked over OmniUI's own kinds) drawing a card per ball in its theme from `Host.omniModel(state)`; the game's own screen keeps the input. Also keeps OmniUI's own starter renderer (which calls `onDone` itself and so gave the starter twice) off our bag |
+| `omni.lua` | OmniUI: `registerScreen("modern_spawns_starter")` (picked over OmniUI's own kinds) drawing a card per ball with `view.lua`'s parts from `Host.omniModel(state)`; the game's own screen keeps the input. Also keeps OmniUI's own starter renderer (which calls `onDone` itself and so gave the starter twice) off our bag |
 | `gen1.lua` | Red/Blue `oaks_lab.lua` rows through `script.command`: `push_screen DexEntryMenu` (the page's `update` / `draw` overridden on the instance, the species swapped in place), `ask`, `_OaksLabReceivedMonText`, `give_pokemon`; `_OaksLabRivalReceivedMonText` (RIVAL STARTER, picker or not: the script names the ball he took); `load_player_starter_name` |
 | `gen2.lua` | Elm's `pokepic` / `cry` / `waitbutton` (the instance's `pollWaitButton` ticks the picker) / `writetext` (the name swapped in `vm.text` for that box) / `getmonname` / `givepoke` |
 | `frlg.lua` | after `showmonpic VAR_TEMP_2` a native wait (`ctx.mode = "native"`, `nativePoll`) ticks the picker; A writes `VAR_TEMP_2` through a `setvar` row; after `givemon VAR_TEMP_2` (picker or not) `VAR_TEMP_3`, the rival's species, follows RIVAL STARTER; the confirm text goes through our own text key; `MonPic.draw` wrapped once (`__modernSpawnsStarter`) to slide, centre and refresh the animated frame |
@@ -311,7 +311,8 @@ Tests: `tests/starter_choice_test.lua` (Red: lists, GENERATIONS / CUSTOM / OFF /
 Lab rows, the rival with MODERN TRAINERS off and on), `tests/starter_choice_gen3_test.lua`
 (Emerald and Ruby through the real `StarterChoose`, FireRed's lists). The engine probe
 `tests/drivers/starter_probe.lua` (Red, Crystal, FireRed, Ruby, Emerald) shoots each screen,
-mid-slide included; `STARTER_ONLY=3`, `STARTER_NOPACK=1` (Gen 3: the engine's own pictures),
+mid-slide included, taps both keys and logs the look's cost; `STARTER_THEME=dark`, `STARTER_LANG=ja`,
+`STARTER_ONLY=3`, `STARTER_NOPACK=1` (Gen 3: the engine's own pictures),
 `STARTER_NOOMNI=1` (OmniUI's overlay off in memory), `STARTER_DPI=3` (our canvases take a phone's
 DPI scale unless they name one), `STARTER_MEASURE=1` (Gen 3, with `STARTER_DPI`: every starter's
 centring offset at DPI 1 and at `STARTER_DPI`, which must match, then stops). `View.measure` must
@@ -325,12 +326,27 @@ keep its canvas at `dpiscale = 1`. The probe keeps the first-run setup shut.
 |---|---|
 | `init.lua` | the save's mark (`mod.save` `setup_pending`, set on `save.created`; a loaded save has its own bucket, so it never sees it), the trigger (a `render.hud` wrap at 105 only while marked: `Host.free` for 0.6 s in a row opens it), the session (pages `welcome`, `Setup.KEYS` minus Yellow's starter pages and BOSS POWER-UPS without MODERN TRAINERS, `summary`; choices from `options.lua`, GENERATIONS' CUSTOM only when already set), input (`Setup.input(pressed)`, presses ignored for 0.35 s after opening), DONE (`Setup.write`: `ManagerState.setOption` with a stand-in self, Gen 3's `save` = `{ options = game.options }` as its own Manager does; `Config.write` if that fails) |
 | `host.lua` | free in the field (Gen 1: the overworld on top and still, as WoobleOS tests it; Gen 2: empty stack and `world:acceptsMenuInput()`; Gen 3: field running and unlocked, no stack layer, `Hud.busy()` false, START allowed), the screen (Gen 1/2 a non-opaque state on `game.stack`, `screenId` writes refused for OmniUI; Gen 3 a `Stack.push("modern_spawns_setup", layer, { hideBelow = false, isMenu = true })` layer whose `handleInput` the HUD calls), sounds |
-| `view.lua` | the card in `render.hud` at 120 and taps in `input.pointer` (both only while open, taps over the card swallowed), game pixels through WoobleView's `uiMap()` or the viewport; `describe(key, value)` is each choice's line (`setup.<key>.<value>`, GENERATIONS `n` / RIVAL STARTER `region` formatted). The footer drops the CHANGE chip's word, then the chip, where the screen is too narrow |
+| `view.lua` | the card in `render.hud` at 120 and taps in `input.pointer` (both only while open, taps over the card swallowed), game pixels through WoobleView's `uiMap()` or the viewport; `describe(key, value)` is each choice's line (`setup.<key>.<value>`, GENERATIONS `n` / RIVAL STARTER `region` formatted). One look on every page: the grass element. `V.place` sizes the box to the window (big under the picture on an upright phone, inside the safe area). Up to four choices get a key each (`choose`; two by two when a row is too narrow, `session.cols`, which `Session:moveRow` reads), more get arrow keys. Button caps are hidden on a phone until a button is pressed (`Setup.buttonsUsed`) |
+
+The look itself is `src/look/`, with nothing of the setup in it:
+
+| File | What it does |
+|---|---|
+| `init.lua` | shared by the setup and STARTER CHOICE (`main.lua` passes it as `Look`): the one kit, the theme rule and the elements' colours and scenes |
+| `kit.lua` | box, plate, key, lettering, text, ticks, arrows, button caps, the light sweep; built with `{ read, load, log, theme }` and measured in units of about one GBA pixel (`K.frame(sc, x, y, now)`). A shader that won't compile is drawn plain |
+| `words.lua`, `key_shaders.lua`, `box_shaders.lua` | copies of WoobOS's `battle_words.lua`, `battle_shaders.lua` and `dialogue_shaders.lua` (same author): change them there first, then copy |
+
+Theme (`Look.theme`): Gen 1 and 2 `retro` / `retroDark`, Gen 3 `light` / `dark` / `oled`, dark when the
+player's WoobOS theme is; light without WoobOS. The box and key shaders work in window pixels (LÖVE
+transforms the vertices first), so draw with `G.origin()`.
+Fonts are in `assets/fonts/`; `tools/look_ja_font.py` (needs fonttools) cuts M PLUS 1p to its kana.
 
 Words: `lang/*.lua` `setup.*` (all seven; `setup_test` checks none is missing). Test:
 `tests/setup_test.lua` (Red: mark, trigger, pages, summary edits, DONE through the Manager,
 Yellow, words). Probe: `tests/drivers/setup_probe.lua` (Red starts a NEW GAME without the intro,
-Gen 2 marks the boot save, Gen 3 a NEW GAME; `SETUP_LANG=de`); its writes are only logged.
+Gen 2 marks the boot save, Gen 3 a NEW GAME; `SETUP_LANG=de`,
+`SETUP_THEME=dark`, `SETUP_SIZE=540x1100`, `SETUP_CHECK=1` for taps, a high-DPI canvas and the draw's
+cost); its writes are only logged.
 
 ## Trainer teams
 

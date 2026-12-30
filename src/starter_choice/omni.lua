@@ -1,10 +1,11 @@
 -- STARTER CHOICE under OmniUI (omni_ui, third-party: its public API only). OmniUI dresses the
 -- game's full screens in its own pages; for Birch's bag (Ruby/Sapphire/Emerald) and Red/Blue's
 -- Pokedex page its page knows only the cart's three starters. While the picker is up we register
--- a page of our own (PublicApi.registerScreen, which OmniUI picks over its own kinds), drawn in
--- the theme it hands us: a card per ball with the region, the Pokemon (its animated pack picture
--- where there is one), the arrows and the dots, and the YES/NO once a ball is taken. The game's
--- own screen keeps every button underneath, so its flow is the cart's.
+-- a page of our own (PublicApi.registerScreen, which OmniUI picks over its own kinds), made of the
+-- in-game card's parts (view.lua): a box per ball in its element with the region, the Pokemon (its
+-- animated pack picture where there is one), its name, the ticks and keys on the ball in hand, and
+-- YES / NO once a ball is taken. The game's own screen keeps every button underneath, so its flow
+-- is the cart's.
 --
 -- Host contract: S.Host.omniModel(state) -> nil, or a model (reused table):
 --   { cards = { { ball, entry, picker?, img?, selected }... }, confirm = nil | cursor 0/1,
@@ -15,7 +16,7 @@ return function(S, deps)
   local O = {}
   local G = love and love.graphics
   local V = S.View
-  if not (G and V) then return O end
+  if not (G and V and deps.Look) then return O end
 
   local registered = false
   local function api() return S.Compat and S.Compat.omniApi() end
@@ -28,35 +29,6 @@ return function(S, deps)
 
   -- ------------------------------------------------------------- drawing
 
-  local function col(c, a)
-    if type(c) ~= "table" then c = { 1, 1, 1, 1 } end
-    G.setColor(c[1] or 1, c[2] or 1, c[3] or 1, (c[4] or 1) * (a or 1))
-  end
-
-  local function colorsOf(theme)
-    local c = type(theme) == "table" and type(theme.colors) == "table" and theme.colors or {}
-    return c
-  end
-
-  local function text(s, x, y, k, colr, a)
-    local f = V.getFont and V.getFont()
-    if not f then return end
-    local old = G.getFont()
-    G.setFont(f)
-    col(colr, a)
-    G.print(s, math.floor(x), math.floor(y), 0, k, k)
-    G.setFont(old)
-  end
-  local function textW(s, k) return V.textWidth(s) * k end
-
-  local function tri(cx, cy, size, up)
-    if up then
-      G.polygon("fill", cx - size, cy + size * 0.6, cx + size, cy + size * 0.6, cx, cy - size * 0.6)
-    else
-      G.polygon("fill", cx - size, cy - size * 0.6, cx + size, cy - size * 0.6, cx, cy + size * 0.6)
-    end
-  end
-
   -- the picture of an entry: the host's (Red/Blue's page sprite), else the game's front picture
   local Pokemon = S.generation == 3 and S.engine("src.core.game3.pokemon") or nil
   local function pictureOf(card)
@@ -68,173 +40,136 @@ return function(S, deps)
     return nil
   end
 
-  local function drawCard(card, x, y, w, h, k, c, now)
-    local accent = V.ACCENT[card.ball] or c.accent
-    local sel = card.selected
-    local r = 8
-    -- body
-    col(c.surface or { 0.11, 0.13, 0.16, 0.96 })
-    G.rectangle("fill", x, y, w, h, r, r)
-    if sel then
-      col(accent, 0.12)
-      G.rectangle("fill", x, y, w, h, r, r)
-    end
-    G.setLineWidth(sel and 2 or 1)
-    col(sel and accent or (c.border or { 1, 1, 1, 0.3 }))
-    G.rectangle("line", x, y, w, h, r, r)
-    G.setLineWidth(1)
-    -- the type stripe
-    col(accent)
-    G.rectangle("fill", x + r, y + 3, w - 2 * r, 3, 1.5, 1.5)
+  local K
+  local FOOT, GAP = 24, 24 -- (the gap holds the keys)
+  local FKEY = { rad = 6 }
 
+  -- how far each card stands forward (0 beside, 1 in hand), easing as the hand moves
+  local lift, lastAt = {}, 0
+  local function drawCard(i, card, x, y, w, h, now, dt)
+    local el = V.element(card.ball)
+    local c = el.edge
+    local to = card.selected and 1 or 0
+    lift[i] = lift[i] and lift[i] + (to - lift[i]) * math.min(1, dt * 14) or to
+    local f = lift[i]
+    local a = 1
+    y = y + (1 - f) * 5
+    V.box(x, y, w, h, el, a)
     local entry = card.entry
     if not entry then return end
-    local pad = 6 * k
-    -- the region, a pill
-    local region = V.regionName(entry.gen)
-    local rw = textW(region, k) + 8 * k
-    col(c.raised or { 0.16, 0.19, 0.23, 1 })
-    G.rectangle("fill", x + (w - rw) / 2, y + pad + 2, rw, 13 * k, 6 * k, 6 * k)
-    text(region, x + (w - textW(region, k)) / 2, y + pad + 2 + 1 * k, k, sel and accent or c.textDim)
-
-    -- the picture, centred (sliding the way the list moved, while it moves)
-    local img = pictureOf(card)
-    local box = math.min(w - 2 * pad, h * 0.5)
-    local bx, by = x + (w - box) / 2, y + pad + 16 * k
-    if img then
-      local iw, ih = img:getDimensions()
-      local s = box / math.max(iw, ih)
-      local dy = V.offsetOf(img, entry.species) * s
-      local p = card.picker
-      local slide = 0
-      if p and sel and p.changedAt then
-        local t = p:slide()
-        if t < 1 then slide = (1 - V.outCubic(t)) * (p.dir >= 0 and 1 or -1) * box * 0.35 end
-      end
-      local a = 1 - math.abs(slide) / (box * 0.35) * 0.9
-      G.setColor(1, 1, 1, a)
-      if card.mirror then
-        G.draw(img, bx + (box + iw * s) / 2, by + (box - ih * s) / 2 + dy + slide, 0, -s, s)
-      else
-        G.draw(img, bx + (box - iw * s) / 2, by + (box - ih * s) / 2 + dy + slide, 0, s, s)
-      end
-    end
-
-    -- the name
-    local nk = k * 2
-    local name = entry.name or ""
-    while nk > k and textW(name, nk) > w - 2 * pad do nk = nk - 1 end
-    text(name, x + (w - textW(name, nk)) / 2, by + box + 4 * k, nk, c.heading)
-
-    -- the arrows and the dots (the ball in hand)
     local p = card.picker
-    if sel and p and not card.locked then
-      local n = p:count()
-      local gap = math.min(7 * k, (w - 2 * pad - 30 * k) / math.max(1, n - 1))
-      local dy = by + box + 4 * k + 11 * nk + 6 * k
-      local x0 = x + w / 2 - gap * (n - 1) / 2
-      for i = 1, n do
-        local on = i == p.idx
-        col(on and accent or c.textMuted, on and 1 or 0.6)
-        G.circle("fill", x0 + (i - 1) * gap, dy, on and 2.5 * k or 1.5 * k)
-      end
-      local bob = math.sin(now * 3) * k
-      local nudgeU = math.max(0, 1 - (now - (p.press.up or -10)) / 0.2) * 2 * k
-      local nudgeD = math.max(0, 1 - (now - (p.press.down or -10)) / 0.2) * 2 * k
-      col(nudgeU > 0 and accent or c.text)
-      tri(x + w - pad - 5 * k, by + 8 * k - bob - nudgeU, 4 * k, true)
-      col(nudgeD > 0 and accent or c.text)
-      tri(x + w - pad - 5 * k, by + box - 8 * k + bob + nudgeD, 4 * k, false)
+    local slide = p and card.selected and p:slide() or 1
+    local e, dir = V.outCubic(slide), p and p.dir < 0 and -1 or 1
+
+    local img = pictureOf(card)
+    local top, bottom = y + 8, y + h - 27
+    if img then
+      local s = math.min(w - 12, bottom - top) * K.sc / math.max(img:getDimensions())
+      local cx, cy = K.X(x + w / 2), K.Y((top + bottom) / 2)
+      local off = (1 - e) * (bottom - top) * K.sc * dir
+      V.picture(img, card.img and card.key or not card.img and entry.species or nil, cx, cy + off, s, card.mirror, K.Y(y + 3), K.Y(y + h - 2.6), a * e, card.paint, card.arg)
     end
+    V.nameWord(entry.name or "", x + 4, y + h - 19, w - 8, c, a)
+    if p then
+      local n = p:count()
+      local tw = math.min(6, (w - 20) / n - 1.6)
+      K.ticks(x + (w + n * (tw + 1.6) - 1.6) / 2, y + h - 10, n, p.idx, c, a, tw)
+    end
+    if f < 0.99 then -- (the balls beside it stand in the shade)
+      G.setColor(0, 0, 0, 0.42 * (1 - f))
+      local r = K.retro() and 0 or 7 * K.sc
+      G.rectangle("fill", K.X(x), K.Y(y), w * K.sc, (h + K.LIP) * K.sc, r, r)
+    end
+    V.plate(V.regionName(entry.gen), slide < 1 and p.prev and V.regionName(p.prev.gen) or nil, x + w / 2, y - 7, w - 4, c, dir, e, a)
+    if card.selected and p and not card.locked then V.keys(p, x + w + 3, y + h / 2, 18, c, f, now) end
   end
 
-  -- a key cap ("lr": left/right, "ud": up/down, else a letter), then the word
-  local function capWidth(glyph, k)
-    if glyph == "lr" or glyph == "ud" then return 18 * k end
-    return textW(glyph, k) + 8 * k
-  end
-  local function hintWidth(word, glyph, k)
-    return capWidth(glyph, k) + 4 * k + textW(word, k) + 12 * k
-  end
-  local function hint(word, glyph, x, y, k, c)
-    local gw = capWidth(glyph, k)
-    col(c.raised or { 0.16, 0.19, 0.23, 1 })
-    G.rectangle("fill", x, y, gw, 12 * k, 3 * k, 3 * k)
-    col(c.text)
-    local my = y + 6 * k
-    if glyph == "lr" then
-      G.polygon("fill", x + 3 * k, my, x + 7 * k, my - 3 * k, x + 7 * k, my + 3 * k)
-      G.polygon("fill", x + gw - 3 * k, my, x + gw - 7 * k, my - 3 * k, x + gw - 7 * k, my + 3 * k)
-    elseif glyph == "ud" then
-      tri(x + 5.5 * k, my, 2.5 * k, true)
-      tri(x + gw - 5.5 * k, my, 2.5 * k, false)
+  -- a hint: its buttons ("lr", "ud", else a letter), then what they do
+  local function capWidth(glyph) return glyph:lower() == glyph and 15 or 10 end
+  local function hintWidth(word, glyph) return capWidth(glyph) + 3 + K.width(word, 7.4) end
+  local function hint(word, glyph, x, cy, c)
+    local gw = capWidth(glyph)
+    if glyph == "lr" or glyph == "ud" then
+      K.arrow(x + 4, cy, 3, -1, c, 1, glyph == "ud")
+      K.arrow(x + 11, cy, 3, 1, c, 1, glyph == "ud")
     else
-      text(glyph, x + 4 * k, y + 1 * k, k, c.text)
+      K.col(c, 1)
+      if K.retro() then G.rectangle("fill", K.X(x - 0.8), K.Y(cy - 5.8), 11.6 * K.sc, 11.6 * K.sc)
+      else G.circle("fill", K.X(x + 5), K.Y(cy), 5.8 * K.sc, 32) end
+      K.cap(glyph, x + 5, cy, 4.6, 1)
     end
-    text(word, x + gw + 4 * k, y + 1 * k, k, c.textDim)
-    return hintWidth(word, glyph, k)
+    K.text(word, x + gw + 3, cy - 4.6, 7.4, K.ink, nil, nil, 1)
   end
 
   local HINTS_BAG = { { "", "lr" }, { "", "ud" }, { "", "A" } }
   local HINTS_PAGE = { { "", "ud" }, { "", "A" } }
-  local YESNO = { "", "" }
+  local BAR = { bw = 2 }
 
-  function O.draw(game, state, w, h, theme, subState, animP)
+  function O.draw(game, state, w, h)
     local ok, model = pcall(S.Host.omniModel, state)
-    if not (ok and model) then return end
-    local c = colorsOf(theme)
-    local now = S.now()
-    local n = #model.cards
-    local k = math.max(1, math.floor(math.min(w / 320, h / 220)))
-    local gap = 10 * k
-    local cw = math.min(n == 1 and 220 * k or 150 * k, (w - gap * (n + 1)) / n)
-    local ch = math.min(h - 48 * k, 190 * k)
-    local x0 = (w - (cw * n + gap * (n - 1))) / 2
-    local y0 = (h - ch - 24 * k) / 2
-    for i, card in ipairs(model.cards) do
-      drawCard(card, x0 + (i - 1) * (cw + gap), y0, cw, ch, k, c, now)
+    K = V.kit()
+    if not (ok and model and K) then return end
+    local now, n = S.now(), #model.cards
+    local dt = math.max(0, math.min(0.1, now - lastAt))
+    if now - lastAt > 0.5 then for i = 1, 3 do lift[i] = nil end end
+    lastAt = now
+    local cw, ch = n == 1 and 124 or 84, 118
+    local total = cw * n + GAP * (n - 1)
+    G.push("all")
+    -- (OmniUI has scaled the drawing: the look works in the window's own pixels)
+    local wx, wy = G.transformPoint(0, 0)
+    local wx1, wy1 = G.transformPoint(w, h)
+    G.origin()
+    w, h = wx1 - wx, wy1 - wy
+    G.setColor(0, 0, 0, 0.45) -- (the game's own label and message, out of the way)
+    G.rectangle("fill", 0, 0, G.getDimensions())
+    local sc = math.min(w / 330, h / 176)
+    K.frame(sc, wx + (w - total * sc) / 2, wy + (h - (ch + FOOT + 8) * sc) / 2 + 6 * sc, now)
+
+    local sel
+    for i = 1, n do if model.cards[i].selected then sel = model.cards[i] end end
+    local p = sel and sel.picker
+    K.sweep = nil
+    if p then V.light(p, now, wx, w) end
+    for i = 1, n do
+      local card = model.cards[i]
+      drawCard(i, card, (i - 1) * (cw + GAP), 0, cw, ch, now, dt)
     end
 
-    local T = S.T or function(key) return key end
-    local barY = y0 + ch + 8 * k
-    -- the bar's own plate, so the game's text under the dim never shows through
-    col(c.surface or { 0.11, 0.13, 0.16, 0.96 })
-    G.rectangle("fill", x0, barY - 4 * k, cw * n + gap * (n - 1), 20 * k, 6 * k, 6 * k)
-    col(c.border or { 1, 1, 1, 0.3 })
-    G.rectangle("line", x0, barY - 4 * k, cw * n + gap * (n - 1), 20 * k, 6 * k, 6 * k)
+    -- the foot: what the buttons do, or the question and its two keys
+    local T = S.T or tostring
+    local c = V.element(sel and sel.ball).edge
+    local y, cy = ch + 11, ch + 11 + 10
+    local bw = math.max(total, 190)
+    local bx = (total - bw) / 2
+    K.box(bx, y, bw, 20, 6, c, 1, BAR)
     if model.confirm ~= nil then
-      -- the question and YES / NO, under the cards
-      local sel
-      for _, card in ipairs(model.cards) do if card.selected then sel = card end end
-      local name = sel and sel.entry and sel.entry.name or ""
-      local q = string.format(T("starter.take"), name)
-      local yes, no = T("starter.yes"), T("starter.no")
-      local bw = math.max(textW(yes, k), textW(no, k)) + 16 * k
-      local qw = textW(q, k)
-      local total = qw + 12 * k + bw * 2 + 6 * k
-      local x = (w - total) / 2
-      text(q, x, barY + 2 * k, k, c.heading)
-      x = x + qw + 12 * k
-      YESNO[1], YESNO[2] = yes, no
-      for i, word in ipairs(YESNO) do
-        local on = (model.confirm == 0) == (i == 1)
-        col(on and (c.accent or { 0.3, 0.64, 0.94, 1 }) or (c.raised or { 0.16, 0.19, 0.23, 1 }))
-        G.rectangle("fill", x, barY, bw, 14 * k, 4 * k, 4 * k)
-        text(word, x + (bw - textW(word, k)) / 2, barY + 2 * k, k, on and (c.textInverse or { 0, 0, 0, 1 }) or c.text)
-        x = x + bw + 6 * k
+      local q = string.format(T("starter.take"), sel and sel.entry and sel.entry.name or "")
+      local qw, kw = math.min(K.width(q, 8.4), bw - 110), 42
+      local x = bx + (bw - qw - 8 - kw * 2 - 5) / 2
+      K.bold(q, x, cy - 5.4, 8.4, K.ink, nil, nil, 1)
+      x = x + qw + 8
+      for i = 0, 1 do
+        local on = model.confirm == i
+        local shade = on and c or deps.Look.GREY
+        FKEY.ring = on and 1 or 0
+        K.key(x, y + 3.4, kw, 12, shade, FKEY)
+        K.word(T(i == 0 and "starter.yes" or "starter.no"), x, cy - 0.6, 7.6, shade, "center", kw, kw - 6, false, 1)
+        x = x + kw + 5
       end
     else
-      local x = w / 2
-      local words = model.hints == "bag"
-        and HINTS_BAG or HINTS_PAGE
+      local words = model.hints == "bag" and HINTS_BAG or HINTS_PAGE
       HINTS_BAG[1][1], HINTS_BAG[2][1], HINTS_BAG[3][1] = T("starter.hint.ball"), T("starter.hint.region"), T("starter.hint.choose")
       HINTS_PAGE[1][1], HINTS_PAGE[2][1] = T("starter.hint.region"), T("starter.hint.choose")
-      -- measure, then draw centred
-      local total = 0
-      for _, wd in ipairs(words) do total = total + hintWidth(wd[1], wd[2], k) end
-      x = (w - total + 12 * k) / 2
-      for _, wd in ipairs(words) do x = x + hint(wd[1], wd[2], x, barY, k, c) end
+      local all = (#words - 1) * 16
+      for i = 1, #words do all = all + hintWidth(words[i][1], words[i][2]) end
+      local x = bx + (bw - all) / 2
+      for i = 1, #words do
+        hint(words[i][1], words[i][2], x, cy, c)
+        x = x + hintWidth(words[i][1], words[i][2]) + 16
+      end
     end
+    G.pop()
     G.setColor(1, 1, 1, 1)
   end
 

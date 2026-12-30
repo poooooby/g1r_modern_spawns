@@ -70,6 +70,24 @@ return function(S, deps)
     return World
   end
 
+  -- The palette a picture of shades is coloured by, or nil (it is in true colour): the species' own,
+  -- as its battle picture has, not the grey of the cart's window.
+  local GbcPalette = S.engine("src.render.GbcPalette")
+  local Palettes = S.engine("src.world.gen2.Palettes")
+  local colorsFor = {}
+  local function colorsOf(w)
+    local p = cur and cur.picker
+    local own = w.pokePicTrueColor
+    if p and p.lastImg and p.lastTrue ~= nil then own = p.lastTrue end
+    if own and GbcPalette and GbcPalette.mode == "gbc" then return nil end
+    local id = w.pokePicName
+    if id and colorsFor[id] == nil then
+      local ok, c = pcall(function() return Palettes.monColors(w.palettes, id) end)
+      colorsFor[id] = ok and c or false
+    end
+    return colorsFor[id] or w.pokePicColors
+  end
+
   local host = {}
   function host.apply(p, entry)
     local w = cur and cur.world
@@ -78,10 +96,11 @@ return function(S, deps)
     local last = p.lastImg or w.pokePic
     p.prevImg = last
     p.prevKey = last ~= w.pokePic and w.pokePicName or nil
+    p.prevColors = colorsOf(w)
     local ok = pcall(w.showPokePic, w, entry.species)
     if not ok then p.prevImg = nil end
     w.pokePicImage = w.pokePic
-    p.lastImg = nil
+    p.lastImg, p.lastTrue = nil, nil
     if S.View then S.View.measure(w.pokePic) end
   end
   function host.cry(p, entry)
@@ -110,7 +129,11 @@ return function(S, deps)
     end
     -- whatever the window draws as its picture this frame (a sprite pack swaps in its own)
     w.pokePicImage = w.pokePic
-    local function isPic(img) return img ~= nil and img == w.pokePic end
+    local function isPic(img)
+      if img == nil or img ~= w.pokePic then return false end
+      p.lastTrue = w.pokePicTrueColor and true or false -- (a sprite pack's frame may be, the cart's isn't)
+      return true
+    end
     w.draw = function(self, ...)
       return S.View.withSlide(p, isPic, BOX, place, W.draw, self, ...)
     end
@@ -125,19 +148,29 @@ return function(S, deps)
 
   -- ------------------------------------------------------------- the card
 
-  H.LAYOUT = { ui = { w = 160, h = 144 }, style = "gb",
-               card = { cx = (POKEPIC.left + POKEPIC.w / 2) * 8, bottom = POKEPIC.top * 8 - 2, minW = 48 },
-               column = { x = (POKEPIC.left + POKEPIC.w) * 8 + 2, cy = (POKEPIC.top + POKEPIC.h / 2) * 8 } }
+  -- over the picture's window (48..120, 32..112)
+  local PIC = { cx = (POKEPIC.left + POKEPIC.w / 2) * 8, cy = 60, scale = 1 }
+  H.LAYOUT = { ui = { w = 160, h = 144 }, unit = 0.8, box = { x = 47, y = 23, w = 74, h = 90 }, pic = PIC,
+               nameY = 97, ticksY = 105, keys = { x = 124, cy = 66, size = 18 } }
+  -- the cart's picture is shades, coloured by the species' palette as the window does (World:draw)
+  local function paint(fn, colors)
+    if colors and GbcPalette then GbcPalette.with(colors, fn) else fn() end
+  end
+  PIC.paint = paint
 
   function H.layout(p)
     local w = cur and cur.world
-    if not (w and w.pokePic and w.waitButton) then return nil end
+    if not (w and w.pokePic and (w.waitButton or p.locked)) then return nil end
+    local img = p.lastImg or w.pokePic
+    PIC.img, PIC.key = img, img ~= w.pokePicImage and w.pokePicName or nil
+    PIC.prevImg, PIC.prevKey = p.prevImg, p.prevKey
+    PIC.arg, PIC.prevArg = colorsOf(w), p.prevColors
     return H.LAYOUT
   end
 
   function H.canStep(p)
     local w = cur and cur.world
-    return w ~= nil and w.waitButton ~= nil
+    return w ~= nil and w.waitButton ~= nil and not p.locked
   end
 
   -- ------------------------------------------------------------- the script
@@ -171,12 +204,20 @@ return function(S, deps)
       return r
     end
     if not cur then return nextFn(ctx, name, args, cmd) end
+    if cur.waited and not cur.picker.closed then
+      local ok, r = pcall(nextFn, ctx, name, args, cmd)
+      if name == "closepokepic" or not (cur.world and cur.world.pokePic) then
+        cur.picker:close()
+        detach()
+      end
+      if not ok then error(r, 0) end
+      return r
+    end
     if name == "waitbutton" and not cur.waited then
       cur.waited = true
       local ok, r = pcall(nextFn, ctx, name, args, cmd)
       cur.entry = cur.picker:entry()
-      cur.picker:close()
-      detach()
+      cur.picker:lock() -- (until the cart's window goes, the next command)
       if not ok then error(r, 0) end
       return r
     end

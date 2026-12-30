@@ -1,19 +1,20 @@
--- STARTER CHOICE, the look: a region card above the Pokemon and a slim column beside it with
--- the up/down arrows and one dot per region, drawn over the game at window resolution (crisp
--- at any size) but in game pixels, so they sit on the game's own screen like part of it. The
--- picture's slide is drawn inside the game's own frame (hosts call View.slide), so it keeps the
--- game's palette and the picture's window.
---
--- Motion follows WoobleOS (wooble_os src/ui_kit.lua, same author): outCubic / outBack easing,
--- a 0.2 s rise-and-fade in, the word swiping the way the list moved, the pressed arrow nudging.
+-- STARTER CHOICE, the look: WoobOS's box, lettering and keys (src/look/), in the ball's element --
+-- tall grass, flames or water moving behind the Pokemon. Drawn over the game at window resolution
+-- but placed in the game's own pixels, so it sits on the screen like part of it.
+--   stage   the picture's window: the region on a plate across its top, the Pokemon in the scene, its
+--           name, a tick per region, and an up and a down key beside it
+--   label   Birch's bag: the same box in place of the hovered ball's label (kind, name, ticks)
+-- The game keeps drawing its own window underneath (withSlide centres and slides the picture there),
+-- so a look that can't be drawn leaves the game's screen as it was.
 -- Nothing is allocated while drawing (no table literals or closures per frame).
 
 return function(S, deps)
   local mod = deps.mod
-  local T = S.T
+  local T, Look = S.T, deps.Look
   local V = {}
 
   local G = love and love.graphics
+  local K
 
   -- ------------------------------------------------------------- easing
 
@@ -25,59 +26,6 @@ return function(S, deps)
     return t * t * ((c + 1) * t + c) + 1
   end
   V.outCubic, V.outBack = outCubic, outBack
-
-  -- ------------------------------------------------------------- colours
-
-  local function hex(h)
-    return { tonumber(h:sub(1, 2), 16) / 255, tonumber(h:sub(3, 4), 16) / 255, tonumber(h:sub(5, 6), 16) / 255 }
-  end
-  -- the ball's type, Pokemon-style
-  V.ACCENT = { grass = hex("4FAE4A"), fire = hex("EE6C2E"), water = hex("3B8EE3") }
-  -- the frames: a Game Boy text box (Red/Blue, Gold/Silver/Crystal) or a Game Boy Advance one
-  V.STYLES = {
-    gb = { bg = hex("F8F8F8"), border = hex("202020"), ink = hex("202020"), soft = hex("A8A8A8") },
-    gba = { bg = hex("F8F8F8"), border = hex("5A6273"), ink = hex("383838"), soft = hex("B8BCC4") },
-  }
-
-  local BLACK = { 0, 0, 0 }
-  local function setc(c, a)
-    G.setColor(c[1], c[2], c[3], a or 1)
-  end
-
-  -- ------------------------------------------------------------- the font
-
-  -- WoobNav's HGSS pixel faces (assets/fonts), drawn at whole game pixels
-  local font, fontTried
-  local function getFont()
-    if fontTried then return font end
-    fontTried = true
-    pcall(function()
-      local glyphs = load(mod:read("assets/fonts/glyphs.lua"))()
-      local bytes = mod:read("assets/fonts/hgss_small_font.png")
-      local data = love.image.newImageData(love.filesystem.newFileData(bytes, "hgss_small_font.png"))
-      font = G.newImageFont(data, glyphs)
-      font:setFilter("nearest", "nearest")
-      local okJ, ja = pcall(function() return load(mod:read("assets/fonts/ja_glyphs.lua"))() end)
-      if okJ and type(ja) == "string" then
-        local jb = mod:read("assets/fonts/ja_small.png")
-        local jd = love.image.newImageData(love.filesystem.newFileData(jb, "ja_small.png"))
-        local jf = G.newImageFont(jd, ja)
-        jf:setFilter("nearest", "nearest")
-        font:setFallbacks(jf)
-      end
-    end)
-    return font
-  end
-  V.getFont = getFont
-  V.FONT_H = 11 -- the small face's line; capitals sit on rows 2..8
-  local CAP_TOP, CAP_H = 2, 7
-
-  local function textWidth(s)
-    local f = getFont()
-    if f then return f:getWidth(s) end
-    return #s * 5
-  end
-  V.textWidth = textWidth
 
   -- ------------------------------------------------------------- words
 
@@ -118,57 +66,115 @@ return function(S, deps)
     draw(img, q, x, y + r0 * ay, 0, sx, sy)
   end
 
-  -- How far a picture's Pokemon sits below its frame's middle, in image pixels (the carts seat
-  -- every front picture on the frame's floor): measured once per image from its opaque rows.
-  -- Measure in an update, never mid-draw (it draws to a canvas of its own).
-  --   key: what the offset is kept under (default the image; a species for an animated picture,
-  --   whose every frame is another canvas)
-  local centre = setmetatable({}, { __mode = "k" })
-  local centreBy = {}
-  function V.measure(img, key)
-    if not (G and img) then return end
-    if key ~= nil and centreBy[key] ~= nil then return end
-    if key == nil and centre[img] ~= nil then return end
-    if key ~= nil then centreBy[key] = 0 else centre[img] = 0 end
-    local blank = false
-    local ok, dy = pcall(function()
-      local iw, ih = img:getDimensions()
-      -- DPI 1, said outright: a canvas left to its default takes the screen's DPI scale (about 3
-      -- on a phone), and its pixels would no longer be the picture's rows
-      local c = G.newCanvas(iw, ih, { dpiscale = 1 })
-      G.push("all")
-      G.setCanvas(c)
-      G.clear(0, 0, 0, 0)
-      G.origin()
-      G.setColor(1, 1, 1, 1)
-      G.draw(img, 0, 0)
-      G.pop()
-      local data = c:newImageData()
-      -- (rows read back in the data's own pixels, counted in the picture's)
-      local dw, dh = data:getDimensions()
-      local top, bottom
-      for y = 0, dh - 1 do
-        for x = 0, dw - 1 do
-          local _, _, _, a = data:getPixel(x, y)
-          if a > 0.1 then
-            top = top or y
-            bottom = y
-            break
-          end
+  -- Where a picture's Pokemon sits in its frame, from its opaque pixels: how far its middle is off
+  -- the frame's (the carts seat every front picture on the frame's floor) and how tall it is, in
+  -- image pixels. A still picture is read once. An animated one, whose every frame is another image,
+  -- is read by species over its first seconds and the middle reading kept: its resting pose, not the
+  -- hop it happened to be in.
+  -- Best called in an update (it draws to a canvas of its own).
+  --   key: the species of an animated picture ; nil: the image is the picture
+  local SAMPLES, EVERY = 24, 0.09
+  local byImage, byKey = setmetatable({}, { __mode = "k" }), {}
+
+  -- -> dx, dy, height ; nil while nothing is drawn in it yet
+  local function read(img)
+    local iw, ih = img:getDimensions()
+    -- DPI 1, said outright: a canvas left to its default takes the screen's DPI scale (about 3
+    -- on a phone), and its pixels would no longer be the picture's rows
+    local c = G.newCanvas(iw, ih, { dpiscale = 1 })
+    G.push("all")
+    G.setCanvas(c)
+    G.clear(0, 0, 0, 0)
+    G.origin()
+    G.setScissor()
+    G.setShader()
+    G.setBlendMode("alpha")
+    G.setColor(1, 1, 1, 1)
+    G.draw(img, 0, 0)
+    G.pop()
+    local data = c:newImageData()
+    c:release()
+    -- (read back in the data's own pixels, counted in the picture's)
+    local dw, dh = data:getDimensions()
+    local top, bottom, left, right
+    for y = 0, dh - 1 do
+      for x = 0, dw - 1 do
+        local _, _, _, a = data:getPixel(x, y)
+        if a > 0.1 then
+          top, bottom = top or y, y
+          left, right = math.min(left or x, x), math.max(right or x, x)
         end
       end
-      c:release()
-      if not top then blank = true return 0 end
-      local s = ih / dh
-      return math.floor(ih / 2 - (top + bottom + 1) * s / 2)
-    end)
-    dy = ok and tonumber(dy) or 0
-    if blank then dy = nil end -- not drawn yet: measured again next time
-    if key ~= nil then centreBy[key] = dy else centre[img] = dy end
+    end
+    if not top then return nil end
+    local sx, sy = iw / dw, ih / dh
+    return math.floor(iw / 2 - (left + right + 1) * sx / 2), math.floor(ih / 2 - (top + bottom + 1) * sy / 2),
+      (bottom + 1 - top) * sy
+  end
+
+  local function middle(list)
+    local t = {}
+    for i = 1, #list do t[i] = list[i] end
+    table.sort(t)
+    return t[math.floor((#t + 1) / 2)]
+  end
+
+  -- WoobleSpritePack says where its Pokemon stand (Compat.restBox): right from the first frame, and
+  -- no pixels read. Kept by species, or by image; `asked` holds the images that aren't the pack's.
+  local exactKey, exactImg, asked = {}, setmetatable({}, { __mode = "k" }), setmetatable({}, { __mode = "k" })
+  V.useRestBox = true -- (the probe turns it off to check the sampling)
+  local function exact(img, key)
+    if not V.useRestBox then return nil end
+    local r
+    if key ~= nil then r = exactKey[key] else r = img and exactImg[img] end
+    if r or not img or asked[img] or not (S.Compat and S.Compat.restBox) then return r end
+    local left, top, right, bottom = S.Compat.restBox(img)
+    if not left then
+      asked[img] = true
+      return nil
+    end
+    local iw, ih = img:getDimensions()
+    r = { sx = math.floor(iw / 2 - (left + right) / 2), sy = math.floor(ih / 2 - (top + bottom) / 2), sh = bottom - top }
+    if key ~= nil then exactKey[key] = r else exactImg[img] = r end
+    return r
+  end
+
+  function V.measure(img, key)
+    if not (G and img) or exact(img, key) then return end
+    local r = key ~= nil and byKey[key] or key == nil and byImage[img] or nil
+    local now = S.now()
+    if r and (key == nil or #r.xs >= SAMPLES or math.abs(now - r.at) < EVERY) then return end
+    if not r then
+      r = { xs = {}, ys = {}, hs = {}, at = now, seen = now }
+      if key ~= nil then byKey[key] = r else byImage[img] = r end
+    end
+    r.at = now
+    local ok, dx, dy, h = pcall(read, img)
+    if not ok then dx, dy, h = 0, 0, img:getHeight() end
+    if not dx then -- not drawn yet: read again next time
+      if key == nil then byImage[img] = nil end
+      return
+    end
+    local n = #r.xs + 1
+    r.xs[n], r.ys[n], r.hs[n] = dx, dy, h
+    r.x, r.y, r.h = middle(r.xs), middle(r.ys), middle(r.hs)
+    if n == 1 then r.sx, r.sy, r.sh = r.x, r.y, r.h end
+  end
+  local function placed(img, key)
+    local known = exact(img, key)
+    if known then return known end
+    local r = key ~= nil and byKey[key] or key == nil and img and byImage[img] or nil
+    if not (r and r.x) then return nil end
+    -- (a better reading is eased to, never jumped to)
+    local now = S.now()
+    local k = math.max(0, math.min(1, (now - r.seen) * 8))
+    r.seen = now
+    r.sx, r.sy, r.sh = r.sx + (r.x - r.sx) * k, r.sy + (r.y - r.sy) * k, r.sh + (r.h - r.sh) * k
+    return r
   end
   function V.offsetOf(img, key)
-    if key ~= nil then return centreBy[key] or 0 end
-    return img and centre[img] or 0
+    local r = placed(img, key)
+    return r and r.sy or 0
   end
 
   function V.sliding(p)
@@ -224,251 +230,199 @@ return function(S, deps)
     return a, b
   end
 
-  -- ------------------------------------------------------------- shapes
+  -- ------------------------------------------------------------- the parts (units: src/look/kit.lua)
 
-  local function rrect(mode, x, y, w, h, r)
-    G.rectangle(mode, x, y, w, h, r, r, 6)
+  function V.kit()
+    K = Look and Look.kit()
+    return K
   end
+  function V.element(ball) return Look.ELEMENT[ball] or Look.ELEMENT.grass end
 
-  -- a card: two soft shadow layers, a border, the face
-  local function card(x, y, w, h, k, style, alpha)
-    local r = 2.5 * k
-    setc(BLACK, 0.10 * alpha)
-    rrect("fill", x - 0.5 * k, y + 1 * k, w + 1 * k, h + 1.5 * k, r + k)
-    setc(BLACK, 0.20 * alpha)
-    rrect("fill", x, y + 1 * k, w, h, r)
-    setc(style.border, alpha)
-    rrect("fill", x, y, w, h, r)
-    setc(style.bg, alpha)
-    rrect("fill", x + k, y + k, w - 2 * k, h - 2 * k, math.max(0, r - k))
-  end
-
-  local tri = {}
-  local function triangle(cx, cy, size, up, k)
-    local hw, hh = size * k, size * 0.62 * k
-    if up then
-      tri[1], tri[2] = cx, cy - hh
-      tri[3], tri[4] = cx + hw, cy + hh
-      tri[5], tri[6] = cx - hw, cy + hh
-    else
-      tri[1], tri[2] = cx, cy + hh
-      tri[3], tri[4] = cx - hw, cy - hh
-      tri[5], tri[6] = cx + hw, cy - hh
+  -- the shown entry's place in the list, on its way from the last one
+  local function placeOf(p, slide)
+    if slide < 1 and p.prev then
+      for i = 1, #p.list do
+        if p.list[i] == p.prev then return i + (p.idx - i) * outBack(slide) end
+      end
     end
-    G.polygon("fill", tri)
+    return p.idx
+  end
+
+  -- a word and the one before it, swiping the way the list moved inside its own row
+  --   how(word, y, a): draws it with its middle on y
+  local function swipe(now, was, x, y, w, h, dir, e, a, how, c)
+    if was and e < 1 and was ~= now then
+      K.clip(x, y - h / 2, w, h)
+      how(was, x, y - dir * h * e, w, c, a * (1 - e) ^ 2)
+      how(now, x, y + dir * h * (1 - e), w, c, a * e)
+      K.clip()
+    else
+      how(now, x, y, w, c, a)
+    end
+  end
+  local PLATE_SIZE = 7.6
+  local function plateWord(s, x, cy, w, c, a) K.word(s, x, cy, PLATE_SIZE, c, "center", w, w - 8, false, a) end
+  local function nameWord(s, x, cy, w, c, a) K.word(s, x, cy, 10, c, "center", w, w - 6, false, a) end
+  local function kindWord(s, x, cy, w, c, a)
+    local size = 7
+    while size > 5 and K.width(s, size) > w do size = size - 0.5 end
+    K.text(s, x, cy - size * 0.62, size, K.ink, "center", w, a)
+  end
+  V.nameWord = nameWord
+
+  -- the region's plate, across the top edge of a box: its middle on cx, no wider than maxW
+  function V.plate(region, was, cx, y, maxW, c, dir, e, a)
+    local w = math.min(K.words.width(region, PLATE_SIZE) + 24, maxW)
+    if was and e < 1 then
+      local w0 = math.min(K.words.width(was, PLATE_SIZE) + 24, maxW)
+      w = w0 + (w - w0) * e
+    end
+    local x = cx - w / 2 - (K.retro() and 0 or 3)
+    K.plateBox(x, y, w, c, a)
+    swipe(region, was, x + 2, y + K.PLATE_H / 2, w - 4, K.PLATE_H - 1, dir, e, a, plateWord, c)
+  end
+
+  -- a picture centred on (cx, cy), cut to the rows [top, bottom): window pixels a picture pixel `s`
+  --   paint(fn): draws through the game's palette, where the picture is only its shades
+  --   room: rows it has (picture pixels); a taller Pokemon is drawn smaller
+  local P = {}
+  local function put()
+    G.setColor(1, 1, 1, P.a)
+    cropped(G.draw, 3, P.img, P.x, P.y, P.sx, P.s, P.top, P.bottom)
+  end
+  function V.picture(img, key, cx, cy, s, flip, top, bottom, a, paint, arg, room)
+    local iw, ih = img:getDimensions()
+    local r = placed(img, key)
+    local dx, dy = r and r.sx or 0, r and r.sy or 0
+    if room and r and r.sh > room then s = s * room / r.sh end
+    P.img, P.s, P.sx, P.a, P.top, P.bottom = img, s, flip and -s or s, a, top, bottom
+    P.x = math.floor(cx + (flip and iw or -iw) * s / 2 + dx * P.sx + 0.5)
+    P.y = math.floor(cy - ih * s / 2 + dy * s + 0.5)
+    if paint then paint(put, arg) else put() end
+  end
+
+  local BOX, KEY = { bw = 2.4 }, { rad = 6 }
+  function V.box(x, y, w, h, el, a, strong)
+    BOX.scene, BOX.c1, BOX.c2 = el.scene, el.c1, el.c2
+    BOX.reach, BOX.strong = w * 1.8, strong or (K.isDark() and 0.62 or 0.5) -- (the scene right across it)
+    K.box(x, y, w, h, 7, el.edge, a, BOX)
+  end
+
+  -- the up and the down key, one over the other: { x, y, w, h } of the pair kept for taps
+  V.pair = { 0, 0, 0, 0 }
+  function V.keys(p, x, cy, size, c, a, now, gap)
+    gap = gap or 4
+    local y = cy - size - gap / 2
+    for i = -1, 1, 2 do
+      local since = now - p.press[i < 0 and "up" or "down"]
+      KEY.a = a
+      KEY.press = since >= 0 and since < 0.2 and (since < 0.07 and 1 or 1 - (since - 0.07) / 0.13) or 0
+      local ky = i < 0 and y or y + size + gap
+      local drop = K.key(x, ky, size, size, c, KEY)
+      K.arrow(x + size / 2, ky + size / 2 + drop, size * 0.27, i, c, a, true)
+    end
+    local r = V.pair
+    r[1], r[2], r[3], r[4] = x, y, size, size * 2 + gap
   end
 
   -- ------------------------------------------------------------- drawing
 
-  local scissor = {}
-  local function pushScissor(x, y, w, h)
-    scissor[1], scissor[2], scissor[3], scissor[4] = G.getScissor()
-    G.intersectScissor(math.floor(x), math.floor(y), math.max(0, math.ceil(w)), math.max(0, math.ceil(h)))
-  end
-  local function popScissor()
-    if scissor[1] then G.setScissor(scissor[1], scissor[2], scissor[3], scissor[4])
-    else G.setScissor() end
+  local SWEEP = 0.7
+  -- the light crossing, as it opens and as a region comes up (window x)
+  function V.light(p, now, x, w)
+    local since = now - math.max(p.openedAt + 0.1, p.changedAt)
+    K.sweep = since >= 0 and since < SWEEP and x + (w + 80 * K.sc) * (since / SWEEP) - 20 * K.sc or nil
   end
 
-  local function drawText(s, x, y, k, c, alpha)
-    local f = getFont()
-    if not f then return end
-    setc(c, alpha)
-    local prev = G.getFont()
-    G.setFont(f)
-    G.print(s, math.floor(x + 0.5), math.floor(y + 0.5), 0, k, k)
-    if prev then G.setFont(prev) end
-  end
-
-  -- The card and the column for picker `p` and the host's layout, mapped to the window by `m`
-  -- ({ x, y, k }: window = x + gamePx * k).
-  V.arrowRect = { 0, 0, 0, 0 }
+  -- The picker over the host's layout (game pixels), mapped to the window by `m` ({ x, y, k }):
+  --   { ui = { w, h }, unit (game pixels a unit of the kit), box = { x, y, w, h },
+  --     textW (the words' part of the box, from its left; all of it), keys = { x, cy, size, gap } | nil,
+  --     pic = { cx, cy, img, key, prevImg, prevKey, scale, flip, paint, arg, prevArg, room } | nil,
+  --     nameY, ticksY, kind + kindY (rows) | nil, since + fade (when it comes up, over how long) | nil }
+  V.keysLive = false
   function V.draw(p, lay, m)
-    V.arrowsLive = false
-    if not (G and p and lay) then return end
-    local k = m.k
+    V.keysLive = false
+    if not (G and p and lay and V.kit()) then return end
     local now = S.now()
-    local style = V.STYLES[lay.style or "gb"] or V.STYLES.gb
-    local accent = V.ACCENT[p.ball] or style.ink
-    local appear = outCubic((now - p.openedAt) / 0.2)
-    local alpha = appear * (lay.alpha or 1)
-    if alpha <= 0.01 then return end
-    local lift = (1 - appear) * 4 * k
+    local a = outCubic((now - (lay.since or p.openedAt)) / (lay.fade or 0.2))
+    if a <= 0.01 then return end
+    local u = lay.unit or 1
     local slide = p:slide()
-    local e = outCubic(slide)
-    local dir = p.dir >= 0 and 1 or -1
+    local e, dir = outCubic(slide), p.dir >= 0 and 1 or -1
+    local el = V.element(p.ball)
+    local c = el.edge
+    local b = lay.box
+    local x, y, w, h = b.x / u, b.y / u, b.w / u, b.h / u
 
     G.push("all")
     G.origin()
+    K.frame(m.k * u, m.x, m.y, now)
+    V.light(p, now, K.X(x), w * K.sc)
+    V.box(x, y, w, h, el, a)
 
-    -- the region card, centred above the picture
-    if lay.card then
-      local entry = p:entry()
-      local name = V.regionName(entry.gen)
-      local prevName = (slide < 1 and p.prev) and V.regionName(p.prev.gen) or nil
-      local tw = textWidth(name)
-      if prevName then tw = tw + (textWidth(prevName) - tw) * (1 - e) end
-      local n = p:count()
-      local tall = lay.card.tall
-      local w = math.max(lay.card.minW or 40, tw + 12, tall and (n - 1) * 4 + 12 or 0)
-      local h = CAP_H + 7 + (tall and 5 or 0)
-      local gx = lay.card.cx - w / 2
-      local gy = lay.card.bottom - h
-      local x, y = m.x + gx * k, m.y + gy * k + lift
-      card(x, y, w * k, h * k, k, style, alpha)
-      if tall then
-        -- the dots inside the card, under the name: the shown region in the type's colour
-        local dy = y + (h - 4) * k
-        local x0 = x + (w * k - (n - 1) * 4 * k) / 2
-        local pos = p.idx
-        if slide < 1 and p.prev then
-          for i, it in ipairs(p.list) do
-            if it == p.prev then pos = i + (p.idx - i) * outBack(slide) break end
-          end
-        end
-        for i = 1, n do
-          setc(style.soft, alpha)
-          G.circle("fill", x0 + (i - 1) * 4 * k, dy, 0.9 * k, 8)
-        end
-        setc(accent, alpha)
-        G.circle("fill", x0 + (pos - 1) * 4 * k, dy, 1.4 * k, 10)
-      end
-      -- arrows beside the card (in place of the column): a slim chip with up over down
-      local side = lay.card.arrows
-      if side then
-        local cw = 9
-        local cx0 = side == "left" and gx - cw - 2 or gx + w + 2
-        if side ~= "left" and lay.ui and cx0 + cw > lay.ui.w then cx0 = gx - cw - 2 end
-        if cx0 < 0 then cx0 = gx + w + 2 end
-        local ax, ay = m.x + cx0 * k, y
-        card(ax, ay, cw * k, h * k, k, style, alpha)
-        local acx = ax + cw * k / 2
-        local bob = (math.sin(now * math.pi * 2 / 1.2) * 0.5 + 0.5) * 0.5 * k
-        for i = 1, 2 do
-          local up = i == 1
-          local pressed = now - p.press[up and "up" or "down"]
-          local hit = pressed < 0.22 and (1 - outCubic(pressed / 0.22)) or 0
-          local cy = up and (ay + h * k * 0.3 - bob - hit * k) or (ay + h * k * 0.7 + bob + hit * k)
-          if hit > 0 then
-            G.setColor(style.ink[1] + (accent[1] - style.ink[1]) * hit, style.ink[2] + (accent[2] - style.ink[2]) * hit,
-              style.ink[3] + (accent[3] - style.ink[3]) * hit, alpha)
-          else
-            setc(style.ink, alpha)
-          end
-          triangle(acx, cy, 2.2, up, k)
-        end
-        local r = V.arrowRect
-        r[1], r[2], r[3], r[4] = ax, ay, cw * k, h * k
-        V.arrowsLive = true
-      end
-      -- the ball's type: a band inside the top edge
-      setc(accent, alpha)
-      G.rectangle("fill", x + 2 * k, y + k, (w - 4) * k, k)
-      -- the name, swiping the way the list moved
-      pushScissor(x + k, y + 2 * k, (w - 2) * k, (h - 3) * k)
-      local ty = y + (3 - CAP_TOP + 0.5) * k
-      if prevName then
-        local off = (CAP_H + 4) * k
-        local nw, pw = textWidth(name), textWidth(prevName)
-        drawText(prevName, x + (w * k - pw * k) / 2, ty - dir * off * e, k, style.ink, alpha * (1 - e))
-        drawText(name, x + (w * k - nw * k) / 2, ty + dir * off * (1 - e), k, style.ink, alpha * e)
+    -- the Pokemon: the last one leaving, the next arriving, inside the frame
+    local pic = lay.pic
+    if pic and pic.img then
+      local s, cx, cy = pic.scale * m.k, m.x + pic.cx * m.k, m.y + pic.cy * m.k
+      local top, bottom = K.Y(y + 3), K.Y(y + h - 2.6)
+      local go = (bottom - top) * 0.55 * dir -- (fading as they go: neither crosses the name plainly)
+      if slide < 1 and pic.prevImg then
+        V.picture(pic.prevImg, pic.prevKey, cx, cy - go * e, s, pic.flip, top, bottom, a * (1 - e) ^ 2, pic.paint, pic.prevArg, pic.room)
+        V.picture(pic.img, pic.key, cx, cy + go * (1 - e), s, pic.flip, top, bottom, a * e * e, pic.paint, pic.arg, pic.room)
       else
-        drawText(name, x + (w * k - textWidth(name) * k) / 2, ty, k, style.ink, alpha)
+        V.picture(pic.img, pic.key, cx, cy, s, pic.flip, top, bottom, a, pic.paint, pic.arg, pic.room)
       end
-      popScissor()
     end
 
-    -- the column: up arrow, a dot per region, down arrow
-    if lay.column then
+    local entry, prev = p:entry(), slide < 1 and p.prev or nil
+    w = lay.textW and lay.textW / u or w
+    if lay.kind then swipe(lay.kind, nil, x + 5, lay.kindY / u, w - 10, 10, dir, e, a, kindWord) end
+    if lay.nameY then swipe(entry.name, prev and prev.name, x + 4, lay.nameY / u, w - 8, 13, dir, e, a, nameWord, c) end
+    if lay.ticksY then
       local n = p:count()
-      local gap = n > 7 and 3 or 4
-      local dotsH = (n - 1) * gap
-      local colW = 9
-      local colH = dotsH + 22
-      local gx = lay.column.x
-      local gy = lay.column.cy - colH / 2
-      local x, y = m.x + gx * k, m.y + gy * k + lift
-      card(x, y, colW * k, colH * k, k, style, alpha)
-      local cx = x + colW * k / 2
-      -- arrows bob apart gently; the pressed one nudges its way and takes the type's colour
-      local bob = (math.sin(now * math.pi * 2 / 1.2) * 0.5 + 0.5) * 0.75 * k
-      for i = 1, 2 do
-        local up = i == 1
-        local pressed = now - p.press[up and "up" or "down"]
-        local hit = pressed < 0.22 and (1 - outCubic(pressed / 0.22)) or 0
-        local ay = up and (y + 5 * k - bob - hit * 1.5 * k) or (y + colH * k - 5 * k + bob + hit * 1.5 * k)
-        if hit > 0 then
-          G.setColor(style.ink[1] + (accent[1] - style.ink[1]) * hit, style.ink[2] + (accent[2] - style.ink[2]) * hit,
-            style.ink[3] + (accent[3] - style.ink[3]) * hit, alpha)
-        else
-          setc(style.ink, alpha)
-        end
-        triangle(cx, ay, 2.5, up, k)
-      end
-      -- the dots: the shown region in the type's colour, sliding along
-      local top = y + 11 * k
-      local pos = p.idx
-      if slide < 1 and p.prev then
-        local from
-        for i, it in ipairs(p.list) do if it == p.prev then from = i break end end
-        if from then pos = from + (p.idx - from) * outBack(slide) end
-      end
-      for i = 1, n do
-        setc(style.soft, alpha)
-        G.circle("fill", cx, top + (i - 1) * gap * k, 0.9 * k, 8)
-      end
-      setc(accent, alpha)
-      G.circle("fill", cx, top + (pos - 1) * gap * k, 1.4 * k, 10)
+      local tw = math.min(5.4, (w - 22) / n - 1.6)
+      K.ticks(x + (w + n * (tw + 1.6) - 1.6) / 2, lay.ticksY / u, n, placeOf(p, slide), c, a, tw)
     end
+    V.plate(V.regionName(entry.gen), prev and V.regionName(prev.gen), x + w / 2, y - 7, w - 6, c, dir, e, a)
 
+    if lay.keys and not p.locked then
+      V.keys(p, lay.keys.x / u, lay.keys.cy / u, lay.keys.size, c, a, now, lay.keys.gap)
+      V.keysLive = true
+    end
     G.pop()
   end
 
   -- ------------------------------------------------------------- the frame
 
-  -- the window's rectangle for the arrows (touch): { up = {x,y,w,h}, down = {...} } or nil
+  -- the window's rectangles for the keys (touch), and whether they are up
   V.hits = { up = { 0, 0, 0, 0 }, down = { 0, 0, 0, 0 } }
   local hitsLive = false
 
   local function frame(game, vp)
+    hitsLive = false
     local p = S.active
-    if not (p and not p.closed and S.Host and S.Host.layout) then
-      hitsLive = false
-      return
-    end
+    if not (p and not p.closed and S.Host and S.Host.layout) then return end
     -- a WoobleOS layer on top owns the screen: nothing of ours over it
-    if S.Compat and S.Compat.woobBusy(game) then
-      hitsLive = false
-      return
-    end
+    if S.Compat and S.Compat.woobBusy(game) then return end
     local ok, lay = pcall(S.Host.layout, p, game)
-    if not ok or not lay then
-      hitsLive = false
-      return
-    end
+    if not ok or not lay then return end
     local m = S.Compat and S.Compat.mapper(game, vp, lay.ui.w, lay.ui.h)
     if not m then return end
-    V.draw(p, lay, m)
-    if lay.column then
-      -- generous touch targets: the column's upper and lower halves, padded
-      local n = p:count()
-      local colH = (n - 1) * (n > 7 and 3 or 4) + 22
-      local x = m.x + (lay.column.x - 6) * m.k
-      local y = m.y + (lay.column.cy - colH / 2 - 6) * m.k
-      local w, h = 21 * m.k, (colH / 2 + 6) * m.k
-      local u, d = V.hits.up, V.hits.down
-      u[1], u[2], u[3], u[4] = x, y, w, h
-      d[1], d[2], d[3], d[4] = x, y + h, w, h
+    local depth = G.getStackDepth and G.getStackDepth()
+    local okD, err = pcall(V.draw, p, lay, m)
+    if not okD then
+      while depth and G.getStackDepth() > depth do G.pop() end
+      error(err, 0)
+    end
+    if V.keysLive then
+      -- each key, padded: a generous touch target
+      local r, pad = V.pair, 5
+      local x, y = K.X(r[1] - pad), K.Y(r[2] - pad)
+      local w, h = (r[3] + pad * 2) * K.sc, (r[4] / 2 + pad) * K.sc
+      local up, dn = V.hits.up, V.hits.down
+      up[1], up[2], up[3], up[4] = x, y, w, h
+      dn[1], dn[2], dn[3], dn[4] = x, y + h, w, h
       hitsLive = true
-    elseif V.arrowsLive then
-      -- the chip beside the card: its upper and lower halves, padded
-      local r, pad = V.arrowRect, 4 * m.k
-      local u, d = V.hits.up, V.hits.down
-      u[1], u[2], u[3], u[4] = r[1] - pad, r[2] - pad, r[3] + 2 * pad, r[4] / 2 + pad
-      d[1], d[2], d[3], d[4] = r[1] - pad, r[2] + r[4] / 2, r[3] + 2 * pad, r[4] / 2 + pad
-      hitsLive = true
-    else
-      hitsLive = false
     end
   end
 

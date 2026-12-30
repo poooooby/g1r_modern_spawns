@@ -188,6 +188,44 @@ GV.get = realGet
 while Setup.session and not Setup.session.closing do press("a") end
 press("a")
 
+-- ------- a choice's own key, and the rows they stand in
+
+Setup.open()
+s = Setup.session
+while s:page() ~= "spawn_mode" do s:next() end
+local list = s.choices.spawn_mode
+T.check(s:choose(list[1].value) or s.values.spawn_mode == list[1].value, "a key picks its choice")
+T.eq(s:choose(list[1].value), false, "the same key again changes nothing")
+T.eq(s:choose("nonsense"), false, "no such choice")
+T.eq(s:moveRow(1), false, "keys in one row: down does nothing")
+s.cols = 2
+T.eq(s:moveRow(1) and s.values.spawn_mode, list[3].value, "two by two: down is the key under it")
+T.eq(s:moveRow(1), false, "none under the last row")
+T.eq(s:moveRow(-1) and s.values.spawn_mode, list[1].value, "and up is back")
+s:next()
+T.eq(s.cols, nil, "a page turned: its own rows")
+Setup.close()
+
+-- ------- the theme: Retro on Red to Crystal, the modern look on Gen 3, light or dark as WoobOS is
+
+for _, c in ipairs({ { 1, nil, "retro" }, { 1, "dark", "retroDark" }, { 2, "oled", "retroDark" }, { 2, "light", "retro" },
+    { 3, nil, "light" }, { 3, "retro", "light" }, { 3, "retroDark", "dark" }, { 3, "oled", "oled" } }) do
+  local wos = c[2] and { exports = { _test = { kit = { themeName = function() return c[2] end } } } } or nil
+  local L = dofile(H.MOD and H.MOD .. "/src/look/init.lua" or "mods/modern_spawns/src/look/init.lua")(
+    { mod = { generation = c[1], find = function() return wos end }, load = function() end })
+  T.eq(L.theme(), c[3], "Gen " .. c[1] .. " with WoobOS " .. tostring(c[2]))
+end
+
+-- ------- where the box goes: whole on any screen, clear of a notch
+
+for _, c in ipairs({ { 1024, 768 }, { 1920, 1080 }, { 640, 480 }, { 480, 432 }, { 400, 866 }, { 800, 360, { 40, 0, 720, 345 } },
+    { 720, 1280, { 0, 60, 720, 1180 } } }) do
+  local ww, wh, safe = c[1], c[2], c[3] or { 0, 0, c[1], c[2] }
+  local sc, x, y, w, h = Setup.View.place(ww, wh, c[3], 0, 0, ww, ww * 2 / 3)
+  T.check(x >= safe[1] and x + w * sc <= safe[1] + safe[3] and y - 7 * sc >= safe[2] and y + (h + 2.4) * sc <= safe[2] + safe[4],
+    ww .. "x" .. wh .. ": the box is inside")
+end
+
 -- ------- words
 
 local View = Setup.View

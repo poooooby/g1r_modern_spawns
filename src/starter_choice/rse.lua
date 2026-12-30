@@ -189,6 +189,10 @@ return function(S, deps)
   slot.beforeFrame = function(screen, inp)
     if not (cur and cur.screen == screen) then return end
     measureCards()
+    if screen.mon and S.View and Pokemon then
+      local ok, pic = pcall(Pokemon.frontPic, screen.mon.species, nil, nil, nil, "overworld")
+      if ok and type(pic) == "table" and pic.image then S.View.measure(pic.image, screen.mon.species) end
+    end
     local ball = SEL_BALL[screen.selection]
     local p = ball and pickerFor(ball)
     if not p then return end
@@ -243,13 +247,14 @@ return function(S, deps)
 
   -- ------------------------------------------------------------- the card
 
-  -- the card above the label, taller, its dots inside and the arrows beside it (no column on
-  -- this screen: the bag's balls, hand and label leave no room for one); after A, above the
-  -- Pokemon's circle without arrows
-  local LAYOUT_LABEL = { ui = { w = 240, h = 160 }, style = "gba",
-                         card = { cx = 0, bottom = 0, minW = 56, tall = true, arrows = "right" } }
-  local LAYOUT_MON = { ui = { w = 240, h = 160 }, style = "gba",
-                       card = { cx = 120, bottom = 28, minW = 56, tall = true } }
+  -- the hovered ball's label in the box, the keys inside its right end (beside it they would cover a
+  -- ball); after A the box over the Pokemon's
+  -- circle (120,64), clear of the YES/NO and the message
+  local LABEL_BOX, LABEL_KEYS = { x = 0, y = 0, w = 0, h = 40 }, { x = 0, cy = 0, size = 15, gap = 2.5 }
+  local LAYOUT_LABEL = { ui = { w = 240, h = 160 }, unit = 1, box = LABEL_BOX, keys = LABEL_KEYS }
+  local PIC = { cx = 120, cy = 54, scale = 1 }
+  local LAYOUT_MON = { ui = { w = 240, h = 160 }, unit = 1, box = { x = 79, y = 13, w = 82, h = 94 },
+                       pic = PIC, nameY = 92, ticksY = 100, fade = 0.08 }
 
   -- OmniUI's page for the bag (src/starter_choice/omni.lua)
   local model = { cards = { {}, {}, {} }, hints = "bag" }
@@ -277,14 +282,19 @@ return function(S, deps)
     if screen.state == "input" and screen.label then
       local l, t, r = screen:labelRect()
       if not l then return nil end
-      LAYOUT_LABEL.card.cx, LAYOUT_LABEL.card.bottom = (l + r) / 2, t - 2
-      -- the arrows on the side away from the ball in hand
-      local ball = screen.man and screen.man.pokeballCoords and screen.man.pokeballCoords[screen.selection + 1]
-      local bx = ball and tonumber(ball[1]) or 120
-      LAYOUT_LABEL.card.arrows = bx > (l + r) / 2 and "left" or "right"
+      local b, k = LABEL_BOX, LABEL_KEYS
+      b.x, b.y, b.w = l, t - 4, r - l
+      LAYOUT_LABEL.textW = b.w - k.size - 5
+      LAYOUT_LABEL.kind = screen.label.category
+      LAYOUT_LABEL.kindY, LAYOUT_LABEL.nameY, LAYOUT_LABEL.ticksY = b.y + 13, b.y + 24, b.y + 33
+      k.x, k.cy = l + b.w - k.size - 6, b.y + b.h / 2
       return LAYOUT_LABEL
     end
-    if screen.mon and (screen.state == "ask" or screen.state == "confirm" or screen.state == "wait_sprite") then
+    if screen.mon and (screen.state == "ask" or screen.state == "confirm") then
+      local ok, pic = pcall(Pokemon.frontPic, screen.mon.species, nil, nil, nil, "overworld")
+      PIC.img, PIC.key = ok and type(pic) == "table" and pic.image or nil, screen.mon.species
+      PIC.scale = PIC.img and 64 / math.max(PIC.img:getDimensions()) or 1
+      if LAYOUT_MON.of ~= screen.mon then LAYOUT_MON.of, LAYOUT_MON.since = screen.mon, S.now() end
       return LAYOUT_MON
     end
     return nil

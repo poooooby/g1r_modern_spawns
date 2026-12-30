@@ -1,6 +1,8 @@
 -- STARTER CHOICE alongside the display and UI mods:
 --   WoobleView (gen3-hd-sprites)  Fill Screen moves and scales the game's UI picture (Birch's
 --                                 Bag fills the window): uiMap() says where it went this frame.
+--   WoobleSpritePack (g9-battle-sprites-gen3)  restBox(image): where the Pokemon stands in one
+--                                 of its pictures, at rest.
 --   OmniUI (omni_ui, third-party) dresses the game's own screens: only its public API is used.
 --   WoobleOS (woob_os)            its scenes own the screen while they are up.
 
@@ -40,6 +42,18 @@ return function(S, deps)
     m.x = (tonumber(vp.gameX) or 0) + (gw - uiW * k) / 2
     m.y = (tonumber(vp.gameY) or 0) + (gh - uiH * k) / 2
     return m
+  end
+
+  -- ---------------------------------------------------------- WoobleSpritePack
+
+  -- the resting Pokemon's box in a picture the pack made (left, top, right, bottom in the image's
+  -- own units), or nil: another picture, no pack, or one without the export
+  function C.restBox(img)
+    local ex = exportsOf("g9-battle-sprites-gen3")
+    if not (ex and type(ex.restBox) == "function") then return nil end
+    local ok, l, t, r, b = pcall(ex.restBox, img)
+    if ok and tonumber(l) and tonumber(t) and tonumber(r) and tonumber(b) and b > t then return l, t, r, b end
+    return nil
   end
 
   -- ---------------------------------------------------------- OmniUI

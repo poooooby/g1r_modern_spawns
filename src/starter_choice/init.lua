@@ -5,7 +5,7 @@
 --
 -- Module map (all loaded through main.lua's loader; a failure leaves the game's own screen):
 --   init.lua    the lists, the picker (selection, hold-to-repeat, the cry), the saved pick
---   view.lua    the card, the arrows and the picture's slide
+--   view.lua    the box in the ball's element, its keys and the picture's slide
 --   compat.lua  WoobleView (where the game picture sits), OmniUI and WoobleOS
 --   gen1.lua    Red/Blue: Oak's Lab, the Pokedex page before the YES/NO
 --   gen2.lua    Gold/Silver/Crystal: Elm's Lab, the picture before the YES/NO
@@ -175,7 +175,7 @@ return function(deps)
 
   -- one game tick: `new` / `held` are { up = bool, down = bool }. Returns true when it moved.
   function Picker:tick(new, held)
-    if self.closed then return false end
+    if self.closed or self.locked then return false end
     local now = clock()
     local moved = false
     for _, b in ipairs({ "up", "down" }) do
@@ -207,6 +207,9 @@ return function(deps)
     if t <= 0 then return 0 end
     return t
   end
+
+  -- the choice is made (its question is up): the picture stays, the keys go
+  function Picker:lock() self.locked = true end
 
   function Picker:close()
     self.closed = true

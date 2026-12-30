@@ -56,6 +56,7 @@ tests/encounters_test.lua
 tests/woobnav_test.lua
 tests/drivers/woobnav_probe.lua
 tests/language_test.lua
+tools/look_ja_font.py
 tests/first_move_test.lua
 tests/starter_choice_test.lua
 tests/starter_choice_gen3_test.lua

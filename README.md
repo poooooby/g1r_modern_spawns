@@ -54,8 +54,8 @@ to it, like Gold, Silver and Crystal.
 ### 🎒 Choose your starter
 
 Open a ball at the professor's table and press up or down: you can look through the starters
-of every region you allow, each ball keeping its type. A card names the region, the Pokémon
-slides in, and your rival takes the starter from the same region (or the game's own, a random
+of every region you allow, each ball keeping its type. Every Pokémon steps up in front of tall
+grass, flames or water to match its ball, with its region's name above it, and your rival takes the starter from the same region (or the game's own, a random
 one, or any region you name).
 
 ➡️ [Choosing your starter, region by region](docs/starters.md)
@@ -103,7 +103,7 @@ summary for each one, in light or dark mode and in seven languages.
    art. Both work in every game, Red to Emerald.
 4. 🧭 Start a new game: the first time you can walk around, a quick setup lets you pick the
    generations, how the wild behaves, day and night, your starter and rival, and how trainers
-   play. Press left and right to choose and A to go on; you can change everything later in the
+   play. Press left and right to choose and A to go on, or just tap; you can change everything later in the
    options. Saves you already have skip it.
 
 ## ⚙️ Options
@@ -150,6 +150,8 @@ Open **OPTIONS → WOOBLESPAWNS**, the shortcut at the bottom of the game's own 
 - WoobNav: Kanto Gear's look and its pixel fonts by **AverageConsumer** (MIT); the fonts are
   BobsGame nD by Robert Matthew Pelloni (WTFPL) and scientifica by Akshay Oppiliappan (OFL 1.1),
   and Japanese uses Fusion Pixel Font by TakWolf (OFL 1.1).
+- The setup's lettering: Goldman, Rubik, Press Start 2P, Pixelify Sans and M PLUS 1p, each by its
+  own Project Authors (all OFL 1.1).
 
 ---
 

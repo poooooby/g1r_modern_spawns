@@ -113,23 +113,28 @@ return function(S, deps)
       local p = cur and cur.picker
       if not (p and MonPic.active and S.View) then return original(...) end
       refresh()
+      S.View.measure(MonPic._img, MonPic.species)
       return S.View.withSlide(p, MonPic._img, BOX, place, original, ...)
     end
   end
 
   -- ------------------------------------------------------------- the card
 
-  H.LAYOUT = { ui = { w = 240, h = 160 }, style = "gba",
-               card = { cx = 120, bottom = 22, minW = 56 },
-               column = { x = 162, cy = 64 } }
+  -- over the picture's window (80..160, 24..104), clear of the YES/NO at 160 and the message at 112
+  local PIC = { cx = 120, cy = 54 }
+  H.LAYOUT = { ui = { w = 240, h = 160 }, unit = 1, box = { x = 79, y = 13, w = 82, h = 94 }, pic = PIC,
+               nameY = 92, ticksY = 100, keys = { x = 165, cy = 60, size = 18 } }
 
   function H.layout(p)
     if not (cur and cur.picker == p and not p.closed and MonPic and MonPic.active) then return nil end
+    local img = MonPic._img
+    PIC.img, PIC.key, PIC.prevImg, PIC.prevKey = img, MonPic.species, p.prevImg, p.prevKey
+    PIC.scale = img and 64 / math.max(img:getDimensions()) or 1
     return H.LAYOUT
   end
 
   function H.canStep(p)
-    return cur ~= nil and cur.picker == p and not p.closed
+    return cur ~= nil and cur.picker == p and not (p.closed or p.locked)
   end
 
   -- ------------------------------------------------------------- the script
@@ -158,7 +163,7 @@ return function(S, deps)
       if input:wasPressed("a") or input:wasPressed("b") then
         local entry = p:entry()
         cur.entry = entry
-        p:close()
+        p:lock() -- (the picture stays up behind the question)
         if entry.species ~= cur.original then
           nextFn(modCtx, "setvar", { op = "setvar", VAR_MON, entry.species, var = VAR_MON, value = entry.species })
         end
@@ -254,6 +259,7 @@ return function(S, deps)
       local entry = cur.entry
       local r = nextFn(modCtx, op, row)
       S.record(entry)
+      cur.picker:close()
       cur = nil
       rivalVar(nextFn, modCtx)
       return r

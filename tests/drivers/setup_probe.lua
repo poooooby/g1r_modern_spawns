@@ -4,7 +4,7 @@
 -- Writes are logged, never made: the options file is never touched.
 --   SHOT_DIR=<dir> POKEPORT_GAME=red POKEPORT_VERSION=red \
 --   POKEPORT_DRIVER=mods/modern_spawns/tests/drivers/setup_probe.lua love .
--- SETUP_LANG=de: the setup's words in that language (in memory).
+-- SETUP_THEME, SETUP_SIZE: below. SETUP_LANG=de: the setup's words in that language (in memory).
 
 local function body(game, log, dir)
   local U = require("tests.drivers.util")
@@ -23,6 +23,11 @@ local function body(game, log, dir)
   Setup.write = function(key, value) log("write", key, tostring(value)) end
   local lang = os.getenv("SETUP_LANG")
   if lang and Setup.T then Setup.T.set(lang) end
+  -- SETUP_THEME=dark: that WoobOS theme, whatever the player's ; SETUP_SIZE=720x1280: that window
+  local theme = os.getenv("SETUP_THEME")
+  if theme then Setup.View.look.theme = function() return theme end end
+  local ww, wh = (os.getenv("SETUP_SIZE") or ""):match("^(%d+)x(%d+)$")
+  if ww then love.window.setMode(tonumber(ww), tonumber(wh), { resizable = true }) if love.resize then love.resize(tonumber(ww), tonumber(wh)) end end
 
   -- frames step faster than the clock here: the setup's motion runs on real time
   local function rt(sec)
@@ -60,6 +65,41 @@ local function body(game, log, dir)
   end
   rt(0.6)
   U.shot(game, dir .. "/01_welcome.png")
+  -- SETUP_CHECK=1: a phone three pixels to a unit (drawn to a canvas of its own), taps, the draw's cost
+  if os.getenv("SETUP_CHECK") == "1" then
+    local V, G = Setup.View, love.graphics
+    log("theme", tostring(V.look.theme()))
+    local vp = { width = 400, height = 866, gameX = 0, gameY = 190, gameWidth = 400, gameHeight = 267 }
+    local c = G.newCanvas(400, 866, { dpiscale = 3 })
+    local function shot(name)
+      G.push("all") G.setCanvas(c) G.clear(0.1, 0.2, 0.15, 1) V.draw(game, vp) G.setCanvas() G.pop()
+      local f = io.open(dir .. "/" .. name .. ".png", "wb")
+      f:write(c:newImageData():encode("png"):getString()) f:close()
+    end
+    -- (taps by the kit's own units, as the finger would land)
+    local function tap(ux, uy) return V.tap(V.kit.X(ux), V.kit.Y(uy)) end
+    shot("dpi_welcome")
+    log("tap start", tap(95, 113), s:page())
+    rt(0.5) shot("dpi_generations")
+    log("tap arrow", tap(165, 46), s.values.max_generation)
+    log("tap next", tap(130, 113), s:page())
+    rt(0.5) shot("dpi_mode")
+    log("tap LIMITED", tap(50, 42), s.values.spawn_mode, "again", tostring(s:choose("seeded")))
+    log("down", tostring(s:moveRow(1)), s.values.spawn_mode, "down", tostring(s:moveRow(1)), "up", tostring(s:moveRow(-1)), s.values.spawn_mode)
+    log("tap back", tap(30, 113), s:page())
+    log("tap outside", tostring(tap(-3, -30)))
+    rt(1.5)
+    shot("dpi_back")
+    collectgarbage() collectgarbage("stop")
+    local kb, t0 = collectgarbage("count"), love.timer.getTime()
+    G.push("all") G.setCanvas(c)
+    for _ = 1, 300 do V.draw(game, vp) end
+    G.setCanvas() G.pop()
+    log(string.format("draw %.2f ms, %.2f KB a frame", (love.timer.getTime() - t0) / 300 * 1000, (collectgarbage("count") - kb) / 300))
+    collectgarbage("restart")
+    log("closed", "check") log("DONE")
+    return
+  end
   local n = 1
   local function page(name)
     n = n + 1

@@ -233,4 +233,22 @@ set("starter_rival", "same")
 T.eq(Runtime.wantsHook("trainer.party"), false, "SAME REGION without a pick: no wrapper")
 
 run.release()
+-- centring by WoobleSpritePack's restBox: from the first frame, whatever frame is playing
+do
+  local V, C = S.View, S.Compat
+  T.check(V and C and C.restBox({}) == nil, "no sprite pack: no resting box")
+  local real, asked = C.restBox, 0
+  local function pic() return { getDimensions = function() return 56, 56 end } end
+  local hop, still, other = pic(), pic(), pic()
+  C.restBox = function(img)
+    asked = asked + 1
+    if img == hop or img == still then return 10, 30, 40, 56 end
+  end
+  T.eq(V.offsetOf(hop, "RESTBOX_MON"), -15, "the pack's box centres it at once")
+  T.eq(V.offsetOf(still, "RESTBOX_MON"), -15, "the next frame stays put")
+  T.eq(asked, 1, "asked once a species")
+  T.eq(V.offsetOf(other, "OTHER_MON"), 0, "not the pack's picture: left to the sampling")
+  C.restBox = real
+end
+
 T.finish("modern_spawns starter choice (Red)")
