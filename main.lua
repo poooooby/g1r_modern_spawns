@@ -1,6 +1,6 @@
 -- WoobleSpawns (modern_spawns): dynamic Gen 1-9 wild encounter tables for Pokemon Red,
 -- Blue, Yellow, Gold, Silver, Crystal, FireRed, LeafGreen, Ruby, Sapphire
--- and Emerald.
+-- and Emerald, and Gen 1-4 ones for HeartGold and SoulSilver.
 --
 -- The game's own encounter tables are the skeleton (rate, slot levels, odds
 -- ladder, Super Rod groups); only species are redistributed, from the
@@ -11,6 +11,7 @@
 -- pokemon_spawn_generator/generate_spawn_data.py (--lua, --time-of-day).
 --
 -- Module map:
+--   src/native.lua        the engine's own registries and buses on Gen 1-3 (API 3)
 --   src/config.lua        options, SpawnConfig tuning, option-bucket writer
 --   src/rng.lua           deterministic PRNG + hash
 --   src/map_context.lua   runtime map -> habitat tags
@@ -19,6 +20,7 @@
 --   src/adapters/gen1.lua Red/Blue/Yellow data + hook shapes
 --   src/adapters/gen2.lua Gold/Silver/Crystal data + hook shapes
 --   src/adapters/gen3.lua every Gen 3 game's data + hook shapes
+--   src/adapters/gen4.lua HeartGold/SoulSilver data + hook shapes (wild Pokemon only, so far)
 --   src/chain.lua         shiny chains (one species beaten in a row)
 --   src/clock.lua         day or night now, on WoobleDex's clock (TIME OF DAY SPAWNS)
 --   src/live_sync.lua     writes generated species into the live game data,
@@ -54,6 +56,16 @@ local function loadSibling(mod, name, optional)
 end
 
 return function(mod)
+  -- the engine's own shapes on Red to Emerald, under the API 3 HeartGold needs (src/native.lua)
+  local makeNative = loadSibling(mod, "src/native.lua")
+  if not makeNative then return end
+  local own = makeNative(mod)
+  if not own then
+    mod.log:error("the engine's services are not where they were -- modern spawns stay off")
+    return
+  end
+  mod = own
+
   local schema = loadSibling(mod, "options.lua")
   if type(schema) == "table" then mod.options:define(schema) end
 
@@ -69,15 +81,16 @@ return function(mod)
   local Chain = loadSibling(mod, "src/chain.lua", true)
   local Rates = loadSibling(mod, "src/rates.lua", true)
   -- one adapter per engine: Red/Blue/Yellow, Gold/Silver/Crystal,
-  -- FireRed/LeafGreen
+  -- FireRed to Emerald, HeartGold/SoulSilver
   local adapters = {
     [1] = loadSibling(mod, "src/adapters/gen1.lua"),
     [2] = loadSibling(mod, "src/adapters/gen2.lua"),
     [3] = loadSibling(mod, "src/adapters/gen3.lua"),
+    [4] = loadSibling(mod, "src/adapters/gen4.lua"),
   }
   if not (Config and Rng and MapContext and SpeciesPool and Generator
           and makeRuntime and makeLiveSync and makeApi and adapters[1]
-          and adapters[2] and adapters[3]) then
+          and adapters[2] and adapters[3] and adapters[4]) then
     return
   end
 
@@ -135,6 +148,14 @@ return function(mod)
       mod.log:warn("TRAINER TEAMS is off: %s", tostring(err))
       Trainers = nil
     end
+  end
+
+  -- HeartGold and SoulSilver have the wild Pokemon so far: the trainers' adapter, the starter
+  -- screen, the first-run setup, the OPTION row and the WoobNav are each written for the engines
+  -- of Red to Emerald
+  if generation > 3 then
+    makeApi({ mod = mod, Runtime = Runtime, Config = Config })
+    return
   end
 
   -- the words of STARTER CHOICE's card and the first-run setup (lang/*.lua, LANGUAGE)

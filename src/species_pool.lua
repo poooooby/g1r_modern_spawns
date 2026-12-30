@@ -319,7 +319,7 @@ local TIME_CODES = { N = { "night", true }, D = { "day", true },
 
 -- When a species comes out (data/time_of_day.lua): "day" | "night" | nil, and
 -- whether only then. A form reads its own entry, else its base's dex number. On
--- Gold/Silver/Crystal a species the data has no call for keeps the cart's own
+-- Gold/Silver/Crystal and HeartGold/SoulSilver a species the data has no call for keeps the cart's own
 -- habit (world.timeOf: never at night, or only then) as a lean.
 local function timeOfDay(timeData, record, world)
   if type(timeData) ~= "table" then return nil, nil end
@@ -327,7 +327,7 @@ local function timeOfDay(timeData, record, world)
   if code == nil and type(timeData.species) == "table" then code = timeData.species[record.dex] end
   local entry = TIME_CODES[code]
   if entry then return entry[1], entry[2] end
-  if world.generation == 2 and world.timeOf then
+  if (world.generation == 2 or world.generation == 4) and world.timeOf then
     local ok, habit = pcall(world.timeOf, record.id)
     if ok and (habit == "day" or habit == "night") then return habit, false end
   end

@@ -65,6 +65,7 @@ one.
 - Rock Smash keeps its original Pokémon on FireRed, LeafGreen, Ruby, Sapphire and Emerald.
 - Gold, Silver and Crystal keep their swarms, the Bug-Catching Contest, Headbutt trees and the
   roaming beasts.
+- HeartGold and SoulSilver have [a list of their own](heartgold-soulsilver.md#what-stays-the-games-own).
 
 ## Regional forms
 
@@ -86,6 +87,6 @@ Pokémon's look itself. Mega Evolutions and forms that need an item never appear
 - 🗺️ Online, the [spawn finder](https://poooooby.github.io/national_dex_gen3/spawns/) and the
   MAP tab on every Pokémon in the
   [WoobleDex Pokédex](https://poooooby.github.io/national_dex_gen3/pokedex/) show where each
-  Pokémon lives for your seed, in all 11 games: pick your game, type your seed (OPTIONS →
+  Pokémon lives for your seed, from Red to Emerald: pick your game, type your seed (OPTIONS →
   WOOBLESPAWNS → SEED) and set the options to match yours. It answers for the latest
   WoobleSpawns and WoobleDex, so update both for the map to match your game.

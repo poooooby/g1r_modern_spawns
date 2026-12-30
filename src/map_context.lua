@@ -82,6 +82,8 @@ local KEYWORDS = {
   { "SILVER_CAVE", { "cave", "mountain" }, { "ICE", "STEEL", "DRAGON" } },
   { "NATIONAL_PARK", { "grassland", "forest" }, { "BUG" } },
   { "DRAGONS_DEN", { "cave", "water" }, { "DRAGON" } },
+  -- HeartGold / SoulSilver only
+  { "CLIFF_CAVE", { "cave", "mountain", "coast" }, { "ROCK", "FIGHTING" } },
   -- Hoenn (Ruby / Sapphire / Emerald); a substring covers every alias
   -- (EM_MT_PYRE_6F, MT_PYRE_6F, ...)
   { "WOODS", { "forest" }, { "BUG", "GRASS" } },
@@ -143,7 +145,8 @@ function MapContext.describe(mapId, mapInfo, terrain)
   addAll(habitats, TILESET[tileset])
   local environment = type(mapInfo) == "table" and mapInfo.environment or nil
   if next(habitats) == nil then addAll(habitats, ENVIRONMENT[environment]) end
-  local id = tostring(mapId or "")
+  -- (HeartGold's adapter gives the name these rules know a place by: MOUNT_MOON is MT_MOON)
+  local id = tostring(type(mapInfo) == "table" and mapInfo.place or mapId or "")
   for _, rule in ipairs(KEYWORDS) do
     if id:find(rule[1], 1, true) and rule[4] then habitats = {} break end
   end
@@ -159,7 +162,7 @@ function MapContext.describe(mapId, mapInfo, terrain)
     types.WATER = true
   end
   if next(habitats) == nil then habitats.route = true end
-  return { mapId = id, tileset = tileset, terrain = terrain,
+  return { mapId = tostring(mapId or ""), tileset = tileset, terrain = terrain,
            habitats = habitats, types = types }
 end
 

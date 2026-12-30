@@ -88,7 +88,7 @@ return {
     type = "choice",
     default = "on",
     choices = { { "ON", "on" }, { "OFF", "off" } },
-    description = "ON: when you look at a starter's Poke Ball, press up or down to swap it for the same type's starter from another region GENERATIONS allows (the Grass ball cycles Bulbasaur, Chikorita, Treecko and on), with a card naming its region. Your rival then takes the matching starter from that region. Starters past the game's own need WoobleDex. Red, Blue, Gold, Silver, Crystal, FireRed, LeafGreen, Ruby, Sapphire and Emerald; Yellow keeps its Pikachu. OFF: the game's own three.",
+    description = "Red to Emerald only. ON: when you look at a starter's Poke Ball, press up or down to swap it for the same type's starter from another region GENERATIONS allows (the Grass ball cycles Bulbasaur, Chikorita, Treecko and on), with a card naming its region. Your rival then takes the matching starter from that region. Starters past the game's own need WoobleDex. Red, Blue, Gold, Silver, Crystal, FireRed, LeafGreen, Ruby, Sapphire and Emerald; Yellow keeps its Pikachu. OFF: the game's own three.",
   },
   {
     -- src/starter_choice/init.lua S.rivalRegion; the team side in src/trainer_runtime.lua
@@ -102,7 +102,7 @@ return {
       { "KALOS", "6" }, { "ALOLA", "7" }, { "GALAR", "8" }, { "PALDEA", "9" },
       { "GENERATION X", "10" },
     },
-    description = "Which region your rival's starter comes from. It keeps its type and evolves as usual; only the region changes (Charmander becomes Cyndaquil, Charmeleon Quilava). SAME REGION: the region of the starter you chose with STARTER CHOICE (the game's own if you kept it). ORIGINAL: the game's own starters, whatever you chose. RANDOM: one region per save, from the generations GENERATIONS allows. A named region: that region's starters, even outside GENERATIONS (they need WoobleDex; a region the game doesn't have falls back to SAME REGION). With MODERN TRAINERS on, your starter beats his. Yellow keeps its Eevee.",
+    description = "Red to Emerald only. Which region your rival's starter comes from. It keeps its type and evolves as usual; only the region changes (Charmander becomes Cyndaquil, Charmeleon Quilava). SAME REGION: the region of the starter you chose with STARTER CHOICE (the game's own if you kept it). ORIGINAL: the game's own starters, whatever you chose. RANDOM: one region per save, from the generations GENERATIONS allows. A named region: that region's starters, even outside GENERATIONS (they need WoobleDex; a region the game doesn't have falls back to SAME REGION). With MODERN TRAINERS on, your starter beats his. Yellow keeps its Eevee.",
   },
   {
     key = "spawn_mode",
@@ -144,7 +144,7 @@ return {
     type = "choice",
     default = "off",
     choices = { { "OFF", "off" }, { "ON", "on" }, { "ON + ITEMS", "items" } },
-    description = "ON: trainers, gym leaders, the Elite Four, the rival and the end-game facilities field Pokemon from the generations GENERATIONS allows, chosen to fit their original teams. A gym keeps its type, and the rival's Pokemon stay the same lines from fight to fight, evolving as they level up. Levels and team sizes are the game's own. ON + ITEMS: they also hold fitting items, more as the game goes on: nothing new in the rival's first battle or from ordinary trainers early on, a Berry or booster on an early Gym Leader's strongest Pokemon, competitive items from about Lv 35, and items on every Pokemon of the Elite Four, the Champion and the rival's last battle (Gold/Silver/Crystal and the Gen 3 games; newer items like Life Orb or Eviolite need WoobleDex and a GENERATIONS range that includes them). Works whether MODERN SPAWNS is on or off, from the save's seed. OFF: the game's own teams.",
+    description = "Red to Emerald only. ON: trainers, gym leaders, the Elite Four, the rival and the end-game facilities field Pokemon from the generations GENERATIONS allows, chosen to fit their original teams. A gym keeps its type, and the rival's Pokemon stay the same lines from fight to fight, evolving as they level up. Levels and team sizes are the game's own. ON + ITEMS: they also hold fitting items, more as the game goes on: nothing new in the rival's first battle or from ordinary trainers early on, a Berry or booster on an early Gym Leader's strongest Pokemon, competitive items from about Lv 35, and items on every Pokemon of the Elite Four, the Champion and the rival's last battle (Gold/Silver/Crystal and the Gen 3 games; newer items like Life Orb or Eviolite need WoobleDex and a GENERATIONS range that includes them). Works whether MODERN SPAWNS is on or off, from the save's seed. OFF: the game's own teams.",
   },
   {
     key = "trainer_levels",
@@ -152,7 +152,7 @@ return {
     type = "choice",
     default = "off",
     choices = { { "OFF", "off" }, { "MATCH", "match" }, { "TOUGH", "tough" } },
-    description = "MATCH: when a trainer's team is weaker than yours, its levels go up until its average meets your party's average level; a team already as strong keeps its own levels. Its Pokemon evolve when they reach their new levels (an evolution by stone, trade or friendship from Lv 25 for a second stage and 35 for a third). TOUGH: the same, with Gym Leaders, the rival and villain leaders 2 levels above your average, and the Elite Four, the Champion and the rival's last battle 4 above. Story trainers only: the Battle Tower, the Battle Frontier and other facilities keep their own levels. Works with MODERN TRAINERS on or off. OFF: the game's own levels.",
+    description = "Red to Emerald only. MATCH: when a trainer's team is weaker than yours, its levels go up until its average meets your party's average level; a team already as strong keeps its own levels. Its Pokemon evolve when they reach their new levels (an evolution by stone, trade or friendship from Lv 25 for a second stage and 35 for a third). TOUGH: the same, with Gym Leaders, the rival and villain leaders 2 levels above your average, and the Elite Four, the Champion and the rival's last battle 4 above. Story trainers only: the Battle Tower, the Battle Frontier and other facilities keep their own levels. Works with MODERN TRAINERS on or off. OFF: the game's own levels.",
   },
   {
     key = "boss_power",
@@ -172,7 +172,7 @@ return {
     type = "text",
     maxLen = 10,
     default = "",
-    description = "The seed every spawn draw comes from, one per save. Press A to type a new one (letters, up to 10). The same seed and settings always give the same LIMITED and COMPLETE tables, so seeds can be shared. It is kept with your next SAVE.",
+    description = "The seed every spawn draw comes from, one per save. On HeartGold and SoulSilver, a seed typed in the launcher becomes that of the next save you open. Press A to type a new one (letters, up to 10). The same seed and settings always give the same LIMITED and COMPLETE tables, so seeds can be shared. It is kept with your next SAVE.",
   },
   {
     -- An action, not a setting: stepping to REROLL draws a new seed, and the

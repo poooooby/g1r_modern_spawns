@@ -146,6 +146,8 @@ return function(deps)
   local world = makeAdapter({ get = registryGet, ids = registryIds, speciesId = canonicalSpecies },
                             MapContext, mod)
   local Clock = deps.makeClock and deps.makeClock({ mod = mod, generation = generation })
+  -- (HeartGold's rolls do not say what time they were made at)
+  if generation == 4 and Clock then world.now = Clock.slotTime end
 
   function world.species()
     local out = {}
@@ -270,8 +272,10 @@ return function(deps)
   -- option whenever it is created or changes, so the row always reads the
   -- loaded save's seed. Config.write needs the live game (mod.game) and
   -- raises no event, so this never loops back into the change handler.
+  -- `seed_shown` (no row of its own) is what was mirrored last, which tells a
+  -- seed typed in the launcher from a mirrored one (adoptLauncherSeed).
   local function syncSeedOption(seed)
-    pcall(function() Config.write(mod, mod.game, "seed", seed) end)
+    pcall(function() Config.write(mod, mod.game, { seed = seed, seed_shown = seed }) end)
   end
 
   -- The per-save seed as a string. A save that has none gets one; a numeric
@@ -301,6 +305,28 @@ return function(deps)
     local current, seed = Runtime.seed(), nil
     repeat seed = Config.newSeed(randomInt) until seed ~= current
     return Runtime.setSeed(seed)
+  end
+
+  -- HeartGold has no Mod Manager in the game: its options are set in the launcher and there is no
+  -- mod.options_changed. So SEED and REROLL SEED are taken up when an adventure opens: a SEED other
+  -- than the one last shown there was typed by the player and becomes this save's. One never shown
+  -- (options from before this, or typed before the first adventure) counts only for a new
+  -- adventure or a save with no seed yet.
+  local function adoptLauncherSeed(fresh)
+    local ok, options = pcall(function() return mod.game.mods.modOptions[mod.id] end)
+    if not ok or type(options) ~= "table" then return end
+    local function clean(value)
+      local seed = Config.normalizeSeed(value)
+      return seed and seed:sub(1, Config.SEED_MAX_LEN)
+    end
+    local typed, shown = clean(options.seed), clean(options.seed_shown)
+    local reroll = options.reroll_seed == "reroll"
+    if typed and typed ~= shown and (shown or fresh or not clean(mod.save:get(SEED_KEY))) then
+      Runtime.setSeed(typed)
+    elseif reroll then
+      Runtime.rerollSeed()
+    end
+    if reroll then pcall(function() Config.write(mod, mod.game, "reroll_seed", "idle") end) end
   end
 
   -- --------------------------------------------------------- activity
@@ -574,7 +600,9 @@ return function(deps)
     local weights = {}
     for i, index in ipairs(list) do weights[i] = odds[index] or 1 end
     slotDraws = slotDraws + 1
-    local rng = Rng.new(Rng.hash(Runtime.seed(), "slot", mapId, kind, slotDraws))
+    -- (the count goes before the words: last, as in poolPick, the two draws would move in step
+    -- and one species of a pool would come up more often than its share)
+    local rng = Rng.new(Rng.hash(Runtime.seed(), "slot", slotDraws, mapId, kind))
     return list[rng:weighted(weights) or 1]
   end
 
@@ -686,10 +714,10 @@ return function(deps)
     local mode = Config.spawnMode(mod)
     local random = active and mode == "random"
     local period = active and periodOrNow(opts.period) or nil
-    local nowTime = Clock and Clock.gen2Time and Clock.gen2Time() or nil
+    local nowTime = Clock and Clock.slotTime and Clock.slotTime() or nil
     local wantTime = opts.time or nowTime
     local out = { mapId = mapId, name = Runtime.areaName(mapId), active = active, random = random,
-                  mode = mode, period = period, time = world.generation == 2 and nowTime or nil,
+                  mode = mode, period = period, time = nowTime,
                   sections = {}, rare = {} }
     local okT, entries = pcall(world.tables, mapId)
     entries = okT and entries or {}
@@ -922,7 +950,8 @@ return function(deps)
 
   -- -------------------------------------------------------- live sync
 
-  local LiveSync = deps.makeLiveSync and deps.makeLiveSync({ world = world })
+  -- (HeartGold's registries are frozen, and nothing there reads them for a guide: world.noLiveSync)
+  local LiveSync = not world.noLiveSync and deps.makeLiveSync and deps.makeLiveSync({ world = world })
 
   -- Writes this map's currently generated species into the live game data
   -- (src/live_sync.lua), for a reader that never goes through the hooks.
@@ -974,6 +1003,7 @@ return function(deps)
   -- (Runtime.install) covers those as the player reaches them instead.
   local function liveSyncAll()
     local mode = Config.spawnMode(mod)
+    if world.noLiveSync then return end
     if not (LiveSync and Runtime.isActive() and (mode == "seeded" or mode == "complete")) then
       log:info("live sync: skipped (module %s, active %s, spawn mode %s) -- "
         .. "only SEEDED syncs every map up front; other modes sync per map entered",
@@ -1355,6 +1385,12 @@ return function(deps)
       local kind = world.rollKind(ctx)
       if not kind then return out end
       if not Runtime.isActive() then return out end
+      -- HeartGold: a roll that is none of the map's own slots (a roaming legendary, an outbreak, a
+      -- radio Sound, the Bug-Catching Contest, the Safari Zone) stays the game's
+      if world.generation == 4 then
+        local okI, index = pcall(world.slotIndex, ctx.mapId, kind, ctx, out)
+        if not (okI and index) then return out end
+      end
       -- Gen 3: the roll itself says which table it came from when the terrain did not
       -- (a surfing roll reported as land would match no slot and keep the cart's species)
       if world.generation == 3 and world.slotIndex then
@@ -1526,6 +1562,7 @@ return function(deps)
       if LiveSync then LiveSync.restore() end
       if pendingSeed then Runtime.setSeed(pendingSeed) end
       pendingSeed = nil
+      if generation == 4 then adoptLauncherSeed(true) end
       syncSeedOption(Runtime.seed())
       liveSyncAll()
       markLegendariesSeen()
@@ -1535,6 +1572,7 @@ return function(deps)
       Runtime.invalidate()
       if LiveSync then LiveSync.restore() end
       pendingSeed = nil
+      if generation == 4 then adoptLauncherSeed(false) end
       syncSeedOption(Runtime.seed())
       liveSyncAll()
       markLegendariesSeen()

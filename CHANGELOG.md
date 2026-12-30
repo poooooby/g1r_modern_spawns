@@ -5,6 +5,30 @@ All notable changes to this mod are documented here, in
 
 ## [Unreleased]
 
+### Added
+
+- **HeartGold and SoulSilver (preview): wild Pokémon.** Expect breakage while the games themselves
+  take shape in gen1recomp; updates follow. Grass, caves, surfing and the Good and Super
+  Rods get species from Gen 1-4 in every SPAWN MODE, with GENERATIONS, TIME OF DAY SPAWNS,
+  LEGENDARIES and SHINY CHAINS (how often the chained species comes; nothing there makes it shiny).
+  COMPLETE places every first stage and keeps everyone it places at 5% or more in the morning, by
+  day and at night. The Old Rod, Rock Smash, Headbutt, Sweet Scent, outbreaks, roamers, the radio
+  Sounds, the Safari Zone, the Bug-Catching Contest and the Unown halls stay the game's own.
+  Trainers, starters, the setup and the WoobNav are not there yet.
+- On those two games options are set in the launcher, so a SEED typed there becomes the seed of the
+  next adventure opened, and REROLL SEED rolls once.
+- `encounters()` answers there with MORN / DAY / NITE grass lists, as on Gold; `generation()` is 4.
+
+### Changed
+
+- **Needs gen1recomp 0.4.22 or later** (the first with HeartGold) and mod API 3. Wild tables and
+  trainer teams on Red to Emerald are the same as 0.27.0's for every seed.
+
+### Fixed
+
+- COMPLETE: where several of a map's slots held the same Pokémon at the same level (some surf tables
+  on the Gen 3 games), one species of a slot's pool could come up more often than its share.
+
 ## [0.27.0] - 2026-12-30
 
 ### Changed

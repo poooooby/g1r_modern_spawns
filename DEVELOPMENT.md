@@ -10,13 +10,29 @@ Suites run from the gen1recomp root with the mod linked at `mods/modern_spawns`:
 luajit mods/modern_spawns/tests/<name>_test.lua
 ```
 
-Most need an imported game (Red under `red/`, FireRed under `firered/`, Gold under `gold/`)
+Most need an imported game (Red under `red/`, FireRed under `firered/`, Gold under `gold/`,
+HeartGold under `heartgold/`: `gen4_test.lua` skips itself without it)
 and, for Gen 3, `mods/national_dex_gen3`. `tests/rse_test.lua` runs against Ruby, Sapphire
 and Emerald directly. Every test, fixture and the data generator are listed by exact path in
 `.modkitignore` so none of them ships.
 
 Keep [README.md](README.md) and the player guides in [docs/](docs/) describing the mod as it is
 now (players read them); what changed goes in [CHANGELOG.md](CHANGELOG.md).
+
+## Mod API 3 and HeartGold / SoulSilver
+
+The DS games load only `"api": 3` mods. API 3 also hands a mod converted records and hook payloads
+on Red to Emerald, where the adapters read each engine's own shapes, so there `src/native.lua` puts
+the engine's registries and buses back (what API 2 gives); on Gen 4 the mod object is used as it is.
+
+`src/adapters/gen4.lua` is the Gen 4 side. The engine's roll says only `{ species, level }`, so
+`encounter.species` maps it back to the map's slots and swaps the species; a roll that fits no slot is
+not the map's own and is left alone. Its registries are frozen, so there is no live sync. `KEPT`
+and `DRY` in it are maps that get no table (their Pokemon are the point of the place, or the map has a water
+table and no water). Its grass entry sets `perTime`: the generator then keeps COMPLETE's minimum share
+within each time of day (`mergeByTime`). `main.lua` loads neither the trainers, the starter screen, the
+setup, the OPTION row nor the WoobNav there. Options change only in the launcher, so
+`runtime.lua` `adoptLauncherSeed` takes up SEED and REROLL SEED when an adventure opens.
 
 ## API (`mod.exports`)
 
@@ -36,7 +52,7 @@ exports don't bump it, so test for a newer one by presence,
 | Export | Returns |
 |---|---|
 | `isActive()` | whether generated tables are in use: MODERN SPAWNS ON and at least one species registered (the cart's own count) |
-| `generation()` | `1` (Red/Blue/Yellow), `2` (Gold/Silver/Crystal) or `3` (FireRed/LeafGreen/Ruby/Sapphire/Emerald): which shapes the table functions return |
+| `generation()` | `1` (Red/Blue/Yellow), `2` (Gold/Silver/Crystal), `3` (FireRed/LeafGreen/Ruby/Sapphire/Emerald) or `4` (HeartGold/SoulSilver): which shapes the table functions return |
 | `maxGeneration()` | the highest generation in force, or nil |
 | `generations()` | the generations in force, ascending (`{ 1, 3, 6 }` under CUSTOM), or nil while inactive |
 | `settings()` | `{ enabled, maxGeneration, generations, spawnMode, legendaries, shinyChain, timeOfDay, trainerTeams, starterChoice, rivalStarter }` as the player set them (`timeOfDay`: `"off"`, `"prefer"` or `"strict"`; `trainerTeams`: `"off"`, `"on"` or `"items"`) |
@@ -44,10 +60,10 @@ exports don't bump it, so test for a newer one by presence,
 | `spawnMode()` | `"seeded"` (LIMITED), `"map"`, `"random"` or `"complete"`; under RANDOM there is no fixed table, so `tableFor` / `superRodFor` / `explain` return nil |
 | `seed()` / `setSeed(text)` / `rerollSeed()` | read or change the loaded save's seed |
 | `legendaryHomes()` | `{ [mapId] = { grass = { {id, score, category} }, water = … } }`: where legendaries would appear |
-| `tableFor(mapId, terrain, period?)` | the generated grass / indoor / water table (copy) in the running game's own shape, or nil. Gen 1: `{ rate, slots, buckets? }`. Gen 2 grass: `{ map, rates, slots = { MORN, DAY, NITE } }`; Gen 2 water: `{ map, rate, slots }`. With TIME OF DAY SPAWNS on, `period` (`"day"`/`"night"`) picks that roster, by default the one in force now; OFF has one roster and ignores it |
+| `tableFor(mapId, terrain, period?)` | the generated grass / indoor / water table (copy) in the running game's own shape, or nil. Gen 1: `{ rate, slots, buckets? }`. Gen 2 grass: `{ map, rates, slots = { MORN, DAY, NITE } }`; Gen 2 water: `{ map, rate, slots }`. Gen 4 grass: `{ rate, slots = { MORN, DAY, NITE } }`, water `{ rate, slots }`, slots `{ species, level, minLevel, maxLevel }`. With TIME OF DAY SPAWNS on, `period` (`"day"`/`"night"`) picks that roster, by default the one in force now; OFF has one roster and ignores it |
 | `superRodFor(mapId)` | the Super Rod catches (copy): Gen 1 `{ { species, level } }`, Gen 2 fish rows `{ { chance, species, level } }`, Gen 3 `{ rate, slots = { { species, minLevel, maxLevel } } }`; or nil |
 | `poolFor(mapId, terrain, period?)` | COMPLETE only (terrain `land`/`grass`, `water`, and on Gen 3 `fish.good`/`fish.super`): `{ [slot] = { species ids } }`, what each slot can turn into (its main species first, the cart's own species for the slot last where it keeps one of its homes); nil in other modes. With TIME OF DAY SPAWNS on, what it can turn into at `period` (STRICT leaves out species that only come out at the other time), that period's main species first |
-| `encounters(mapId?, opts?)` | every species on a map (default: the player's) with its odds, method by method: `{ mapId, name, active, random, mode, period, time, sections = { { method, kind, time?, rate, mons = { { id, chance, minLevel, maxLevel, pooled } } } }, rare = { { id, category, method, odds } } }`. `method` is `grass`/`cave`/`surf`/`old`/`good`/`super`/`rock`; `chance` is percent of that method's encounters (the cart's slot odds; COMPLETE's pools split as the `encounter.species` hook draws them, TIME OF DAY SPAWNS weights included; looks folded into their base); `pooled` when only a pool supplies it. `opts.period` `"day"`/`"night"` (default now); `opts.time` on Gen 2 grass `"MORN"`/`"DAY"`/`"NITE"`/`"all"` (default now). Answers while inactive too, from the game's own tables (`active` false); under RANDOM (`random` true) only the game's own sections (the Old Rod, Gen 1's Good Rod, Gen 3's Rock Smash). `rare`: legendaries hosted there once the League is beaten and not owned (`odds` = 1 in that many). Read only. Since 0.18.0 |
+| `encounters(mapId?, opts?)` | every species on a map (default: the player's) with its odds, method by method: `{ mapId, name, active, random, mode, period, time, sections = { { method, kind, time?, rate, mons = { { id, chance, minLevel, maxLevel, pooled } } } }, rare = { { id, category, method, odds } } }`. `method` is `grass`/`cave`/`surf`/`old`/`good`/`super`/`rock`; `chance` is percent of that method's encounters (the cart's slot odds; COMPLETE's pools split as the `encounter.species` hook draws them, TIME OF DAY SPAWNS weights included; looks folded into their base); `pooled` when only a pool supplies it. `opts.period` `"day"`/`"night"` (default now); `opts.time` on Gen 2 and Gen 4 grass `"MORN"`/`"DAY"`/`"NITE"`/`"all"` (default now). Answers while inactive too, from the game's own tables (`active` false); under RANDOM (`random` true) only the game's own sections (the Old Rod, Gen 1's Good Rod, Gen 3's Rock Smash). `rare`: legendaries hosted there once the League is beaten and not owned (`odds` = 1 in that many). Read only. Since 0.18.0 |
 | `currentMap()` | the player's map id (the last `map.entered`, else the engine's position), as the other functions take it. Since 0.18.0 |
 | `areaName(mapId)` | the place's name as the game shows it (Town Map, landmark, map section). Since 0.18.0 |
 | `locate(speciesId)` | `{ [mapId] = { land/grass/water = true } }`: where a species can be met under the current settings (empty under RANDOM, nil while inactive). What the Gen 3 Pokédex AREA page shows |

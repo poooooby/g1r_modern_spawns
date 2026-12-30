@@ -17,7 +17,8 @@ The rest is the game you know. Every map keeps its original encounter rate, leve
 only the Pokémon change.
 
 It plays on **Red, Blue, Yellow, Gold, Silver, Crystal, FireRed, LeafGreen, Ruby, Sapphire and
-Emerald**.
+Emerald**, and as a **preview** on **HeartGold and SoulSilver**, with wild Pokémon
+from Generations 1 to 4.
 
 ## 🎯 Why play with it
 
@@ -39,7 +40,7 @@ fair chance, **LIMITED** keeps one classic-feeling roster per map, **EVERY MAP**
 time you walk in, and **RANDOM** rolls a new Pokémon every encounter. Allow every generation, or
 pick any mix you like. 🗺️ The online
 [spawn finder](https://poooooby.github.io/national_dex_gen3/spawns/) shows where every Pokémon
-lives for your seed, in all 11 games, on a map.
+lives for your seed, from Red to Emerald, on a map.
 
 ➡️ [Spawn modes, generations, seeds and what stays the same](docs/wild-pokemon.md)
 
@@ -97,7 +98,8 @@ summary for each one, in light or dark mode and in seven languages.
    [Releases](https://github.com/poooooby/g1r_modern_spawns/releases) page.
 2. Import it with the Gen1Recomp Mod Manager, or drop it in your mods folder.
 3. Play. On its own, WoobleSpawns mixes up your game's own Pokémon: 151 in Red, Blue and
-   Yellow, 251 in Gold, Silver and Crystal, and 386 in the Gen 3 games. For the newer
+   Yellow, 251 in Gold, Silver and Crystal, 386 in the Gen 3 games, and 493 in HeartGold and
+   SoulSilver. For the newer
    generations, add [WoobleDex](https://github.com/poooooby/national_dex_gen3) and
    [WoobleSpritePack](https://github.com/poooooby/g9-battle-sprites-gen3) for their battle
    art. Both work in every game, Red to Emerald.
@@ -106,10 +108,17 @@ summary for each one, in light or dark mode and in seven languages.
    play. Press left and right to choose and A to go on, or just tap; you can change everything later in the
    options. Saves you already have skip it.
 
+**HeartGold and SoulSilver are a preview.** Those games are still taking shape in Gen1Recomp, so
+expect things to break now and then until an update catches up. You get the wild Pokémon: every spawn mode, day and night,
+legendaries and seeds. The starter choice, modern trainers, trainer levels, the first-time setup
+and the WoobNav play on Red to Emerald. Needs Gen1Recomp 0.4.22 or later, like the mod itself.
+➡️ [WoobleSpawns on HeartGold and SoulSilver](docs/heartgold-soulsilver.md)
+
 ## ⚙️ Options
 
 Open **OPTIONS → WOOBLESPAWNS**, the shortcut at the bottom of the game's own option list (or
-**OPTIONS → MODS → WoobleSpawns**). Changes apply from the next encounter or battle.
+**OPTIONS → MODS → WoobleSpawns**). Changes apply from the next encounter or battle. On HeartGold
+and SoulSilver, set them in the Gen1Recomp launcher before you start the game.
 
 | Option | Choices | Default | What it does |
 |---|---|---|---|

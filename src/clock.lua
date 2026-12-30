@@ -10,6 +10,7 @@
 --                          Red/Blue/Yellow path reads the device too)
 --   Gold/Silver/Crystal    the cart's own clock, which the encounter already
 --                          carries (ctx.daytime: MORN/DAY/NITE)
+--   HeartGold/SoulSilver   the device clock, which the game itself follows
 -- Night is 8 PM to 4 AM (WoobleDex src/clock.lua) everywhere but Gold/Silver/
 -- Crystal, whose own clock turns NITE at 6 PM: there the game's night slots
 -- and this clock must agree.
@@ -165,6 +166,16 @@ return function(deps)
     if word == "MORN" or word == "DAY" or word == "NITE" then return word end
     local hour = deviceHour()
     return (hour >= 18 or hour < 4) and "NITE" or (hour < 10 and "MORN" or "DAY")
+  end
+
+  -- The word the game's grass lists go by right now: gen2Time on Gold/Silver/Crystal; on
+  -- HeartGold/SoulSilver MORN from 4, DAY from 10, NITE from 20 (src/core/game4/battle/Wild.lua).
+  -- nil on a game whose grass has no times.
+  function C.slotTime()
+    if generation ~= 4 then return C.gen2Time() end
+    if pinned then return pinned == "night" and "NITE" or "DAY" end
+    local hour = C.hour()
+    return (hour < 4 or hour >= 20) and "NITE" or hour < 10 and "MORN" or "DAY"
   end
 
   -- "day" or "night" for an encounter's ctx (or nil: right now).

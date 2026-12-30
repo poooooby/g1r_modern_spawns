@@ -23,6 +23,7 @@ Night runs from 8 PM to 4 AM.
   Clock Source setting: the game's own clock or your device's.
 - **FireRed, LeafGreen, Red, Blue and Yellow** use your device's clock.
 - **Gold, Silver and Crystal** use their own clock, where night starts at 6 PM.
+- **HeartGold and SoulSilver** use your device's clock, as the games do.
 
 ## Good to know
 

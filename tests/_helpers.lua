@@ -172,6 +172,31 @@ function H.gen3Data(game)
   }
 end
 
+-- HeartGold's imported cart (heartgold/data in the dev checkout), read from disk, or nil when it is
+-- not imported; and the dataset a DS game hands its mods (src/mods/DSHost.lua start), with a
+-- stand-in for the running game: game.cart, game.player, game.options, game.mods (set by the test).
+function H.gen4Data(version)
+  version = version or "heartgold"
+  local Cart = require("src.import.gen4.Cart")
+  local probe = io.open(version .. "/" .. Cart.fileFor("a/0/3/7"), "rb")
+  if not probe then return nil end
+  probe:close()
+  require("src.core.GameVersion").set(version)
+  local cart = Cart.new(function(path)
+    local f = assert(io.open(version .. "/" .. Cart.fileFor(path), "rb"), path)
+    local s = f:read("*a")
+    f:close()
+    return s
+  end, version)
+  local game = { cart = cart, version = version, options = {}, player = { party = {}, flags = {} } }
+  function game.save() end
+  function game.writeOptions(self) self.written = (self.written or 0) + 1 end
+  local data = {}
+  require("src.mods.DSRecords").bind(data, game)
+  require("src.mods.DSContent").bind(data, game, 4)
+  return data, game
+end
+
 -- The mod's options.lua schema rows, by key.
 function H.schema()
   local rows = H.module("options.lua")
