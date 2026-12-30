@@ -82,6 +82,33 @@ return function(game)
       game:place()
       U.wait(5)
     end
+    -- MODERN TRAINERS (in memory): Falkner, Lance and Silver, their teams, and Falkner's battle
+    local opts = loader.modOptions.modern_spawns or {}
+    loader.modOptions.modern_spawns = opts
+    local function teams(label)
+      for _, n in ipairs({ 20, 244, 264 }) do
+        local t = require("src.core.game4.battle.Trainer").load(game.cart, p, n)
+        local names = {}
+        for _, m in ipairs(t.party) do
+          names[#names + 1] = m.name .. " L" .. m.level .. (m.item and m.item ~= 0 and " @" .. Ids.of(game.cart):name("item", m.item) or "")
+        end
+        log(label, t.name, table.concat(names, ", "))
+      end
+    end
+    teams("own")
+    local kept = opts.trainer_teams
+    opts.trainer_teams = "items"
+    require("src.mods.Runtime").emit("save.loaded", { game = game })
+    teams("modern")
+    game.battle = nil
+    game:place()
+    U.wait(10)
+    game.battle = require("src.core.game4.battle.Encounter").trainer(game.cart, p, 20, function() end)
+    game.mode = "battle"
+    for i = 1, 6 do U.wait(150) shot("trainer" .. i) end
+    log("trainer battle", game.battle and game.battle.trainer and game.battle.trainer.name,
+      game.battle and game.battle.foe and game.battle.foe.name)
+    opts.trainer_teams = kept
     log("done")
   end, debug.traceback)
   if not ok then log("FAIL", err) end

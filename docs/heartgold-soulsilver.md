@@ -18,8 +18,11 @@ WoobleSpawns on the DS trip through Johto and Kanto.
   different lists. TIME OF DAY SPAWNS adds day and night rosters on top, on the water too.
 - 👑 **[Legendaries](rare-finds.md)** after the Hall of Fame, if you switch them on.
 
-The starter choice, modern trainers, trainer levels, the first-time setup and the WoobNav play on
-Red to Emerald.
+- 🥊 **[Modern Trainers](trainer-teams.md)** and **TRAINER LEVELS**, if you switch them on. Gym
+  Leaders and the Elite Four keep their types, and Silver leads with a starter that yours beats,
+  the same line in every fight. ON + ITEMS hands out the games' own held items.
+
+The starter choice, the first-time setup and the WoobNav play on Red to Emerald.
 
 ## Settings and seeds
 
@@ -36,5 +39,6 @@ start the game.
 - The Old Rod, Rock Smash, Headbutt trees and Sweet Scent.
 - The Safari Zone, the Bug-Catching Contest and the Clefairy at Mt. Moon Square.
 - The Unown in the Ruins of Alph's halls, so you can finish their alphabet.
+- The Battle Frontier's trainers, and the friends who battle beside you.
 - Outbreaks, roaming legendaries, and the Pokémon the Hoenn and Sinnoh Sounds bring.
 - The Pokédex's area page, which shows where the original game had each Pokémon.

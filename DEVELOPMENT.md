@@ -50,8 +50,11 @@ What API 3's hooks ask of a wrapper (`src/mods/UnifiedCallbacks.lua`):
 not the map's own and is left alone. Its registries are frozen, so there is no live sync. `KEPT`
 and `DRY` in it are maps that get no table (their Pokemon are the point of the place, or the map has a water
 table and no water). Its grass entry sets `perTime`: the generator then keeps COMPLETE's minimum share
-within each time of day (`mergeByTime`). `main.lua` loads neither the trainers, the starter screen, the
-setup, the OPTION row nor the WoobNav there. Options change only in the launcher, so
+within each time of day (`mergeByTime`). `main.lua` loads neither the starter screen, the setup, the
+OPTION row nor the WoobNav there. `src/adapters/trainers_gen4.lua` is MODERN TRAINERS' side: trainers
+go by number, who is who by class number (class 119 is Silver's first battle, `OTHERS` fight beside
+the player or stand in for the Frontier), and a new species always gets new moves, as the engine
+keeps the old ones. Test: `trainers_gen4_test.lua`, every trainer through the engine's `Trainer.load`. Options change only in the launcher, so
 `runtime.lua` `adoptLauncherSeed` takes up SEED and REROLL SEED when an adventure opens.
 
 `tests/drivers/hooks_probe.lua` (`SHOT_DIR`, `POKEPORT_GAME`, `POKEPORT_VERSION`) checks the wild and trainer

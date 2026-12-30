@@ -18,7 +18,7 @@ only the Pokémon change.
 
 It plays on **Red, Blue, Yellow, Gold, Silver, Crystal, FireRed, LeafGreen, Ruby, Sapphire and
 Emerald**, and as a **preview** on **HeartGold and SoulSilver**, with wild Pokémon
-from Generations 1 to 4.
+and trainers' teams from Generations 1 to 4.
 
 ## 🎯 Why play with it
 
@@ -109,9 +109,9 @@ summary for each one, in light or dark mode and in seven languages.
    options. Saves you already have skip it.
 
 **HeartGold and SoulSilver are a preview.** Those games are still taking shape in Gen1Recomp, so
-expect things to break now and then until an update catches up. You get the wild Pokémon: every spawn mode, day and night,
-legendaries and seeds. The starter choice, modern trainers, trainer levels, the first-time setup
-and the WoobNav play on Red to Emerald. Needs Gen1Recomp 0.4.22 or later, like the mod itself.
+expect things to break now and then until an update catches up. You get the wild Pokémon (every spawn mode, day
+and night, legendaries and seeds), modern trainers and trainer levels. The starter choice, the
+first-time setup and the WoobNav play on Red to Emerald. Needs Gen1Recomp 0.4.22 or later, like the mod itself.
 ➡️ [WoobleSpawns on HeartGold and SoulSilver](docs/heartgold-soulsilver.md)
 
 ## ⚙️ Options

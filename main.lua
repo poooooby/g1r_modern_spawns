@@ -141,11 +141,11 @@ return function(mod)
     end
   end
 
-  -- HeartGold and SoulSilver have the wild Pokemon so far: the trainers' adapter, the starter
-  -- screen, the first-run setup, the OPTION row and the WoobNav are each written for the engines
-  -- of Red to Emerald
+  -- HeartGold and SoulSilver have the wild Pokemon and the trainers so far: the starter screen, the
+  -- first-run setup, the OPTION row and the WoobNav are each written for the engines of Red to
+  -- Emerald
   if generation > 3 then
-    makeApi({ mod = mod, Runtime = Runtime, Config = Config })
+    makeApi({ mod = mod, Runtime = Runtime, Config = Config, Trainers = Trainers })
     return
   end
 
