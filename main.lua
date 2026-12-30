@@ -141,8 +141,8 @@ return function(mod)
     end
   end
 
-  -- HeartGold and SoulSilver: the starter screen and the WoobNav are each still to be written for
-  -- their engine, and there is no Mod Manager in the game (src/options_page_ds.lua instead)
+  -- HeartGold and SoulSilver: the starter screen is still to be written for their engine, the WoobNav is
+  -- WoobOS's app alone (Kanto Gear doesn't run there yet), and there is no Mod Manager in the game (src/options_page_ds.lua instead)
   local ds = generation > 3
 
   -- the words of STARTER CHOICE's card and the first-run setup (lang/*.lua, LANGUAGE)
@@ -187,6 +187,23 @@ return function(mod)
 
   makeApi({ mod = mod, Runtime = Runtime, Config = Config, Trainers = Trainers,
             StarterChoice = StarterChoice, Setup = Setup })
+  -- the WoobNav as a WoobOS app, where Kanto Gear can't show it (optional, as below)
+  local function recordOf(id) return Runtime.registry.get("pokemon", id) end
+  local function woobPad(inGear)
+    local function sub(name) return loadSibling(mod, "src/woobnav/" .. name .. ".lua", true) end
+    local makePad, makeInfo, makeHere = sub("pad"), sub("info"), sub("here")
+    if not (T and Rates and makePad and makeInfo and makeHere) then return end
+    local ok, err = pcall(function()
+      local Info = makeInfo({ mod = mod, T = T, recordOf = recordOf, profileOf = function(id)
+        local okP, p = pcall(mod.exports.profileOf, id)
+        return okP and p or nil
+      end })
+      mod.exports._woobpad = makePad({ mod = mod, T = T, Rates = Rates, Info = Info, makeHere = makeHere,
+        recordOf = recordOf, inGear = inGear })
+    end)
+    if not ok then mod.log:warn("WoobNav: the WoobPad app is off: %s", tostring(err)) end
+  end
+
   if ds then
     local makePage = loadSibling(mod, "src/options_page_ds.lua", true)
     if makePage then
@@ -195,6 +212,7 @@ return function(mod)
       end)
       if not ok then mod.log:warn("the OPTIONS page is off: %s", tostring(err)) end
     end
+    woobPad(function() return false end)
     return
   end
   -- a WOOBLESPAWNS row on the game's OPTION screen that opens this mod's
@@ -208,10 +226,11 @@ return function(mod)
   if makeDexArea then makeDexArea({ mod = mod, Runtime = Runtime })() end
   -- the WoobNav, a Kanto Gear app (optional: without the Gear, or broken, nothing changes)
   local makeWoobNav = loadSibling(mod, "src/woobnav/init.lua", true)
+  local WoobNav
   if makeWoobNav then
-    local ok, err = pcall(makeWoobNav, { mod = mod, Rates = Rates,
-      recordOf = function(id) return Runtime.registry.get("pokemon", id) end,
+    local ok, err = pcall(makeWoobNav, { mod = mod, Rates = Rates, recordOf = recordOf,
       load = function(name) return loadSibling(mod, name, true) end })
-    if not ok then mod.log:warn("WoobNav is off: %s", tostring(err)) end
+    if not ok then mod.log:warn("WoobNav is off: %s", tostring(err)) else WoobNav = err end
   end
+  woobPad(function() return WoobNav ~= nil and WoobNav.registered == true end)
 end

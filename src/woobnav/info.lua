@@ -112,6 +112,11 @@ return function(deps)
           caught = dex.owned ~= nil and dex.owned[slot] == true
           seen = caught or (dex.seen ~= nil and dex.seen[slot] == true)
         end
+      elseif generation == 4 then
+        -- (by the National number, as text: src/core/game4/dex/Seen.lua)
+        local p, key = mod.game and mod.game.player, tostring(rec and rec.dex)
+        caught = type(p.caught) == "table" and p.caught[key] == true
+        seen = caught or (type(p.seen) == "table" and p.seen[key] == true)
       else
         local save = mod.game and mod.game.save
         local p = save and save.pokedex
@@ -137,7 +142,8 @@ return function(deps)
   local function howEvolves(parent, child)
     if generation == 3 then return nil end
     local d = data()
-    local def = d and d.pokemon and d.pokemon[parent]
+    local def
+    if generation == 4 then def = record(parent) else def = d and d.pokemon and d.pokemon[parent] end
     for _, e in ipairs(type(def) == "table" and def.evolutions or {}) do
       local into = e.species or e.into
       if into == child then
@@ -146,8 +152,10 @@ return function(deps)
         if m == "LEVEL" or m == "STAT" then return lvl and T.f("evo.level", lvl) or nil end
         if m == "ITEM" then return e.item and titled(e.item) or T("evo.item") end
         if m == "TRADE" then return T("evo.trade") end
-        if m == "HAPPINESS" then return T("evo.friendship") end
-        return lvl and T.f("evo.level", lvl) or titled(m)
+        if m == "HAPPINESS" or m:find("^FRIENDSHIP") then return T("evo.friendship") end
+        if lvl and lvl > 0 then return T.f("evo.level", lvl) end
+        if e.item then return titled(e.item) end
+        return titled(m)
       end
     end
     return nil
@@ -241,6 +249,24 @@ return function(deps)
             seen[a] = true
             local okA, name = pcall(Pk.abilityName, a)
             if okA and name then pg.abilities[#pg.abilities + 1] = titled(name) end
+          end
+        end
+      elseif generation == 4 then
+        -- (mod API 3's own record: the cart's words, a mod's changes included)
+        local b, de = rec.baseStats or {}, rec.dexEntry or {}
+        pg.category = de.kind and titled(de.kind) or nil
+        pg.height = de.height and heightOfDm(de.height) or nil
+        pg.weight = de.weight and weightOfHg(de.weight) or nil
+        pg.text = paragraph(de.text)
+        pg.stats = { { "hp", b.hp }, { "atk", b.attack }, { "def", b.defense }, { "spa", b.specialAttack },
+                     { "spd", b.specialDefense }, { "spe", b.speed } }
+        local dialogue, seen = mod.game and mod.game.dialogue, {}
+        for _, a in ipairs(type(rec.abilities) == "table" and rec.abilities or {}) do
+          a = tonumber(a)
+          if a and a > 0 and not seen[a] and dialogue then
+            seen[a] = true
+            local okA, name = pcall(dialogue.message, dialogue, 720, a)
+            if okA and type(name) == "string" and name ~= "" then pg.abilities[#pg.abilities + 1] = titled(name) end
           end
         end
       else

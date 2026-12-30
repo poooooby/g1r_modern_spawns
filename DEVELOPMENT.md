@@ -51,7 +51,7 @@ What API 3's hooks ask of a wrapper (`src/mods/UnifiedCallbacks.lua`):
 not the map's own and is left alone. Its registries are frozen, so there is no live sync. `KEPT`
 and `DRY` in it are maps that get no table (their Pokemon are the point of the place, or the map has a water
 table and no water). Its grass entry sets `perTime`: the generator then keeps COMPLETE's minimum share
-within each time of day (`mergeByTime`). `main.lua` loads neither the starter screen nor the WoobNav there. `src/adapters/trainers_gen4.lua` is MODERN TRAINERS' side: trainers
+within each time of day (`mergeByTime`). `main.lua` loads neither the starter screen nor the Kanto Gear WoobNav there (the WoobPad app is). `src/adapters/trainers_gen4.lua` is MODERN TRAINERS' side: trainers
 go by number, who is who by class number (class 119 is Silver's first battle, `OTHERS` fight beside
 the player or stand in for the Frontier), and a new species always gets new moves, as the engine
 keeps the old ones. Test: `trainers_gen4_test.lua`, every trainer through the engine's `Trainer.load`. Options changed in the launcher raise no
@@ -66,7 +66,8 @@ load `src.ui.OptionsMenu`, so the page takes its methods from the page it opens 
 `Config.optionHere` says which options are left out there (`NOT_ON_GEN4`): the page and the setup both ask
 it. The setup sits on the mods' own screen stack (`game.stack`), which holds the game, and its words
 may have a `.ds` form in `lang/`. Tests: `options_ds_test.lua` (and `_ss`); driver
-`tests/drivers/settings_ds_probe.lua` (sandbox only: it writes options).
+`tests/drivers/settings_ds_probe.lua` (sandbox only: it writes options). `tests/drivers/water_ds_probe.lua`
+surfs, fishes and walks for real encounters and checks each against `encounters()` (`TZ` moves the hour).
 
 `tests/drivers/hooks_probe.lua` (`SHOT_DIR`, `POKEPORT_GAME`, `POKEPORT_VERSION`) checks the wild and trainer
 hooks in the running game: thousands of the engine's own rolls over every map, that its tables stay
@@ -291,6 +292,22 @@ The theme button (top right, `View.hit` -> `"theme"`) flips `Art.setDark`; the c
 playthrough like Kanto Gear's Home: `mod.save` key `woobnav_dark`, plus `mod.storage`
 `woobnav/theme` written at once and read on `save.loaded` / `save.created` /
 `checkpoint.restored` (never at load: a storage read can name the playthrough).
+
+### The WoobPad app
+
+`pad.lua` is the fallback: the WoobNav as a WoobOS app, registered on `game.ready` through WoobOS's
+public API (`mod:find("woob_os").exports.apps.register`; its DEVELOPMENT.md, "Adding an app"). It is offered
+(`available`) only while Kanto Gear has not registered the WoobNav, so there is never one of each. It draws in
+WoobOS's kit (`env.K`), not on the 240x216 canvas: no hook, no canvas, no `display.lua` (whose
+`render.*` wraps would turn off the DS games' full-width field). Everything shown is made in `build` /
+`pageOf` when it changes, so a draw makes no garbage; the list is read again every 3 seconds, as the time
+of day may turn. `here.lua` (a species' rows at each time of day) and `info.lua` (its page; on Gen 4 from the
+API 3 species record) are shared with the Kanto Gear app. Species go to WoobOS's pictures as it knows
+them: the id on Gen 1/2, the slot on Gen 3, the National number on Gen 4.
+
+`exports._woobpad` is a test seam. `tests/woobpad_test.lua` walks every row and page on a game of each
+generation, on a stand-in kit; `tests/drivers/woobpad_probe.lua` opens it in the running game (a sandbox with
+`modern_spawns` and `woob_os`; `DS_SIZE`, `PAD_MAP`).
 
 ### Languages
 

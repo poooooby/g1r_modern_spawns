@@ -25,7 +25,10 @@ WoobleSpawns on the DS trip through Johto and Kanto.
 - 🧭 **A quick setup on a new adventure.** The first time you can walk around, pick the generations,
   how the wild behaves, day and night, and how trainers play. Press or tap, and it's done.
 
-The starter choice and the WoobNav play on Red to Emerald.
+- 📟 **[WoobNav on your WoobPad](woobnav.md#on-a-woobpad)**, with
+  [WoobOS](https://github.com/poooooby/woob_os): every wild Pokémon around you and its odds.
+
+The starter choice plays on Red to Emerald.
 
 ## Settings and seeds
 

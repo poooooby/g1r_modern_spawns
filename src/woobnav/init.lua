@@ -18,8 +18,9 @@ return function(deps)
   local Layout, Gate = sub("layout"), sub("gate")
   local makeSurface, makeHost, makeDisplay = sub("surface"), sub("host"), sub("display")
   local makeArt, makeInfo, makeView, makeSpec = sub("art"), sub("info"), sub("view"), sub("gear")
+  local makeHere = sub("here")
   if not (Layout and Gate and makeSurface and makeHost and makeDisplay and makeArt and makeInfo
-          and makeView and makeSpec and Rates) then
+          and makeView and makeSpec and makeHere and Rates) then
     mod.log:warn("WoobNav: a file is missing -- reinstall the mod; the Kanto Gear app is off")
     return nil
   end
@@ -105,68 +106,8 @@ return function(deps)
   end
 
   -- where the chosen species is met here, at every time of day the map keeps apart
-  local function hereOf(id)
-    local out = {}
-    local function add(enc, period)
-      for _, s in ipairs(enc and enc.sections or {}) do
-        for _, m in ipairs(s.mons or {}) do
-          if m.id == id then
-            out[#out + 1] = { method = s.method, time = s.time or period, chance = m.chance,
-                              minLevel = m.minLevel, maxLevel = m.maxLevel }
-          end
-        end
-      end
-      for _, r in ipairs(enc and enc.rare or {}) do
-        if r.id == id then out[#out + 1] = { method = r.method, rare = true, odds = r.odds } end
-      end
-    end
-    local gen = tonumber(mod.generation) or 1
-    if gen == 2 then
-      local ok, enc = pcall(ex.encounters, state.mapId, { time = "all" })
-      add(ok and enc or nil, nil)
-    elseif tod() ~= "off" then
-      local okD, day = pcall(ex.encounters, state.mapId, { period = "day" })
-      local okN, night = pcall(ex.encounters, state.mapId, { period = "night" })
-      local before = #out
-      add(okD and day or nil, "DAY")
-      local dayRows = #out - before
-      add(okN and night or nil, "NITE")
-      -- the same at both times: one row, no time on it
-      if dayRows * 2 == #out - before then
-        local same = true
-        for i = before + 1, before + dayRows do
-          local a, b = out[i], out[i + dayRows]
-          if a.method ~= b.method or math.abs((a.chance or 0) - (b.chance or 0)) > 0.01 then same = false end
-        end
-        if same then
-          for i = #out, before + dayRows + 1, -1 do table.remove(out, i) end
-          for i = before + 1, before + dayRows do out[i].time = nil end
-        end
-      end
-    else
-      add(state.enc, nil)
-    end
-    -- the same odds and levels at several times of day: one row with each time's icon
-    local merged, byKey = {}, {}
-    for _, h in ipairs(out) do
-      local key = table.concat({ h.method, tostring(h.rare), ("%.3f"):format(h.chance or 0),
-                                 tostring(h.minLevel), tostring(h.maxLevel) }, "|")
-      local m = byKey[key]
-      if m and h.time and m.times then
-        m.times[#m.times + 1] = h.time
-      else
-        h.times = h.time and { h.time } or nil
-        byKey[key] = h
-        merged[#merged + 1] = h
-      end
-    end
-    for _, h in ipairs(merged) do
-      -- every time of day: no time to show
-      if h.times and #h.times >= ((tonumber(mod.generation) == 2) and 3 or 2) then h.times = nil end
-      h.time = nil
-    end
-    return merged
-  end
+  local hereAt = makeHere({ mod = mod, encounters = ex.encounters, tod = tod })
+  local function hereOf(id) return hereAt(id, state.mapId, state.enc) end
 
   local function openSummary(row)
     if not row then return end

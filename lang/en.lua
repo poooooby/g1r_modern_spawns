@@ -21,6 +21,19 @@ return {
     ["card.odds"] = "1 in %d",
     ["level.one"] = "Lv %d",
     ["level.range"] = "Lv %d-%d",
+    -- the WoobPad app: how each is met, its App Store page and its buttons
+    ["method.grass"] = "Tall grass",
+    ["method.cave"] = "Caves",
+    ["method.surf"] = "Surfing",
+    ["method.old"] = "Old Rod",
+    ["method.good"] = "Good Rod",
+    ["method.super"] = "Super Rod",
+    ["method.rock"] = "Rock Smash",
+    ["pad.tagline"] = "Wild Pokémon around you",
+    ["pad.description"] = "Every wild Pokémon where you are and how likely each one is, with its types, stats and evolutions.",
+    ["pad.hint.mon"] = "POKéMON",
+    ["pad.hint.page"] = "PAGE",
+    ["pad.hint.close"] = "CLOSE",
 
     -- a Pokémon's summary
     ["sum.number"] = "No. %03d",

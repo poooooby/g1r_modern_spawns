@@ -14,7 +14,7 @@ All notable changes to this mod are documented here, in
   COMPLETE places every first stage and keeps everyone it places at 5% or more in the morning, by
   day and at night. The Old Rod, Rock Smash, Headbutt, Sweet Scent, outbreaks, roamers, the radio
   Sounds, the Safari Zone, the Bug-Catching Contest and the Unown halls stay the game's own.
-  The starter choice and the WoobNav are not there yet.
+  The starter choice is not there yet.
 - **HeartGold and SoulSilver (preview): MODERN TRAINERS and TRAINER LEVELS.** Every story trainer's
   team from Gen 1-4: Leaders and the Elite Four keep their types, Silver's starter is a line yours
   beats in every fight, and ON + ITEMS uses the games' own held items. The Battle Frontier and
@@ -23,6 +23,9 @@ All notable changes to this mod are documented here, in
   the mod's settings in the game's own look; SEED is typed on the game's naming screen. A SEED
   typed in the launcher becomes the seed of the next adventure opened, and REROLL SEED there rolls once.
 - **HeartGold and SoulSilver (preview): the first-run setup** on a new adventure.
+- **WoobNav on the WoobPad**, a WoobOS app for where Kanto Gear can't show it: HeartGold and
+  SoulSilver, and any other game without Kanto Gear. The place's wild Pokémon with their odds beside the
+  chosen one's types, places, entry, stats and evolutions, by buttons, touch or mouse, in WoobOS's look.
 - `encounters()` answers there with MORN / DAY / NITE grass lists, as on Gold; `generation()` is 4.
 
 ### Changed

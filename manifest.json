@@ -20,7 +20,8 @@
     "wilds_of_hoenn",
     "national_dex",
     "national_dex_gen3",
-    "kanto_gear"
+    "kanto_gear",
+    "woob_os"
   ],
   "conflicts": [
     "1025Dex",

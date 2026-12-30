@@ -42,6 +42,19 @@ Tap a Pokémon to see:
   works by touch or mouse. Your buttons stay with the game, so you can keep walking with it
   open.
 
+## On a WoobPad
+
+Where Kanto Gear can't show it, WoobNav is an app in
+[WoobOS](https://github.com/poooooby/woob_os) instead: on **HeartGold and SoulSilver**, and on every
+other game when Kanto Gear isn't installed. Open the WoobPad and pick **WoobNav**; it works at a
+Pokémon Center's PC too.
+
+- The list and the chosen Pokémon share the screen, so there's no page to go back from.
+- **Up and down** choose a Pokémon, **left and right** turn between its entry, stats and
+  evolutions, and **B** closes it. Tapping and scrolling work too.
+- A small Poké Ball marks the ones you've caught.
+- It follows WoobOS's look, dark and retro included. The words follow WoobleSpawns' LANGUAGE.
+
 ## Good to know
 
 - With MODERN SPAWNS OFF, WoobNav lists the game's own Pokémon.

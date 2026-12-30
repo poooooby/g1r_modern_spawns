@@ -90,6 +90,9 @@ With [Kanto Gear](https://github.com/AverageConsumer/kanto-gear), get the WOOBNA
 Silph Store. It shows every wild Pokémon on your map with its real odds and levels, plus a
 summary for each one, in light or dark mode and in seven languages.
 
+No Kanto Gear, or playing HeartGold or SoulSilver? With
+[WoobOS](https://github.com/poooooby/woob_os), WoobNav is an app on your WoobPad instead.
+
 ➡️ [Using the WoobNav](docs/woobnav.md)
 
 ## 💾 Getting started
@@ -111,7 +114,9 @@ summary for each one, in light or dark mode and in seven languages.
 **HeartGold and SoulSilver are a preview.** Those games are still taking shape in Gen1Recomp, so
 expect things to break now and then until an update catches up. You get the wild Pokémon (every spawn mode, day
 and night, legendaries and seeds), modern trainers, trainer levels, the first-time setup and the
-settings in the game's own options. The starter choice and the WoobNav play on Red to Emerald. Needs Gen1Recomp 0.4.22 or later, like the mod itself.
+settings in the game's own options, and with WoobOS, WoobNav on the WoobPad. The starter choice
+plays on Red to Emerald. Needs Gen1Recomp 0.4.22 or later, like the mod itself.
+
 ➡️ [WoobleSpawns on HeartGold and SoulSilver](docs/heartgold-soulsilver.md)
 
 ## ⚙️ Options
@@ -144,6 +149,8 @@ Open **OPTIONS → WOOBLESPAWNS**, the shortcut at the bottom of the game's own 
   overworld Pokémon use WoobleSpawns' Pokémon, legendaries and shiny chains.
 - [Kanto Gear](https://github.com/AverageConsumer/kanto-gear): the WOOBNAV app, and its own
   wild-encounter guide shows the Pokémon WoobleSpawns picked.
+- [WoobOS](https://github.com/poooooby/woob_os): WoobNav as a WoobPad app where Kanto Gear
+  can't show it, HeartGold and SoulSilver included.
 - [WoobleDex](https://github.com/poooooby/national_dex_gen3): newer Pokémon in every game,
   working held items for trainer teams, boss power-ups in battle, and in the Gen 3 games the
   Pokédex AREA page for Pokémon you haven't seen. Its
