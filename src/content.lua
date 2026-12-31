@@ -25,8 +25,9 @@ return function(mod)
 
   -- WoobleDex's forms on a DS game: the engine's registry keeps none of a mod's own fields there, so
   -- a form reads like a species of its own. Its exports say which they are ({ [id] = row }).
-  -- Its battle-only forms (Megas, Primals, ...) are registered too, and are on neither of its lists: one
-  -- past the cartridge's own species, named after a species there is, reads as a form nobody asks for.
+  -- Its battle-only forms (Megas, Primals, ...) are registered too, and read as forms nobody asks for:
+  -- those of its listBattleForms, and, for a WoobleDex without it, any past the cartridge's own species
+  -- that is on neither other list and is named after a species there is.
   local CART = { [4] = 493, [5] = 649 }
   local forms, listed
   local function formOf(id, index)
@@ -40,6 +41,12 @@ return function(mod)
       forms, listed = {}, type(all) == "table" and {} or nil
       for _, row in ipairs(list) do forms[row.id] = row end
       for _, row in ipairs(listed and all or {}) do listed[type(row) == "table" and row.id or row] = true end
+      local okBattle, battle = pcall(function() return mod:find("national_dex_gen3").exports.listBattleForms() end)
+      for _, row in ipairs(okBattle and type(battle) == "table" and battle or {}) do
+        if type(row) == "table" and row.id and not forms[row.id] then
+          forms[row.id] = { id = row.id, form = "BATTLE", baseSpecies = row.baseSpecies, battleOnly = true }
+        end
+      end
     end
     if forms[id] or not listed or listed[id] or (tonumber(index) or 0) <= (CART[generation] or 649) then
       return forms[id]

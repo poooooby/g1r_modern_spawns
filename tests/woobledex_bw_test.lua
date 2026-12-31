@@ -36,4 +36,15 @@ local want = 0
 for _ in pairs(newer) do want = want + 1 end
 T.eq(n, want, "every newer species is in the pool")
 T.check(regional > 40, "and the regional forms (" .. regional .. ")")
+if dex.listBattleForms then
+  local pool, battle = {}, dex.listBattleForms()
+  for _, c in ipairs(api.candidates({ maxGeneration = 10, includeSpecial = true })) do
+    pool[c.id] = true
+    for _, v in ipairs(c.variants or {}) do pool[v] = true end
+  end
+  local met = {}
+  for _, f in ipairs(battle) do if pool[f.id] then met[#met + 1] = f.id end end
+  T.check(#battle > 0, "WoobleDex lists its battle-only forms (" .. #battle .. ")")
+  T.eq(table.concat(met, " "), "", "none of them is in the pool")
+end
 T.finish("modern_spawns WoobleDex " .. VERSION)

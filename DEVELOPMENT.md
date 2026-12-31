@@ -15,7 +15,8 @@ HeartGold under `heartgold/`: `gen4_test.lua` skips itself without it; the `_ss`
 same checks on SoulSilver under `soulsilver/`, and `gen5_test.lua`, `trainers_gen5_test.lua`,
 `starter_choice_bw_test.lua` and `options_bw_test.lua` need Black under `black/`, their `_white` twins White)
 and, for Gen 3, `mods/national_dex_gen3`. `tests/rse_test.lua` runs against Ruby, Sapphire
-and Emerald directly. `MS_DEX=1` runs a Black or White suite with WoobleDex loaded too. Every test, fixture and the data generator are listed by exact path in
+and Emerald directly. `MS_DEX=1` runs a DS suite with WoobleDex loaded too; several at once need an engine folder
+each, or some load without it and say GENERATIONS has no species past the cartridge's. Every test, fixture and the data generator are listed by exact path in
 `.modkitignore` so none of them ships.
 
 Keep [README.md](README.md) and the player guides in [docs/](docs/) describing the mod as it is
