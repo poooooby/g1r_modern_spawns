@@ -744,7 +744,7 @@ local function mapPass(ctx, mapId, entries, info, area, memory, nonce, remember,
       local env = {
         terrain = terrain, habitats = place.habitats, mapTypes = place.types,
         maxGen = ctx.maxGen, gens = gensOf(ctx), config = config, pool = ctx.pool, state = entryState,
-        pooled = entry.pooled,
+        pooled = entry.pooled, passing = entry.passing,
         history = historyView(history, area, config.history_window_maps),
         areaSpecies = areaSpecies[area],
         selection = ctx.selection,
@@ -899,7 +899,8 @@ function Generator.buildAtlas(ctx)
   local placed = {}
   for _, seat in ipairs(seats) do
     local good = (seat.role.share or 0) / #seat.pool >= minShare
-    if good then
+    -- (nor does one in a table that is not there all year: Black / White's `passing`)
+    if good and not seat.env.passing then
       for _, id in ipairs(seat.pool) do placed[id] = true end
       placed[seat.base] = true
       if seat.nightBase then placed[seat.nightBase] = true end
@@ -938,7 +939,7 @@ function Generator.buildAtlas(ctx)
     -- and then it takes the role where it keeps the biggest share
     for _, pass in ipairs(COVERAGE_PASSES) do
       for i, seat in ipairs(seats) do
-        if eligible(c, seat.env, seat.role, pass.tier, true)
+        if not seat.env.passing and eligible(c, seat.env, seat.role, pass.tier, true)
           and (not pass.capped or #seat.pool < room(seat))
           and (not pass.onTheme or not seat.env.themed or fitsTheme(c, seat.env)) then
           local value = score(c, seat.role, seat.env, false, true)

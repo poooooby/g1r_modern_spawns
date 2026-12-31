@@ -348,7 +348,7 @@ function SpeciesPool.build(world, profiles, generationOfDex, timeData)
   -- (national_dex_gen3) registered them (world.woobleDexForms); looks stay out there, WoobleDex
   -- picks a Pokemon's look itself. The older national_dex registers forms under some of the
   -- same ids; those stay out as before.
-  local gen3 = world.generation == 3
+  local gen3 = world.generation >= 3 -- (the DS games: whatever WoobleDex registered)
   local regionals = gen3 or world.woobleDexForms == true
   for _, record in ipairs(world.species() or {}) do
     if type(record) == "table" and type(record.id) == "string"

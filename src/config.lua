@@ -426,9 +426,9 @@ end
 
 -- The options that do nothing yet on HeartGold / SoulSilver (generation 4): its OPTIONS page and the
 -- first-run setup leave them out.
-local NOT_ON_GEN4 = { starter_choice = true, starter_rival = true, boss_power = true }
+local NOT_ON_GEN4 = { boss_power = true }
 function Config.optionHere(key, generation)
-  return not (generation == 4 and NOT_ON_GEN4[key])
+  return not ((tonumber(generation) or 1) >= 4 and NOT_ON_GEN4[key])
 end
 
 -- ------------------------------------------------------------ option writes
@@ -449,11 +449,13 @@ function Config.write(mod, game, key, value)
     for k, v in pairs(values) do bucket[id][k] = v end
     wrote = true
   end
-  -- (on HeartGold `save` is the method that saves, and the options are the game's own)
-  if game and type(game.save) == "function" then
-    if type(game.options) == "table" then
-      game.options.modOptions = game.options.modOptions or {}
-      into(game.options.modOptions)
+  -- (on the DS games `save` is the method that saves, and the options are the game's own: Black
+  -- keeps them in `host`, its `options` is the screen)
+  if game and (type(game.save) == "function" or type(game.host) == "table") then
+    local file = type(game.host) == "table" and game.host or game.options
+    if type(file) == "table" then
+      file.modOptions = file.modOptions or {}
+      into(file.modOptions)
     end
   elseif game and game.save then
     game.save.options = game.save.options or {}

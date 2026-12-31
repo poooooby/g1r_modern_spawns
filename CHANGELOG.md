@@ -12,9 +12,8 @@ All notable changes to this mod are documented here, in
   Rods get species from Gen 1-4 in every SPAWN MODE, with GENERATIONS, TIME OF DAY SPAWNS,
   LEGENDARIES and SHINY CHAINS (how often the chained species comes; nothing there makes it shiny).
   COMPLETE places every first stage and keeps everyone it places at 5% or more in the morning, by
-  day and at night. The Old Rod, Rock Smash, Headbutt, Sweet Scent, outbreaks, roamers, the radio
+  day and at night. The Old Rod, Rock Smash, Headbutt, outbreaks, roamers, the radio
   Sounds, the Safari Zone, the Bug-Catching Contest and the Unown halls stay the game's own.
-  The starter choice is not there yet.
 - **HeartGold and SoulSilver (preview): MODERN TRAINERS and TRAINER LEVELS.** Every story trainer's
   team from Gen 1-4: Leaders and the Elite Four keep their types, Silver's starter is a line yours
   beats in every fight, and ON + ITEMS uses the games' own held items. The Battle Frontier and
@@ -23,14 +22,26 @@ All notable changes to this mod are documented here, in
   the mod's settings in the game's own look; SEED is typed on the game's naming screen. A SEED
   typed in the launcher becomes the seed of the next adventure opened, and REROLL SEED there rolls once.
 - **HeartGold and SoulSilver (preview): the first-run setup** on a new adventure.
+- **HeartGold and SoulSilver (preview): STARTER CHOICE and RIVAL STARTER.** Up and down on the ball looked
+  at in Elm's machine go through the regions; the machine's words, the gift and Silver follow.
+- **Sweet Scent on HeartGold and SoulSilver** meets the map's WoobleSpawns Pokémon.
+- **WoobleDex's species and regional forms on HeartGold and SoulSilver** join the wild, the trainers and
+  the starters, with a WoobleDex that registers them there.
+- **Black and White (preview).** Gen 1-5 in grass, dark grass (both of a pair), rustling grass, dust
+  clouds, bridge shadows, water, ripples and the Super Rod, in every SPAWN MODE; levels and rates
+  follow the season. MODERN TRAINERS (Leaders and the Elite Four keep their types, N his dragon, Cheren
+  and Bianca their starters, as partners too), TRAINER LEVELS, STARTER CHOICE and RIVAL STARTER in the gift
+  box, OPTIONS → WOOBLESPAWNS with SEED on the game's name screen, and the first-run setup. White
+  Forest, outbreaks, roamers and the Battle Subway stay the game's own.
 - **WoobNav on the WoobPad**, a WoobOS app for where Kanto Gear can't show it: HeartGold and
   SoulSilver, and any other game without Kanto Gear. The place's wild Pokémon with their odds beside the
   chosen one's types, places, entry, stats and evolutions, by buttons, touch or mouse, in WoobOS's look.
-- `encounters()` answers there with MORN / DAY / NITE grass lists, as on Gold; `generation()` is 4.
+- `encounters()` answers on HeartGold with MORN / DAY / NITE grass lists, as on Gold, and on Black with the
+  methods `dark`, `rustle`, `dust`, `shadow`, `ripple` and `rippleRod`; `generation()` is 4 and 5.
 
 ### Changed
 
-- **Needs gen1recomp 0.4.22 or later** (the first with HeartGold). The mod runs on mod API 3 on
+- **Needs gen1recomp 0.4.31 or later.** The mod runs on mod API 3 on
   every game, the engine's one interface for all generations. Wild tables and trainer teams on Red
   to Emerald are the same as 0.27.0's for every seed.
 - For mods that listen to `encounter.roll`: it carries the game's own table there now, and the

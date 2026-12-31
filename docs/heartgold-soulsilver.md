@@ -23,12 +23,15 @@ WoobleSpawns on the DS trip through Johto and Kanto.
   the same line in every fight. ON + ITEMS hands out the games' own held items.
 
 - 🧭 **A quick setup on a new adventure.** The first time you can walk around, pick the generations,
-  how the wild behaves, day and night, and how trainers play. Press or tap, and it's done.
+  how the wild behaves, day and night, your starter and rival, and how trainers play. Press or tap, and it's done.
+
+- 🎒 **[Your starter from any region](starters.md).** At Professor Elm's machine, look at a ball and
+  press **up** or **down** to go through the regions. Silver takes his from the same one.
 
 - 📟 **[WoobNav on your WoobPad](woobnav.md#on-a-woobpad)**, with
   [WoobOS](https://github.com/poooooby/woob_os): every wild Pokémon around you and its odds.
 
-The starter choice plays on Red to Emerald.
+Boss power-ups play on Red to Emerald.
 
 ## Settings and seeds
 
@@ -43,7 +46,7 @@ save you open, or of the adventure you start.
 
 ## What stays the game's own
 
-- The Old Rod, Rock Smash, Headbutt trees and Sweet Scent.
+- The Old Rod, Rock Smash and Headbutt trees.
 - The Safari Zone, the Bug-Catching Contest and the Clefairy at Mt. Moon Square.
 - The Unown in the Ruins of Alph's halls, so you can finish their alphabet.
 - The Battle Frontier's trainers, and the friends who battle beside you.

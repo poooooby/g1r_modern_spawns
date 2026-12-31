@@ -1,6 +1,6 @@
 -- WoobleSpawns (modern_spawns): dynamic Gen 1-9 wild encounter tables for Pokemon Red,
 -- Blue, Yellow, Gold, Silver, Crystal, FireRed, LeafGreen, Ruby, Sapphire
--- and Emerald, and Gen 1-4 ones for HeartGold and SoulSilver.
+-- and Emerald, Gen 1-4 ones for HeartGold and SoulSilver, and Gen 1-5 ones for Black and White.
 --
 -- The game's own encounter tables are the skeleton (rate, slot levels, odds
 -- ladder, Super Rod groups); only species are redistributed, from the
@@ -20,7 +20,8 @@
 --   src/adapters/gen1.lua Red/Blue/Yellow data + hook shapes
 --   src/adapters/gen2.lua Gold/Silver/Crystal data + hook shapes
 --   src/adapters/gen3.lua every Gen 3 game's data + hook shapes
---   src/adapters/gen4.lua HeartGold/SoulSilver data + hook shapes (wild Pokemon only, so far)
+--   src/adapters/gen4.lua HeartGold/SoulSilver data + hook shapes
+--   src/adapters/gen5.lua Black/White data + hook shapes
 --   src/chain.lua         shiny chains (one species beaten in a row)
 --   src/clock.lua         day or night now, on WoobleDex's clock (TIME OF DAY SPAWNS)
 --   src/live_sync.lua     writes generated species into the live game data,
@@ -57,9 +58,15 @@ end
 
 return function(mod)
   local schema = loadSibling(mod, "options.lua")
-  if type(schema) == "table" then mod.options:define(schema) end
-
   local Config = loadSibling(mod, "src/config.lua")
+  if type(schema) == "table" then
+    -- (the DS games' OPTIONS > MODS page lists what is defined: only the options that work there)
+    local here = {}
+    for _, row in ipairs(schema) do
+      if Config.optionHere(row.key, tonumber(mod.generation)) then here[#here + 1] = row end
+    end
+    mod.options:define(here)
+  end
   local Rng = loadSibling(mod, "src/rng.lua")
   local MapContext = loadSibling(mod, "src/map_context.lua")
   local SpeciesPool = loadSibling(mod, "src/species_pool.lua")
@@ -78,10 +85,11 @@ return function(mod)
     [2] = loadSibling(mod, "src/adapters/gen2.lua"),
     [3] = loadSibling(mod, "src/adapters/gen3.lua"),
     [4] = loadSibling(mod, "src/adapters/gen4.lua"),
+    [5] = loadSibling(mod, "src/adapters/gen5.lua"),
   }
   if not (Config and Rng and MapContext and SpeciesPool and Generator
           and makeRuntime and makeContent and makeLiveSync and makeApi and adapters[1]
-          and adapters[2] and adapters[3] and adapters[4]) then
+          and adapters[2] and adapters[3] and adapters[4] and adapters[5]) then
     return
   end
 
@@ -141,8 +149,8 @@ return function(mod)
     end
   end
 
-  -- HeartGold and SoulSilver: the starter screen is still to be written for their engine, the WoobNav is
-  -- WoobOS's app alone (Kanto Gear doesn't run there yet), and there is no Mod Manager in the game (src/options_page_ds.lua instead)
+  -- The DS games: the WoobNav is WoobOS's app alone (Kanto Gear doesn't run there yet), and the
+  -- settings are a page of the game's own OPTIONS (src/options_page_ds.lua)
   local ds = generation > 3
 
   -- the words of STARTER CHOICE's card and the first-run setup (lang/*.lua, LANGUAGE)
@@ -167,7 +175,7 @@ return function(mod)
   -- STARTER CHOICE: the starter screen's region card (optional: missing or broken, the game's
   -- own three starters)
   local StarterChoice
-  local makeStarterChoice = Starters and not ds and loadSibling(mod, "src/starter_choice/init.lua", true)
+  local makeStarterChoice = Starters and loadSibling(mod, "src/starter_choice/init.lua", true)
   if makeStarterChoice then
     local ok, result = pcall(makeStarterChoice, { mod = mod, Config = Config, Runtime = Runtime,
       Starters = Starters, T = T, Trainers = Trainers, Rng = Rng, Look = Look,

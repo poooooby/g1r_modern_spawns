@@ -24,6 +24,8 @@ Night runs from 8 PM to 4 AM.
 - **FireRed, LeafGreen, Red, Blue and Yellow** use your device's clock.
 - **Gold, Silver and Crystal** use their own clock, where night starts at 6 PM.
 - **HeartGold and SoulSilver** use your device's clock, as the games do.
+- **Black and White** use their own, where night falls at 8 PM in spring and autumn, 9 PM in summer
+  and 7 PM in winter.
 
 ## Good to know
 

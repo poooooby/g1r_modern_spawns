@@ -225,6 +225,8 @@ return function(reg, MapContext, mod)
 
   function A.rollKind(ctx)
     if type(ctx) ~= "table" then return nil end
+    -- (the Bug Contest and the Safari Zone roll the map they are on, never its table)
+    if ctx.kind == "contest" or ctx.kind == "safari" then return nil end
     return ctx.terrain == "water" and "water" or "grass"
   end
 

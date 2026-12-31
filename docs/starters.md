@@ -9,7 +9,7 @@ water moving behind it and the name of its region across the top. Press **Up** o
 through the starters of every other region you allow: the next Pokémon slides in and its cry
 plays. Take the one you like the way you always would.
 
-Red to Crystal draw it in a retro pixel style, and the Game Boy Advance games in a modern one.
+Red to Crystal draw it in a retro pixel style, and the Game Boy Advance and DS games in a modern one.
 If you play with WoobleOS in a dark theme, it goes dark too.
 
 ## What you can pick
@@ -22,8 +22,8 @@ If you play with WoobleOS in a dark theme, it goes dark too.
   there. With GENERATION X on, WoobleDex's fan-made starters join the list too.
 - 📦 **Only Pokémon your game has.** Newer starters need
   [WoobleDex](https://github.com/poooooby/national_dex_gen3). Without it, the Gen 3 games
-  still offer the Kanto, Johto and Hoenn starters, and Gold, Silver and Crystal offer Kanto and
-  Johto.
+  still offer the Kanto, Johto and Hoenn starters, Gold, Silver and Crystal offer Kanto and
+  Johto, HeartGold and SoulSilver every region to Sinnoh, and Black and White every one to Unova.
 - 🧠 Each ball remembers the region you last looked at, so if you say NO and come back, it
   opens where you left it.
 
@@ -35,6 +35,10 @@ If you play with WoobleOS in a dark theme, it goes dark too.
 - **Ruby, Sapphire and Emerald:** in Professor Birch's bag, move between the balls with left and
   right as usual, and press up or down to change the one in your hand. The card above its name
   shows the region.
+- **HeartGold and SoulSilver:** look at a ball in Professor Elm's machine, then press up or down
+  before you choose it.
+- **Black and White:** in the gift box, left and right move between the balls and up and down change
+  the one you're looking at.
 - **Yellow** keeps Pikachu.
 
 ## Your rival
@@ -57,6 +61,10 @@ Which one he takes:
 
 He keeps that line in every battle, evolved just as his original starter would be, and the
 game's own lines about it use its name. RIVAL STARTER works even with STARTER CHOICE off.
+
+On **Black and White** you have two rivals. Cheren brings the starter that beats yours and Bianca
+the one left over, both from the region RIVAL STARTER picks. With MODERN TRAINERS on, theirs are
+ones yours can handle.
 
 ## What stays the same
 

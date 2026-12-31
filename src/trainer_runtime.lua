@@ -107,7 +107,7 @@ return function(deps)
     if plan then return plan end
     local info = identityInfo(identity) or fallback
     plan = Planner.planIdentity(st.ctx, st.ix, identity, info.appearances, info.gymType,
-                                identity == "rival" or info.rival == true,
+                                info.easy and "easy" or identity == "rival" or info.rival == true,
                                 info.team and Planner.TEAM_THEMES[info.team] or nil, hint)
     st.plans[key] = plan
     return plan
@@ -550,6 +550,10 @@ return function(deps)
 
   function TR.install()
     TR.sync()
+    if adapter.install then
+      local ok, err = pcall(adapter.install)
+      if not ok then log:warn("trainer teams: %s", tostring(err)) end
+    end
     Runtime.onInvalidate(TR.invalidate)
     -- a STARTER CHOICE pick and RIVAL STARTER's RANDOM live in the save: another save may need
     -- the hook (or not)

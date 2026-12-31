@@ -1,4 +1,4 @@
--- HeartGold and SoulSilver have no Mod Manager in the game, so the WOOBLESPAWNS row on their OPTIONS
+-- The DS games have no Mod Manager in the game, so the WOOBLESPAWNS row on their OPTIONS
 -- screen opens a page of its own there, drawn by the game like its Speed or Video page
 -- (src/core/ds/Recomp.lua: a stack of pages, each an OptionsMenu over a row list). The rows are the
 -- Mod Manager's own (ManagerState:buildOptionRows / setOption over options.lua, the one schema), so
@@ -28,6 +28,7 @@ return function(deps)
 
   -- SEED through the game's own naming screen; an empty name keeps the seed
   local function typeSeed(game, row, done)
+    if tonumber(mod.generation) == 5 then return P.typeOnBlack(game, row, done) end
     local screen
     game:naming("rival", nil, function(name)
       if screen and table.concat(screen.name or {}):find("%S") then done(name) end
@@ -54,6 +55,21 @@ return function(deps)
     return labels, list
   end
 
+  -- Black's own name screen, over the OPTIONS it was opened from: the page is put aside, and what
+  -- the screen answers comes here instead of to the menu waiting underneath
+  function P.typeOnBlack(game, row, done)
+    local naming, page, mode = game.naming, game.menu.recomp, game.mode
+    naming:begin(game.player, nil, { value = "", prompt = 2 })
+    naming.limit, naming.prompt = math.min(row.maxLen or 10, 10), row.label
+    game.menu.recomp, game.mode = nil, "name"
+    game.acceptName = function(_, finished, name)
+      if not finished then return end
+      game.acceptName = nil -- (the class's own again)
+      game.menu.recomp, game.mode = page, mode
+      if type(name) == "string" and name:find("%S") then done(name) end
+    end
+  end
+
   -- `parent`: the OPTIONS page it opens from, whose moving about the new page shares (its class is
   -- the engine's OptionsMenu, which a mod can't load there)
   function P.page(game, parent)
@@ -68,7 +84,7 @@ return function(deps)
       if quiet then dirty = true else host:writeOptions() end
     end
     local manager = setmetatable({
-      game = { save = { options = game.options }, mods = game.mods, writeOptions = write },
+      game = { save = { options = host.options or game.options }, mods = game.mods, writeOptions = write },
       cursor = 1,
     }, { __index = ManagerState })
 

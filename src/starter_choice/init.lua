@@ -11,6 +11,8 @@
 --   gen2.lua    Gold/Silver/Crystal: Elm's Lab, the picture before the YES/NO
 --   frlg.lua    FireRed/LeafGreen: Oak's Lab, the picture before the YES/NO
 --   rse.lua     Ruby/Sapphire/Emerald: Prof. Birch's Bag
+--   hgss.lua    HeartGold/SoulSilver: the machine in Elm's Lab
+--   bw.lua      Black/White: the gift box in the player's room
 --
 -- The pick is kept in the save (mod.save "starter" = { dex, gen, ball }), for the rival
 -- (src/trainer_runtime.lua takes the line from the same region) and exports.starter().
@@ -39,11 +41,12 @@ return function(deps)
     local ok, v = pcall(function() return GV and GV.get() end)
     return ok and v or nil
   end
-  -- the cart's own region: Kanto on Red/Blue/FireRed/LeafGreen, Johto on Gold/Silver/Crystal,
-  -- Hoenn on Ruby/Sapphire/Emerald
+  -- the cart's own region: Kanto on Red/Blue/FireRed/LeafGreen, Johto on Gold/Silver/Crystal and
+  -- HeartGold/SoulSilver, Hoenn on Ruby/Sapphire/Emerald, Unova on Black/White
   function S.cartRegion()
     if S.generation == 1 then return 1 end
-    if S.generation == 2 then return 2 end
+    if S.generation == 2 or S.generation == 4 then return 2 end
+    if S.generation == 5 then return 5 end
     local v = S.version()
     if v == "firered" or v == "leafgreen" then return 1 end
     return 3
@@ -88,9 +91,15 @@ return function(deps)
   S.speciesOfDex = speciesOfDex
 
   -- The engine's own handle for a species: the id string on Red/Blue, the species number on
-  -- Gold/Silver/Crystal and the Gen 3 games.
+  -- Gold/Silver/Crystal and every later game.
   function S.engineSpecies(id)
     if S.generation == 1 then return id end
+    if S.generation > 3 then
+      local Records, game = engine("src.mods.DSRecords"), mod.game
+      if not (Records and game and game.data) then return nil end
+      local ok, n = pcall(Records.number, id, "species", S.generation, game.data)
+      return ok and tonumber(n) or nil
+    end
     local rec = recordOf(id)
     return rec and tonumber(rec.index) or nil
   end
@@ -430,6 +439,8 @@ return function(deps)
   local glue
   if S.generation == 1 then glue = "gen1"
   elseif S.generation == 2 then glue = "gen2"
+  elseif S.generation == 4 then glue = "hgss"
+  elseif S.generation == 5 then glue = "bw"
   elseif S.cartRegion() == 1 then glue = "frlg"
   else glue = "rse" end
   S.Host = part(glue)

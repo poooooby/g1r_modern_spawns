@@ -11,6 +11,8 @@
 --   Gold/Silver/Crystal    the cart's own clock, which the encounter already
 --                          carries (ctx.daytime: MORN/DAY/NITE)
 --   HeartGold/SoulSilver   the device clock, which the game itself follows
+--   Black/White            the game's own periods, which move with the season: its night and
+--                          late night
 -- Night is 8 PM to 4 AM (WoobleDex src/clock.lua) everywhere but Gold/Silver/
 -- Crystal, whose own clock turns NITE at 6 PM: there the game's night slots
 -- and this clock must agree.
@@ -184,6 +186,11 @@ return function(deps)
     if generation == 2 then
       local word = type(ctx) == "table" and (ctx.daytime or ctx.tod) or nil
       return gen2Period(word) or gen2Now()
+    end
+    if generation == 5 then
+      -- (src/core/game5/Clock.lua: 0 morning, 1 day, 2 evening, 3 night, 4 late night)
+      local ok, n = pcall(function() return engine("src.core.game5.Clock").period(mod.game) end)
+      if ok and tonumber(n) then return tonumber(n) >= 3 and "night" or "day" end
     end
     return C.periodOfHour(C.hour())
   end

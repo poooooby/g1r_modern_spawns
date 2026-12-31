@@ -57,7 +57,7 @@ local page = screen:top()
 T.check(page ~= root and page.title == "WOOBLESPAWNS", "A opens the mod's own page")
 local ids = {}
 for _, r in ipairs(page.view) do ids[#ids + 1] = r.id end
-T.eq(table.concat(ids, " "), "enabled max_generation gen_x spawn_mode time_of_day legendaries shiny_chain "
+T.eq(table.concat(ids, " "), "enabled max_generation gen_x starter_choice starter_rival spawn_mode time_of_day legendaries shiny_chain "
   .. "trainer_teams trainer_levels seed reroll_seed language __reset", "every option that works there")
 
 local function go(id) local _, i = rowOf(page, id) page.index = assert(i, id) return page.view[i] end
@@ -161,7 +161,7 @@ T.eq(Setup.session, nil, "not while the story has the player")
 free = true
 T.eq(Setup.Host.free({ player = game.player }), false, "nor before an adventure runs")
 local s = Setup.open()
-T.eq(table.concat(s:pages(), " "), "welcome max_generation spawn_mode time_of_day trainer_teams trainer_levels summary",
+T.eq(table.concat(s:pages(), " "), "welcome max_generation spawn_mode time_of_day starter_choice starter_rival trainer_teams trainer_levels summary",
   "its pages are the options that work there")
 T.eq(DSScreens.isOpen(game), true, "the game is held while it is open")
 T.eq(Setup.Host.isTop(), true, "and the setup has the buttons")

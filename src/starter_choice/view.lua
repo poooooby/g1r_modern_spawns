@@ -338,13 +338,14 @@ return function(S, deps)
   --   { ui = { w, h }, unit (game pixels a unit of the kit), box = { x, y, w, h },
   --     textW (the words' part of the box, from its left; all of it), keys = { x, cy, size, gap } | nil,
   --     pic = { cx, cy, img, key, prevImg, prevKey, scale, flip, paint, arg, prevArg, room } | nil,
-  --     nameY, ticksY, kind + kindY (rows) | nil, since + fade (when it comes up, over how long) | nil }
+  --     nameY, ticksY, kind + kindY (rows) | nil, since + fade (when it comes up, over how long) | nil,
+  --     alpha (as its screen leaves) | nil }
   V.keysLive = false
   function V.draw(p, lay, m)
     V.keysLive = false
     if not (G and p and lay and V.kit()) then return end
     local now = S.now()
-    local a = outCubic((now - (lay.since or p.openedAt)) / (lay.fade or 0.2))
+    local a = outCubic((now - (lay.since or p.openedAt)) / (lay.fade or 0.2)) * (lay.alpha or 1)
     if a <= 0.01 then return end
     local u = lay.unit or 1
     local slide = p:slide()

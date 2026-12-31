@@ -134,7 +134,7 @@ return function(deps)
   local world = makeAdapter({ get = registryGet, ids = registryIds, speciesId = canonicalSpecies },
                             MapContext, mod)
   local Clock = deps.makeClock and deps.makeClock({ mod = mod, generation = generation })
-  -- (HeartGold's rolls do not say what time they were made at)
+  -- (HeartGold's rolls do not say what time they were made at; Black's grass has no hours)
   if generation == 4 and Clock then world.now = Clock.slotTime end
 
   function world.species()
@@ -495,11 +495,18 @@ return function(deps)
     return result
   end
 
+  -- Black / White: several zones are copies of one place (the adapter's sharedMap) and are one map
+  -- to everything below; any other id is its own.
+  local function sharedMap(mapId)
+    return world.sharedMap and type(mapId) == "string" and world.sharedMap(mapId) or mapId
+  end
+
   -- The fixed generated entry for a map under the current mode, or nil
   -- (inactive, no wild data, or RANDOM, which has no fixed table).
   local function entryFor(mapId)
     local gen = Runtime.effectiveGenerations()
     if not gen or type(mapId) ~= "string" then return nil end
+    mapId = sharedMap(mapId)
     local mode = Config.spawnMode(mod)
     if mode == "random" then return nil end
     if mode == "map" then return visitEntry(mapId, gen, Runtime.seed()) end
@@ -660,8 +667,12 @@ return function(deps)
   local METHOD = {
     grass = "grass", land = "grass", water = "surf", superRod = "super",
     ["fish.old"] = "old", ["fish.good"] = "good", ["fish.super"] = "super", rocks = "rock",
+    -- Black / White (on a cave floor and on a bridge the adapter says so itself: entry.method)
+    darkGrass = "dark", rustlingGrass = "rustle", ripplingWater = "ripple", fishing = "super",
+    ripplingFishing = "rippleRod",
   }
-  local METHOD_ORDER = { grass = 1, cave = 1, surf = 2, old = 3, good = 4, super = 5, rock = 6 }
+  local METHOD_ORDER = { grass = 1, cave = 1, dark = 1.1, rustle = 1.2, dust = 1.2, shadow = 1.2, surf = 2,
+                         ripple = 2.1, old = 3, good = 4, super = 5, rippleRod = 5.1, rock = 6 }
 
   -- The player's map: the last map.entered (the id the hooks see), else the
   -- engine's live position (a Gen 1 checkpoint load enters no map), made
@@ -725,7 +736,7 @@ return function(deps)
                                    pools = pools, weightOf = weightOf, floor = floor, spareOf = spareOf,
                                    baseOf = baseOf })
       if #mons == 0 then return end
-      local method = METHOD[entry.kind] or entry.kind
+      local method = entry.method or METHOD[entry.kind] or entry.kind
       if method == "grass" and entry.terrain == "cave" then method = "cave" end
       out.sections[#out.sections + 1] = { method = method, kind = entry.kind, time = time,
                                           rate = def.rate, mons = mons }
@@ -738,10 +749,21 @@ return function(deps)
       if world.hasWater and (kind == "fish.good" or kind == "fish.super") and not world.hasWater(mapId) then
         skip = true
       end
+      -- Black / White: the table as the season has it, or nothing there in this one
+      local seasonal = world.defNow and world.defNow(mapId, kind)
+      if world.defNow and not seasonal then skip = true end
       if not skip then
         local def = active and generated(mapId, kind, period) or nil
         local pools = def and poolsOf(mapId, kind) or nil
-        def = def or entry.def
+        if def and seasonal then
+          local slots = {}
+          for i, s in ipairs(def.slots) do
+            local own = seasonal.slots[i] or s
+            slots[i] = { species = s.species, level = own.level, maxLevel = own.maxLevel }
+          end
+          def = { rate = seasonal.rate, slots = slots }
+        end
+        def = def or seasonal or entry.def
         if entry.times then
           -- Gen 2 grass: one flat table, MORN 1-7, DAY 8-14, NITE 15-21
           for _, time in ipairs({ "MORN", "DAY", "NITE" }) do
@@ -777,10 +799,14 @@ return function(deps)
     -- LEGENDARIES: once the League is beaten, each unowned host may appear
     if active and not random and Config.legendaries(mod) and world.leagueCleared() then
       local homes = Runtime.legendaryHomes()
-      for kind, hosts in pairs(homes and homes[mapId] or {}) do
+      for kind, hosts in pairs(homes and homes[sharedMap(mapId)] or {}) do
         for _, host in ipairs(hosts) do
-          if world.hasSpecies(host.id) and not world.owned(host.id) then
+          if world.hasSpecies(host.id) and not world.owned(host.id)
+            and not (world.defNow and not world.defNow(mapId, kind)) then
             local method = METHOD[kind] or kind
+            for _, entry in ipairs(entries) do
+              if entry.kind == kind and entry.method then method = entry.method end
+            end
             out.rare[#out.rare + 1] = { id = host.id, category = host.category, method = method,
               odds = Config.legendaryOdds(host.category) }
           end
@@ -1203,7 +1229,7 @@ return function(deps)
     if not Config.legendaries(mod) then return nil end
     if not world.leagueCleared() then return nil end
     local homes = Runtime.legendaryHomes()
-    local byKind = homes and ctx and homes[ctx.mapId]
+    local byKind = homes and ctx and homes[sharedMap(ctx.mapId)]
     local hosts = byKind and byKind[kind]
     if not hosts then return nil end
     for _, category in ipairs(Config.LEGENDARY_CATEGORIES) do
@@ -1266,6 +1292,7 @@ return function(deps)
       if c and c.todOnly and c.tod ~= period then return false end
     end
     local maps = Runtime.mapsWithSpecies(species)
+    mapId = sharedMap(mapId)
     return maps ~= nil and maps[mapId] ~= nil and maps[mapId][kind] == true
   end
 
@@ -1381,9 +1408,9 @@ return function(deps)
       if not Runtime.isActive() then return out end
       -- Gold's swarms roll a table of their own in the map's place: theirs stays the game's
       if world.swarming and world.swarming(ctx, kind) then return out end
-      -- HeartGold: a roll that is none of the map's own slots (a roaming legendary, an outbreak, a
-      -- radio Sound, the Bug-Catching Contest, the Safari Zone) stays the game's
-      if world.generation == 4 then
+      -- HeartGold and Black: a roll that is none of the map's own slots (a roaming legendary, an
+      -- outbreak, a radio Sound, the Bug-Catching Contest, the Safari Zone) stays the game's
+      if world.generation >= 4 then
         local okI, index = pcall(world.slotIndex, ctx.mapId, kind, ctx, out)
         if not (okI and index) then return out end
       end
@@ -1443,6 +1470,22 @@ return function(deps)
       end
       return decided(ctx, out)
     end, HOOK_PRIORITY)
+
+    -- Black / White: the second Pokemon of a pair in dark grass, which the engine draws without a
+    -- hook (never a legendary, and it is no part of the chain)
+    if world.installPairs then
+      local ok, err = pcall(world.installPairs, function(mapId, kind, rolled)
+        if not Runtime.isActive() or not world.slotIndex(mapId, kind, nil, rolled) then return nil end
+        local mode = Config.spawnMode(mod)
+        if mode == "random" then return randomSpecies(mapId, kind, nil, rolled) end
+        local one = mode == "complete" and completeSpecies(mapId, kind, nil, rolled)
+        if one then return one end
+        local index = rolledSlot(mapId, kind, nil, rolled)
+        local def = index and generated(mapId, kind, periodFor(nil))
+        return def and def.slots[index] and def.slots[index].species or nil
+      end)
+      if not ok then log:warn("the second Pokemon in dark grass stays the game's: %s", tostring(err)) end
+    end
 
     -- Rods with per-map data (Gen 1: the Super Rod; Gen 2 and 3: Good and
     -- Super). A map with no group keeps "Not even a nibble!", and the Old Rod
@@ -1504,6 +1547,7 @@ return function(deps)
     mod.events:on("map.entered", function(ev)
       local mapId = type(ev) == "table" and ev.mapId or nil
       if type(mapId) == "string" then
+        mapId = sharedMap(mapId)
         visits[mapId] = (visits[mapId] or 0) + 1
         visitTables[mapId] = nil
         currentMap = mapId
@@ -1554,7 +1598,7 @@ return function(deps)
       if LiveSync then LiveSync.restore() end
       if pendingSeed then Runtime.setSeed(pendingSeed) end
       pendingSeed = nil
-      if generation == 4 then adoptLauncherSeed(true) end
+      if generation >= 4 then adoptLauncherSeed(true) end
       syncSeedOption(Runtime.seed())
       liveSyncAll()
       markLegendariesSeen()
@@ -1564,7 +1608,7 @@ return function(deps)
       Runtime.invalidate()
       if LiveSync then LiveSync.restore() end
       pendingSeed = nil
-      if generation == 4 then adoptLauncherSeed(false) end
+      if generation >= 4 then adoptLauncherSeed(false) end
       syncSeedOption(Runtime.seed())
       liveSyncAll()
       markLegendariesSeen()

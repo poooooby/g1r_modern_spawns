@@ -227,6 +227,53 @@ function H.gen4Data(version)
   return data, game
 end
 
+-- Black's or White's imported cart as a running Game5 without its pictures or sound, and the dataset
+-- it hands its mods; nil when it is not imported.
+function H.gen5Data(version)
+  version = version or "black"
+  local Cart = require("src.import.gen5.Cart")
+  local probe = io.open(version .. "/" .. Cart.fileFor("a/0/1/2"), "rb")
+  if not probe then return nil end
+  probe:close()
+  require("src.core.GameVersion").set(version)
+  love.audio = nil
+  local cart = Cart.new(function(path)
+    local f = assert(io.open(version .. "/" .. Cart.fileFor(path), "rb"), path)
+    local s = f:read("*a")
+    f:close()
+    return s
+  end, version)
+  local game = require("src.core.Game5").new()
+  -- (its options are never read from the checkout or written there)
+  local ok, err = pcall(game.init, game, cart, { blackMusicVol = 0, blackSfxVol = 0 })
+  if not ok then error(err, 0) end
+  game.host = game.host or {}
+  function game.writeOptions(self) self.written = (self.written or 0) + 1 return true end
+  local data = {}
+  require("src.mods.DSRecords").bind(data, game)
+  require("src.mods.DSContent").bind(data, game, 5)
+  return data, game
+end
+
+-- Mods on a DS game with the running game there while they load, as src/mods/DSHost.lua has it
+-- (WoobleDex registers its species into game.cart then). -> loadMods' result
+function H.loadDS(T, paths, data, game, version, generation)
+  local Loader = require("src.mods.Loader")
+  local new = Loader.new
+  Loader.new = function(opts)
+    local loader = new(opts)
+    loader.game = game
+    return loader
+  end
+  local ok, run = pcall(T.sdk.loadMods, paths, { data = data, generation = generation or 4, version = version })
+  Loader.new = new
+  if not ok then error(run, 0) end
+  game.mods, game.data = run.loader, data
+  -- (the running game, which DSHost.start would have remembered)
+  require("src.mods.DSHost").game = function() return game end
+  return run
+end
+
 -- The mod's options.lua schema rows, by key.
 function H.schema()
   local rows = H.module("options.lua")

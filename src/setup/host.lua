@@ -4,7 +4,7 @@
 --     (src/core/StateStack.lua: the top one updates, all draw bottom-up); not opaque
 --   FireRed .. Emerald: a layer on the UI stack (src/ui/game3/stack.lua), which the HUD hands the
 --     buttons to and which pauses the field like the START menu
---   HeartGold/SoulSilver: a state on the mods' own stack (src/mods/DSScreens.lua), which holds the
+--   the DS games: a state on the mods' own stack (src/mods/DSScreens.lua), which holds the
 --     game while anything is on it; the card lies over both screens
 -- The drawing is view.lua's, in render.hud, at window resolution.
 
@@ -72,9 +72,17 @@ return function(Setup, deps)
     return mod.world:isBusy() == false
   end
 
+  -- Black/White: the same; a script, a message or a step on makes the world busy
+  local function free5(game)
+    local stk = game.stack
+    if not (game.player and game.adopted and stk) or stk:top() or game.mode ~= "field" then return false end
+    return mod.world:isBusy() == false
+  end
+
   function H.free(game)
     if type(game) ~= "table" then return false end
     if gen == 4 then return free4(game) end
+    if gen == 5 then return free5(game) end
     if game.phase ~= nil and game.phase ~= "play" and game.phase ~= "field" then return false end
     if gen == 1 then return free1(game) end
     if gen == 2 then return free2(game) end
@@ -94,7 +102,7 @@ return function(Setup, deps)
 
   local LAYER_ID = "modern_spawns_setup"
 
-  -- Gen 1/2 and 4: our state (OmniUI writes a screenId on states it dresses: ours never takes one)
+  -- Gen 1/2 and the DS games: our state (OmniUI writes a screenId on states it dresses: ours never takes one)
   local NO_ID = { __newindex = function(t, k, v) if k ~= "screenId" then rawset(t, k, v) end end }
   local state = setmetatable({ modernSpawnsSetup = true, isOpaque = false }, NO_ID)
   function state.update(self, dt)
@@ -177,6 +185,13 @@ return function(Setup, deps)
       if Sound and g and g.effect then pcall(g.effect, g, name == "back" and Sound.cancel or Sound.select) end
       return
     end
+    if gen == 5 then
+      -- (the OPTIONS screen's own: src/core/game5/Recomp.lua)
+      local g = mod.game
+      local id = name == "back" and 1361 or name == "move" and 1352 or 1356
+      if g and g.audio then pcall(g.audio.effect, g.audio, id) end
+      return
+    end
     if gen == 3 then
       local Audio, SE = engine("src.core.game3.audio"), engine("src.core.game3.se_ids")
       if not (Audio and Audio.playSe and SE) then return end
@@ -192,7 +207,7 @@ return function(Setup, deps)
 
   -- ------------------------------------------------------------- the look
 
-  H.UI = gen == 4 and { w = 256, h = 192, style = "ds" } or gen == 3 and { w = 240, h = 160, style = "gba" } or { w = 160, h = 144, style = "gb" }
+  H.UI = gen >= 4 and { w = 256, h = 192, style = "ds" } or gen == 3 and { w = 240, h = 160, style = "gba" } or { w = 160, h = 144, style = "gb" }
 
   return H
 end

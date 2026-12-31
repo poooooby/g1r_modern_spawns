@@ -203,6 +203,8 @@ end
 --                your starter beats (Trainers.BEATS), shown at the original's
 --                stage in every fight; it falls back to the usual pick only
 --                when no starter line fits
+--                "easy": a friend whose own starter the player's beats already
+--                (Unova's Bianca): the same, from her side
 --   theme:       a villain team's Trainers.TEAM_THEMES entry (nil for anyone
 --                else): its types first, never its `avoid` types where any
 --                other family fits
@@ -268,7 +270,9 @@ function Trainers.planIdentity(ctx, ix, identity, appearances, gymType, rival, t
     -- the rival's starter: your starter's type, and the type it beats
     local weaker, resists -- nil for anyone else
     if rival and starter then
-      local yours = Trainers.BEATS[elementOf(ix.byId[original]) or ""]
+      local own = elementOf(ix.byId[original]) or ""
+      local yours = Trainers.BEATS[own]
+      if rival == "easy" then yours = Trainers.BEATS[yours or ""] end
       weaker, resists = yours and Trainers.BEATS[yours], yours and Trainers.RESISTS[yours]
     end
     local maxStageOf = weaker and function(a) return a.stage end or function() return nil end

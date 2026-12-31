@@ -2,7 +2,7 @@
 
 # WoobleSpawns 🗺️
 
-*A modern Pokédex in the wild. Every route, cave and lake in Kanto, Johto and Hoenn
+*A modern Pokédex in the wild. Every route, cave and lake in Kanto, Johto, Hoenn and Unova
 gets fresh Pokémon from Generations 1 to 9, picked to fit the place.*
 
 </div>
@@ -17,8 +17,8 @@ The rest is the game you know. Every map keeps its original encounter rate, leve
 only the Pokémon change.
 
 It plays on **Red, Blue, Yellow, Gold, Silver, Crystal, FireRed, LeafGreen, Ruby, Sapphire and
-Emerald**, and as a **preview** on **HeartGold and SoulSilver**, with wild Pokémon
-and trainers' teams from Generations 1 to 4.
+Emerald**, and as a **preview** on the DS games: **HeartGold and SoulSilver**, with Pokémon from
+Generations 1 to 4, and **Black and White**, with Generations 1 to 5.
 
 ## 🎯 Why play with it
 
@@ -101,8 +101,8 @@ No Kanto Gear, or playing HeartGold or SoulSilver? With
    [Releases](https://github.com/poooooby/g1r_modern_spawns/releases) page.
 2. Import it with the Gen1Recomp Mod Manager, or drop it in your mods folder.
 3. Play. On its own, WoobleSpawns mixes up your game's own Pokémon: 151 in Red, Blue and
-   Yellow, 251 in Gold, Silver and Crystal, 386 in the Gen 3 games, and 493 in HeartGold and
-   SoulSilver. For the newer
+   Yellow, 251 in Gold, Silver and Crystal, 386 in the Gen 3 games, 493 in HeartGold and
+   SoulSilver, and 649 in Black and White. For the newer
    generations, add [WoobleDex](https://github.com/poooooby/national_dex_gen3) and
    [WoobleSpritePack](https://github.com/poooooby/g9-battle-sprites-gen3) for their battle
    art. Both work in every game, Red to Emerald.
@@ -111,13 +111,16 @@ No Kanto Gear, or playing HeartGold or SoulSilver? With
    play. Press left and right to choose and A to go on, or just tap; you can change everything later in the
    options. Saves you already have skip it.
 
-**HeartGold and SoulSilver are a preview.** Those games are still taking shape in Gen1Recomp, so
-expect things to break now and then until an update catches up. You get the wild Pokémon (every spawn mode, day
-and night, legendaries and seeds), modern trainers, trainer levels, the first-time setup and the
-settings in the game's own options, and with WoobOS, WoobNav on the WoobPad. The starter choice
-plays on Red to Emerald. Needs Gen1Recomp 0.4.22 or later, like the mod itself.
+🚧 **HeartGold, SoulSilver, Black and White are a preview.** Those games are still taking shape in
+Gen1Recomp, so expect things to break now and then until an update catches up. You get the wild
+Pokémon (every spawn mode, day and night, legendaries and seeds), a starter from any region, modern
+trainers, trainer levels, the first-time setup and the settings in the game's own options. Boss
+power-ups play on Red to Emerald.
 
-➡️ [WoobleSpawns on HeartGold and SoulSilver](docs/heartgold-soulsilver.md)
+WoobleSpawns needs Gen1Recomp 0.4.31 or later.
+
+➡️ [WoobleSpawns on HeartGold and SoulSilver](docs/heartgold-soulsilver.md) ·
+[on Black and White](docs/black-white.md)
 
 ## ⚙️ Options
 

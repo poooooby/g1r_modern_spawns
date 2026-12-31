@@ -23,7 +23,26 @@ return function(mod)
 
   local function registry(name) return mod.content and mod.content[name] end
 
-  local function species(rec)
+  -- WoobleDex's forms on a DS game: the engine's registry keeps none of a mod's own fields there, so
+  -- a form reads like a species of its own. Its exports say which they are ({ [id] = row }).
+  local forms
+  local function formOf(id)
+    if generation < 4 then return nil end
+    if not forms then
+      local ok, list = pcall(function() return mod:find("national_dex_gen3").exports.listForms() end)
+      if not (ok and type(list) == "table") then return nil end
+      forms = {}
+      for _, row in ipairs(list) do forms[row.id] = row end
+    end
+    return forms[id]
+  end
+
+  local function species(rec, id)
+    local form = formOf(id)
+    if form then
+      rec.id, rec.form, rec.baseSpecies = id, form.form, form.baseSpecies
+      rec.baseDex = form.baseDex
+    end
     for k, v in pairs(type(rec.native) == "table" and rec.native or {}) do
       if rec[k] == nil then rec[k] = v end
     end
@@ -46,7 +65,7 @@ return function(mod)
         value = Ids.record(value, generation, true, nil, isSpecies)
       end
       if isSpecies then
-        value = species(value)
+        value = species(value, id)
         kept[id] = value
       end
     end

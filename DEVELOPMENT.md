@@ -12,7 +12,8 @@ luajit mods/modern_spawns/tests/<name>_test.lua
 
 Most need an imported game (Red under `red/`, FireRed under `firered/`, Gold under `gold/`,
 HeartGold under `heartgold/`: `gen4_test.lua` skips itself without it; the `_ss` suites run the
-same checks on SoulSilver under `soulsilver/`)
+same checks on SoulSilver under `soulsilver/`, and `gen5_test.lua`, `trainers_gen5_test.lua`,
+`starter_choice_bw_test.lua` and `options_bw_test.lua` need Black under `black/`, their `_white` twins White)
 and, for Gen 3, `mods/national_dex_gen3`. `tests/rse_test.lua` runs against Ruby, Sapphire
 and Emerald directly. Every test, fixture and the data generator are listed by exact path in
 `.modkitignore` so none of them ships.
@@ -51,7 +52,7 @@ What API 3's hooks ask of a wrapper (`src/mods/UnifiedCallbacks.lua`):
 not the map's own and is left alone. Its registries are frozen, so there is no live sync. `KEPT`
 and `DRY` in it are maps that get no table (their Pokemon are the point of the place, or the map has a water
 table and no water). Its grass entry sets `perTime`: the generator then keeps COMPLETE's minimum share
-within each time of day (`mergeByTime`). `main.lua` loads neither the starter screen nor the Kanto Gear WoobNav there (the WoobPad app is). `src/adapters/trainers_gen4.lua` is MODERN TRAINERS' side: trainers
+within each time of day (`mergeByTime`). `main.lua` doesn't load the Kanto Gear WoobNav there (the WoobPad app is). `src/adapters/trainers_gen4.lua` is MODERN TRAINERS' side: trainers
 go by number, who is who by class number (class 119 is Silver's first battle, `OTHERS` fight beside
 the player or stand in for the Frontier), and a new species always gets new moves, as the engine
 keeps the old ones. Test: `trainers_gen4_test.lua`, every trainer through the engine's `Trainer.load`. Options changed in the launcher raise no
@@ -68,6 +69,34 @@ it. The setup sits on the mods' own screen stack (`game.stack`), which holds the
 may have a `.ds` form in `lang/`. Tests: `options_ds_test.lua` (and `_ss`); driver
 `tests/drivers/settings_ds_probe.lua` (sandbox only: it writes options). `tests/drivers/water_ds_probe.lua`
 surfs, fishes and walks for real encounters and checks each against `encounters()` (`TZ` moves the hour).
+
+STARTER CHOICE there is `src/starter_choice/hgss.lua`: it wraps the engine's machine (`Starter.update` /
+`draw`), hands it the pick's picture, cry and words, and sets the species on `pokemon.before_give`.
+`p.starter` stays the ball's on every DS game, since scripts and rivals read it. Tests:
+`starter_choice_ds_test.lua` (and `_ss`); driver `tests/drivers/starter_ds_probe.lua`.
+
+### Black / White
+
+`src/adapters/gen5.lua` is the Gen 5 side; `H.gen5Data` in the tests is the engine's own `Game5`, headless.
+
+- Seven tables a map, named by the hook's `ctx.table`. The record is spring's; `seasonTable` reads the
+  others and `A.defNow` answers what a table is this season. Generated species belong to the slot all
+  year. A table some season lacks is `passing`: its picks don't count as COMPLETE's place for a species.
+- Copied rooms (Relic Castle and others) are one map: `A.sharedMap`.
+- The engine rolls the second Pokémon of a dark-grass pair, and a partner's team in a double battle, without
+  the hooks: `A.installPairs` wraps `Identity.encounter`, `trainers_gen5.lua` wraps
+  `Formation.configure`. The first also sets Deerling's coat, as a hook can't name a form.
+- `src/starter_choice/bw.lua` answers the running game's own `press`, `step` and `audio.cry` while the gift box is
+  open, and wraps `Story.pickStarter`, `Battle.name` and `Naming.begin`, so the story names the pick and what the
+  friends bring until Route 1.
+- `game.host` is the options table there; `game.save` is nil. The settings page types SEED through
+  `game.naming` (`P.typeOnBlack`).
+- Drivers: `tests/drivers/gen5_probe.lua` (walks, a battle, a pair), `starter_bw_probe.lua` (gift box,
+  settings, setup).
+
+On the DS games `main.lua` defines only the options `Config.optionHere` allows, so the engine's own OPTIONS
+> MODS page lists the same ones as ours. Never wrap `render.compose`, `letterbox`, `output` or
+`zones` there: any wrapper turns off the engine's full-width field.
 
 `tests/drivers/hooks_probe.lua` (`SHOT_DIR`, `POKEPORT_GAME`, `POKEPORT_VERSION`) checks the wild and trainer
 hooks in the running game: thousands of the engine's own rolls over every map, that its tables stay
@@ -91,7 +120,7 @@ exports don't bump it, so test for a newer one by presence,
 | Export | Returns |
 |---|---|
 | `isActive()` | whether generated tables are in use: MODERN SPAWNS ON and at least one species registered (the cart's own count) |
-| `generation()` | `1` (Red/Blue/Yellow), `2` (Gold/Silver/Crystal), `3` (FireRed/LeafGreen/Ruby/Sapphire/Emerald) or `4` (HeartGold/SoulSilver): which shapes the table functions return |
+| `generation()` | `1` (Red/Blue/Yellow), `2` (Gold/Silver/Crystal), `3` (FireRed/LeafGreen/Ruby/Sapphire/Emerald), `4` (HeartGold/SoulSilver) or `5` (Black/White): which shapes the table functions return |
 | `maxGeneration()` | the highest generation in force, or nil |
 | `generations()` | the generations in force, ascending (`{ 1, 3, 6 }` under CUSTOM), or nil while inactive |
 | `settings()` | `{ enabled, maxGeneration, generations, spawnMode, legendaries, shinyChain, timeOfDay, trainerTeams, starterChoice, rivalStarter }` as the player set them (`timeOfDay`: `"off"`, `"prefer"` or `"strict"`; `trainerTeams`: `"off"`, `"on"` or `"items"`) |

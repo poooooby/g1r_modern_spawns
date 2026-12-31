@@ -45,7 +45,7 @@ math.randomseed(7)
 
 T.eq(api.generation(), 4, "the running game is a Gen 4 one")
 T.eq(table.concat(api.generations(), ","), "1,2,3,4", "GEN 1-9 is the 493 the cart has")
-T.check(api.starter == nil or api.starter() == nil, "no starter choice there")
+T.check(api.starter == nil or api.starter() == nil, "no starter picked")
 T.eq(api.trainerTeamFor("X", 1, {}), nil, "trainers keep their teams")
 
 local content = require("src.mods.DSContent")

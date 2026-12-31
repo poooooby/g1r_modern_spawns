@@ -112,8 +112,8 @@ return function(deps)
           caught = dex.owned ~= nil and dex.owned[slot] == true
           seen = caught or (dex.seen ~= nil and dex.seen[slot] == true)
         end
-      elseif generation == 4 then
-        -- (by the National number, as text: src/core/game4/dex/Seen.lua)
+      elseif generation >= 4 then
+        -- (by the National number, as text: src/core/game4/dex/Seen.lua, and the same on Black)
         local p, key = mod.game and mod.game.player, tostring(rec and rec.dex)
         caught = type(p.caught) == "table" and p.caught[key] == true
         seen = caught or (type(p.seen) == "table" and p.seen[key] == true)
@@ -143,7 +143,7 @@ return function(deps)
     if generation == 3 then return nil end
     local d = data()
     local def
-    if generation == 4 then def = record(parent) else def = d and d.pokemon and d.pokemon[parent] end
+    if generation >= 4 then def = record(parent) else def = d and d.pokemon and d.pokemon[parent] end
     for _, e in ipairs(type(def) == "table" and def.evolutions or {}) do
       local into = e.species or e.into
       if into == child then
@@ -251,7 +251,7 @@ return function(deps)
             if okA and name then pg.abilities[#pg.abilities + 1] = titled(name) end
           end
         end
-      elseif generation == 4 then
+      elseif generation >= 4 then
         -- (mod API 3's own record: the cart's words, a mod's changes included)
         local b, de = rec.baseStats or {}, rec.dexEntry or {}
         pg.category = de.kind and titled(de.kind) or nil
@@ -260,12 +260,17 @@ return function(deps)
         pg.text = paragraph(de.text)
         pg.stats = { { "hp", b.hp }, { "atk", b.attack }, { "def", b.defense }, { "spa", b.specialAttack },
                      { "spd", b.specialDefense }, { "spe", b.speed } }
-        local dialogue, seen = mod.game and mod.game.dialogue, {}
+        local game, seen = mod.game, {}
+        -- (the abilities' names, each game's own message bank)
+        local function abilityName(a)
+          if generation == 5 then return game.text:get(182, a) end
+          return game.dialogue:message(720, a)
+        end
         for _, a in ipairs(type(rec.abilities) == "table" and rec.abilities or {}) do
           a = tonumber(a)
-          if a and a > 0 and not seen[a] and dialogue then
+          if a and a > 0 and not seen[a] and game then
             seen[a] = true
-            local okA, name = pcall(dialogue.message, dialogue, 720, a)
+            local okA, name = pcall(abilityName, a)
             if okA and type(name) == "string" and name ~= "" then pg.abilities[#pg.abilities + 1] = titled(name) end
           end
         end

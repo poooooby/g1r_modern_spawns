@@ -65,7 +65,8 @@ one.
 - Rock Smash keeps its original Pokémon on FireRed, LeafGreen, Ruby, Sapphire and Emerald.
 - Gold, Silver and Crystal keep their swarms, the Bug-Catching Contest, Headbutt trees and the
   roaming beasts.
-- HeartGold and SoulSilver have [a list of their own](heartgold-soulsilver.md#what-stays-the-games-own).
+- [HeartGold and SoulSilver](heartgold-soulsilver.md#what-stays-the-games-own) and
+  [Black and White](black-white.md#what-stays-the-games-own) have lists of their own.
 
 ## Regional forms
 

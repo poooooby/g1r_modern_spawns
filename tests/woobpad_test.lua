@@ -50,6 +50,8 @@ local GAMES = {
   { gen = 3, name = "emerald", map = "EM_ROUTE102", load = function() return H.gen3Data("emerald") end },
   { gen = 4, name = "heartgold", map = "ROUTE_30", load = function() return H.gen4Data("heartgold") end },
   { gen = 4, name = "soulsilver", map = "ROUTE_30", load = function() return H.gen4Data("soulsilver") end },
+  { gen = 5, name = "black", map = "ZONE_155", load = function() return H.gen5Data("black") end },
+  { gen = 5, name = "white", map = "ZONE_155", load = function() return H.gen5Data("white") end },
 }
 local only = os.getenv("MS_ONLY")
 
@@ -62,10 +64,12 @@ for _, G in ipairs(GAMES) do
     local run = T.sdk.loadMods({ "mods/modern_spawns" }, { data = data, generation = G.gen, version = G.name })
     T.eq(#run.errors, 0, tag .. "loads clean (" .. tostring(run.errors[1]) .. ")")
     local loader = run.loader
-    if G.gen == 4 then
+    if G.gen > 3 then
       loader.game, game.mods, game.data = game, loader, data
-      game.dialogue = require("src.core.game4.Dialogue").new(game.cart)
-      game.player.caught = {}
+      if G.gen == 4 then
+        game.dialogue = require("src.core.game4.Dialogue").new(game.cart)
+        game.player.caught = {}
+      else game.player = require("src.core.game5.Profile").new("boy", "Hilbert") end
     else
       local _, g = H.manager(loader)
       g.data = data
@@ -139,7 +143,7 @@ for _, G in ipairs(GAMES) do
     T.eq(seenStats, mons, tag .. "with their stats")
     T.check(lines > 0, tag .. "evolution lines")
     T.check(pics > 0 and numbers, tag .. "pictures asked for as WoobOS knows them")
-    if G.gen == 4 or G.gen == 2 then T.eq(seenText, mons, tag .. "with their Pokedex words") end
+    if G.gen >= 4 or G.gen == 2 then T.eq(seenText, mons, tag .. "with their Pokedex words") end
     if os.getenv("MS_SHOW") then
       st.tab = 1
       print(draw(false))
