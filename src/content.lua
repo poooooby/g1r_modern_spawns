@@ -25,20 +25,36 @@ return function(mod)
 
   -- WoobleDex's forms on a DS game: the engine's registry keeps none of a mod's own fields there, so
   -- a form reads like a species of its own. Its exports say which they are ({ [id] = row }).
-  local forms
-  local function formOf(id)
+  -- Its battle-only forms (Megas, Primals, ...) are registered too, and are on neither of its lists: one
+  -- past the cartridge's own species, named after a species there is, reads as a form nobody asks for.
+  local CART = { [4] = 493, [5] = 649 }
+  local forms, listed
+  local function formOf(id, index)
     if generation < 4 then return nil end
     if not forms then
-      local ok, list = pcall(function() return mod:find("national_dex_gen3").exports.listForms() end)
+      local ok, list, all = pcall(function()
+        local dex = mod:find("national_dex_gen3").exports
+        return dex.listForms(), dex.listSpecies()
+      end)
       if not (ok and type(list) == "table") then return nil end
-      forms = {}
+      forms, listed = {}, type(all) == "table" and {} or nil
       for _, row in ipairs(list) do forms[row.id] = row end
+      for _, row in ipairs(listed and all or {}) do listed[type(row) == "table" and row.id or row] = true end
     end
-    return forms[id]
+    if forms[id] or not listed or listed[id] or (tonumber(index) or 0) <= (CART[generation] or 649) then
+      return forms[id]
+    end
+    local base = id:match("^(.+)_[^_]+$")
+    while base do
+      if registry("pokemon"):get(base) then
+        return { id = id, form = id:sub(#base + 2), baseSpecies = base, battleOnly = true }
+      end
+      base = base:match("^(.+)_[^_]+$")
+    end
   end
 
   local function species(rec, id)
-    local form = formOf(id)
+    local form = formOf(id, rec.index)
     if form then
       rec.id, rec.form, rec.baseSpecies = id, form.form, form.baseSpecies
       rec.baseDex = form.baseDex

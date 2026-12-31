@@ -79,6 +79,8 @@ tests/translation_test.lua
 tests/gen5_test.lua
 tests/gen5_white_test.lua
 tests/trainers_gen5_test.lua
+tests/woobledex_bw_test.lua
+tests/woobledex_hg_test.lua
 tests/trainers_gen5_white_test.lua
 tests/starter_choice_ds_test.lua
 tests/starter_choice_ds_ss_test.lua

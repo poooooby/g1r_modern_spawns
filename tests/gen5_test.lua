@@ -133,8 +133,11 @@ for _, case in ipairs({ { "ZONE_155", "grass", 1 }, { "ZONE_155", "darkGrass", 1
   game.season = case[3]
   local want = chances(mapId, mapId == "ZONE_200" and "cave" or mapId == "ZONE_170" and "cave" or METHOD[kind])
   local got, bad, far, off = {}, {}, {}, 0
+  local lookOf = {} -- a species with looks is listed once
+  for _, c in ipairs(api.candidates({})) do for _, v in ipairs(c.variants or {}) do lookOf[v] = c.id end end
   for _ = 1, 4000 do
     local id, level = roll(mapId, kind)
+    id = lookOf[id] or id
     got[id] = (got[id] or 0) + 1
     if not want[id] then bad[id] = true
     elseif level < want[id].minLevel or level > want[id].maxLevel then off = off + 1 end
