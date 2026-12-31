@@ -17,7 +17,7 @@
 --   Power.plan(p) -> { slot, kind = "mega" | "z" | "tera", teraType, item } | nil
 --   p = { battle (the adapter's read), info (its identity's appearances: firstTop / lastTop),
 --         species = { [slot] = id }, typesOf = fn(id) -> { "FIRE", ... },
---         movesOf = fn(id, level) -> { { type, power }, ... } | nil,
+--         movesOf = fn(id, level, slot) -> { { type, power }, ... } | nil,
 --         allowed = { mega = bool, z = bool, tera = bool }, items = bool (the game can hold
 --         a stone or a crystal), megaStonesFor = fn(id) -> { { stone, form, move, gender } },
 --         zCrystalFor = fn(type) -> id | nil, themes = Planner.TEAM_THEMES, rng = an Rng,
@@ -124,7 +124,7 @@ function Power.plan(p)
     end
   end
   if allowed.z and tier ~= "admin" and p.items and p.zCrystalFor and p.movesOf then
-    local moves = p.movesOf(id, aceLevel)
+    local moves = p.movesOf(id, aceLevel, ace)
     local t = theme
     if not (t and knowsType(moves, t)) then t = plain(types[1]) end
     local crystal = t and knowsType(moves, t) and p.zCrystalFor(t) or nil

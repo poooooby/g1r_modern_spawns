@@ -114,8 +114,8 @@ No Kanto Gear, or playing HeartGold or SoulSilver? With
 🚧 **HeartGold, SoulSilver, Black and White are a preview.** Those games are still taking shape in
 Gen1Recomp, so expect things to break now and then until an update catches up. You get the wild
 Pokémon (every spawn mode, day and night, legendaries and seeds), a starter from any region, modern
-trainers, trainer levels, the first-time setup and the settings in the game's own options. Boss
-power-ups play on Red to Emerald.
+trainers, trainer levels, boss power-ups, the first-time setup and the settings in the game's own
+options.
 
 WoobleSpawns needs Gen1Recomp 0.4.31 or later.
 

@@ -31,7 +31,9 @@ WoobleSpawns on the DS trip through Johto and Kanto.
 - 📟 **[WoobNav on your WoobPad](woobnav.md#on-a-woobpad)**, with
   [WoobOS](https://github.com/poooooby/woob_os): every wild Pokémon around you and its odds.
 
-Boss power-ups play on Red to Emerald.
+- ⚡ **[Boss power-ups](trainer-teams.md#-boss-power-ups)**, with WoobleDex: once you own the key item,
+  Gym Leaders, Silver, the Elite Four and Lance answer with a Mega Evolution, a Z-Move or
+  Terastallization, once a battle.
 
 ## Settings and seeds
 

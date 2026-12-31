@@ -6,7 +6,8 @@
 -- the same in every language. The Battle Frontier builds its trainers itself and never comes here.
 
 return function(reg, mod)
-  local A = { generation = 4, cartGeneration = 4 }
+  -- (powerItems: WoobleDex's Mega Stones and Z-Crystals can be held here)
+  local A = { generation = 4, cartGeneration = 4, powerItems = true }
 
   -- Gym Leaders, the Elite Four and the Champion keep their type, by class
   A.GYM_TYPES = {
@@ -88,7 +89,9 @@ return function(reg, mod)
       local own = t.party[i]
       local item = mon.item
       if item == "NONE" then item = nil end
-      rows[i] = { species = mon.species, level = tonumber(mon.level) or 5, item = item,
+      local moves = {}
+      for j, m in ipairs(type(mon.moves) == "table" and mon.moves or {}) do moves[j] = type(m) == "table" and m.id or m end
+      rows[i] = { species = mon.species, level = tonumber(mon.level) or 5, item = item, moves = moves,
                   customMoves = own and type(own.moves) == "table" and #own.moves > 0 }
     end
     return { identity = identityOf(t), key = "trainer:" .. id, gymType = A.GYM_TYPES[t.class],
@@ -150,6 +153,20 @@ return function(reg, mod)
     return Planner.buildSet(learnset(species), level, typesOf(species), moveInfo)
   end
 
+  -- the moves a battle's Pokemon gets as `species` at `level`, or nil: it keeps its own
+  local function newMoves(row, species, level)
+    if species == row.species and (level == row.level or row.customMoves) then return nil end
+    if not row.customMoves then return levelMoves(species, level) end
+    return A.Planner and A.builtSet(A.Planner, species, level) or levelMoves(species, level)
+  end
+
+  -- what it knows in that battle (a Z-Crystal must fit one of them)
+  function A.movesAt(battle, i, species, level)
+    local out, row = {}, battle.rows[i]
+    for _, id in ipairs(newMoves(row, species, level) or row.moves) do out[#out + 1] = moveInfo(id) end
+    return out
+  end
+
   -- the moves its item is chosen by
   function A.movesFor(species, level)
     local out = {}
@@ -200,9 +217,7 @@ return function(reg, mod)
       local level = battle.levels and battle.levels[i] or row.level
       local changed = newSpecies ~= row.species
       if changed or level ~= row.level then
-        local set
-        if not row.customMoves then set = levelMoves(newSpecies, level)
-        elseif changed then set = A.Planner and A.builtSet(A.Planner, newSpecies, level) or levelMoves(newSpecies, level) end
+        local set = newMoves(row, newSpecies, level)
         if changed then mon.species = newSpecies end
         mon.level = level
         if set and #set > 0 then

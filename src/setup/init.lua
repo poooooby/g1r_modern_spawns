@@ -71,8 +71,7 @@ return function(deps)
     local yellow = Setup.version() == "yellow"
     local out = {}
     for _, key in ipairs(Setup.KEYS) do
-      if rows[key] and Config.optionHere(key, Setup.generation)
-         and not (yellow and (key == "starter_choice" or key == "starter_rival")) then
+      if rows[key] and not (yellow and (key == "starter_choice" or key == "starter_rival")) then
         out[#out + 1] = key
       end
     end

@@ -58,11 +58,17 @@ T.check(page ~= root and page.title == "WOOBLESPAWNS", "A opens the mod's own pa
 local ids = {}
 for _, r in ipairs(page.view) do ids[#ids + 1] = r.id end
 T.eq(table.concat(ids, " "), "enabled max_generation gen_x starter_choice starter_rival spawn_mode time_of_day legendaries shiny_chain "
-  .. "trainer_teams trainer_levels seed reroll_seed language __reset", "every option that works there")
+  .. "trainer_teams trainer_levels seed reroll_seed language __reset", "every option, BOSS POWER-UPS once MODERN TRAINERS is on")
 
 local function go(id) local _, i = rowOf(page, id) page.index = assert(i, id) return page.view[i] end
 
 -- ------- changing
+
+go("trainer_teams") press("right")
+T.check(rowOf(page, "boss_power") ~= nil, "MODERN TRAINERS ON shows BOSS POWER-UPS")
+T.eq(go("boss_power").get(), 1, "ON by default")
+go("trainer_teams") press("left")
+T.eq(rowOf(page, "boss_power"), nil, "and OFF hides it")
 
 T.eq(go("spawn_mode").value(), "COMPLETE", "SPAWN MODE reads its default")
 local before = game.written or 0

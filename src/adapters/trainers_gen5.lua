@@ -8,7 +8,8 @@
 -- Two rivals: Cheren takes the starter that beats yours, Bianca the one yours beats.
 
 return function(reg, mod)
-  local A = { generation = 5, cartGeneration = 5 }
+  -- (powerItems: WoobleDex's Mega Stones and Z-Crystals can be held here)
+  local A = { generation = 5, cartGeneration = 5, powerItems = true }
 
   -- Gym Leaders and the Elite Four keep their type, by class
   A.GYM_TYPES = {
@@ -95,7 +96,9 @@ return function(reg, mod)
       local own = t.party[i]
       local item = mon.item
       if item == "NONE" then item = nil end
-      rows[i] = { species = mon.species, level = tonumber(mon.level) or 5, item = item,
+      local moves = {}
+      for j, m in ipairs(type(mon.moves) == "table" and mon.moves or {}) do moves[j] = type(m) == "table" and m.id or m end
+      rows[i] = { species = mon.species, level = tonumber(mon.level) or 5, item = item, moves = moves,
                   customMoves = own and type(own.moves) == "table" and #own.moves > 0 }
     end
     return { identity = identityOf(t), key = "trainer:" .. id, gymType = A.GYM_TYPES[t.class],
@@ -157,6 +160,20 @@ return function(reg, mod)
     return Planner.buildSet(learnset(species), level, typesOf(species), moveInfo)
   end
 
+  -- the moves a battle's Pokemon gets as `species` at `level`, or nil: it keeps its own
+  local function newMoves(row, species, level)
+    if species == row.species and (level == row.level or row.customMoves) then return nil end
+    if not row.customMoves then return levelMoves(species, level) end
+    return A.Planner and A.builtSet(A.Planner, species, level) or levelMoves(species, level)
+  end
+
+  -- what it knows in that battle (a Z-Crystal must fit one of them)
+  function A.movesAt(battle, i, species, level)
+    local out, row = {}, battle.rows[i]
+    for _, id in ipairs(newMoves(row, species, level) or row.moves) do out[#out + 1] = moveInfo(id) end
+    return out
+  end
+
   -- the moves its item is chosen by
   function A.movesFor(species, level)
     local out = {}
@@ -207,9 +224,7 @@ return function(reg, mod)
       local level = battle.levels and battle.levels[i] or row.level
       local changed = newSpecies ~= row.species
       if changed or level ~= row.level then
-        local set
-        if not row.customMoves then set = levelMoves(newSpecies, level)
-        elseif changed then set = A.Planner and A.builtSet(A.Planner, newSpecies, level) or levelMoves(newSpecies, level) end
+        local set = newMoves(row, newSpecies, level)
         if changed then mon.species = newSpecies end
         mon.level = level
         if set and #set > 0 then
@@ -243,7 +258,11 @@ return function(reg, mod)
       if not (options.allyTrainerId and not options.allyTrainer and b.game == mod.game) then return end
       local partner = b.data:trainer(options.allyTrainerId)
       if not RIVAL[partner.class] then return end
-      partner.party = DSHooks.trainerParty(b.game, partner.class, partner.id, partner.party)
+      A.beside = true -- (on the player's side: no boss power-up, so no stone to hold either)
+      local ok, party = pcall(DSHooks.trainerParty, b.game, partner.class, partner.id, partner.party)
+      A.beside = nil
+      if not ok then return end
+      partner.party = party
       options.allyTrainer = partner
     end
     mod.events:on("session.ending", function() slot.on = nil end)

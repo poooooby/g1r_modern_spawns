@@ -243,8 +243,8 @@ return function(deps)
 
   -- BOSS POWER-UPS: the battle's plan (src/trainer_power.lua), or nil. Each kind needs
   -- WoobleDex's say (its option on, the player owns the key item) and its generation in force.
-  local function powerFor(st, battle, species)
-    if not (Power and Config.bossPowerUps(mod)) then return nil end
+  local function powerFor(st, battle, species, levels)
+    if not (Power and Config.bossPowerUps(mod)) or adapter.beside then return nil end
     local api = dexGimmicks()
     if not api then return nil end
     local allowed, any = {}, false
@@ -253,15 +253,23 @@ return function(deps)
       any = any or allowed[kind]
     end
     if not any then return nil end
+    local word = Rng.hash(st.ctx.seed, st.ctx.cap, "trainers", "power", battle.key)
+    -- (Gym Leaders with neighbouring numbers draw nearly the same first number from that: whole
+    -- Leagues with a power-up or without. Hashed once more they are independent; Red to Emerald keep
+    -- the first way, so a save's bosses stay as they are)
+    if (tonumber(adapter.generation) or 1) >= 4 then word = Rng.hash(word) end
     return Power.plan({
       battle = battle, info = identityInfo(battle.identity), species = species,
       typesOf = function(sid)
         local c = st.ix.byId[sid]
         return c and c.typeList or {}
       end,
-      movesOf = adapter.movesFor, allowed = allowed, items = adapter.powerItems == true,
+      movesOf = adapter.movesAt and function(sid, level, slot)
+        return adapter.movesAt(battle, slot, sid, levels and levels[slot] or level)
+      end or adapter.movesFor,
+      allowed = allowed, items = adapter.powerItems == true,
       megaStonesFor = api.megaStonesFor, zCrystalFor = api.zCrystalFor, themes = Planner.TEAM_THEMES,
-      rng = Rng.new(Rng.hash(st.ctx.seed, st.ctx.cap, "trainers", "power", battle.key)),
+      rng = Rng.new(word),
       config = Config.TrainerConfig.power,
     })
   end
@@ -480,7 +488,7 @@ return function(deps)
     -- RIVAL STARTER's region where the plan couldn't take it (outside GENERATIONS)
     rivalSwap(battle, species)
     local items = itemsFor(st, battle, species)
-    local okP, power = pcall(powerFor, st, battle, species)
+    local okP, power = pcall(powerFor, st, battle, species, levels)
     if not okP then
       log:warn("boss power-ups: %s", tostring(power))
       power = nil

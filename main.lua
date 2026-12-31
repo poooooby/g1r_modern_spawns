@@ -60,12 +60,7 @@ return function(mod)
   local schema = loadSibling(mod, "options.lua")
   local Config = loadSibling(mod, "src/config.lua")
   if type(schema) == "table" then
-    -- (the DS games' OPTIONS > MODS page lists what is defined: only the options that work there)
-    local here = {}
-    for _, row in ipairs(schema) do
-      if Config.optionHere(row.key, tonumber(mod.generation)) then here[#here + 1] = row end
-    end
-    mod.options:define(here)
+    mod.options:define(schema)
   end
   local Rng = loadSibling(mod, "src/rng.lua")
   local MapContext = loadSibling(mod, "src/map_context.lua")
@@ -216,7 +211,7 @@ return function(mod)
     local makePage = loadSibling(mod, "src/options_page_ds.lua", true)
     if makePage then
       local ok, err = pcall(function()
-        makePage({ mod = mod, Config = Config, schema = schema }).install()
+        makePage({ mod = mod, schema = schema }).install()
       end)
       if not ok then mod.log:warn("the OPTIONS page is off: %s", tostring(err)) end
     end

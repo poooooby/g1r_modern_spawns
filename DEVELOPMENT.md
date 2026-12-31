@@ -65,8 +65,7 @@ OPTIONS screen (`ui.options.rows`) and pushes a page of our own on the engine's 
 are `ManagerState:buildOptionRows` on a stand-in manager, so a change is saved and announced
 (`mod.options_changed`) as on the other games; SEED goes through the game's naming screen. A Gen 4 mod can't
 load `src.ui.OptionsMenu`, so the page takes its methods from the page it opens from.
-`Config.optionHere` says which options are left out there (`NOT_ON_GEN4`): the page and the setup both ask
-it. The setup sits on the mods' own screen stack (`game.stack`), which holds the game, and its words
+Every option works there. The setup sits on the mods' own screen stack (`game.stack`), which holds the game, and its words
 may have a `.ds` form in `lang/`. Tests: `options_ds_test.lua` (and `_ss`); driver
 `tests/drivers/settings_ds_probe.lua` (sandbox only: it writes options). `tests/drivers/water_ds_probe.lua`
 surfs, fishes and walks for real encounters and checks each against `encounters()` (`TZ` moves the hour).
@@ -95,8 +94,7 @@ STARTER CHOICE there is `src/starter_choice/hgss.lua`: it wraps the engine's mac
 - Drivers: `tests/drivers/gen5_probe.lua` (walks, a battle, a pair), `starter_bw_probe.lua` (gift box,
   settings, setup).
 
-On the DS games `main.lua` defines only the options `Config.optionHere` allows, so the engine's own OPTIONS
-> MODS page lists the same ones as ours. Never wrap `render.compose`, `letterbox`, `output` or
+The engine's own OPTIONS > MODS page lists the same options as ours. Never wrap `render.compose`, `letterbox`, `output` or
 `zones` there: any wrapper turns off the engine's full-width field.
 
 `tests/drivers/hooks_probe.lua` (`SHOT_DIR`, `POKEPORT_GAME`, `POKEPORT_VERSION`) checks the wild and trainer
@@ -560,6 +558,14 @@ identical with it ON or OFF.
     `story` (the BOSS classes, POKéMON TRAINER with a name) instead.
   - Dynamax: where Galar Rising lets a boss Dynamax (its band in the Bag), WoobleDex offers no
     power-up to either side, so Dynamax comes first; the planned stone is then simply held.
+  - HeartGold / SoulSilver / Black / White: `powerItems` (stones and crystals are the engine's own item ids
+    there), `adapter.movesAt(battle, slot, species, level)` (the moves it will really have, which `write` gives
+    it; it takes `movesFor`'s place), and the hash is hashed once more: trainers with neighbouring numbers
+    draw nearly the same first number from one hash, so a whole region's Leaders went the same way (Gen 1-3
+    keep that, so saves don't change). A partner on the player's side gets no plan (`adapter.beside`). WoobleDex finds
+    the slot in the team as it was built; HeartGold reorders `trainer.party` as Pokemon come out
+    (`Switching:_moveUp`). Tests `trainers_power_ds_test.lua` (Black) / `trainers_power_hg_test.lua`; driver
+    `tests/drivers/power_ds_probe.lua` (`KIND=mega|z|tera`, a real battle, sandbox only).
   - Test: `tests/trainers_power_test.lua` (pure rules, then every Emerald story trainer with
     WoobleDex: no key item none, the tiers, admins never Z, stones held, species and items the
     same ON / OFF, GENERATIONS 1-5 none).

@@ -99,6 +99,8 @@ most, used by the boss's strongest Pokémon as soon as it's out.
   battle** always use one when one fits.
 - **Gym Leaders, your rival and the villain team leaders** (Maxie, Archie, Giovanni) use one in
   most battles.
+- On **Black and White**, N, Cheren and Bianca do too; Ghetsis, Alder and N in his castle always
+  use one when one fits. A friend fighting beside you never does.
 - **Their admins** (Tabitha, Courtney, Matt, Shelly, the Rocket Admins and Executives) use one
   in about half their battles, and only Mega Evolution or Terastallization.
 - **Never** in your rival's first battle, and never from ordinary trainers or grunts.

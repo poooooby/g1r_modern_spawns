@@ -59,6 +59,8 @@ tests/generations_test.lua
 tests/trainers_move_split_test.lua
 tests/trainers_items_test.lua
 tests/trainers_power_test.lua
+tests/trainers_power_ds_test.lua
+tests/trainers_power_hg_test.lua
 tests/trainer_levels_test.lua
 tests/rates_test.lua
 tests/encounters_test.lua
@@ -90,6 +92,7 @@ tests/options_bw_test.lua
 tests/drivers/starter_ds_probe.lua
 tests/drivers/starter_bw_probe.lua
 tests/drivers/gen5_probe.lua
+tests/drivers/power_ds_probe.lua
 tests/fixtures/renamed/main.lua
 tests/fixtures/renamed/manifest.json
 tools/woobnav_ja_font/generate.py

@@ -6,10 +6,10 @@
 -- Every engine module is used at open time and guarded: on any failure the launcher still has the
 -- settings.
 --
---   local P = make({ mod, Config, schema }) ; P.install() ; P.open(game) -> page | nil (tests)
+--   local P = make({ mod, schema }) ; P.install() ; P.open(game) -> page | nil (tests)
 
 return function(deps)
-  local mod, Config = deps.mod, deps.Config
+  local mod = deps.mod
   local P = {}
 
   local function engine(name)
@@ -17,11 +17,7 @@ return function(deps)
     return ok and type(module) == "table" and module or nil
   end
 
-  -- the options these games have so far
-  local schema = {}
-  for _, row in ipairs(deps.schema or {}) do
-    if Config.optionHere(row.key, tonumber(mod.generation)) then schema[#schema + 1] = row end
-  end
+  local schema = deps.schema or {}
   P.schema = schema
   -- names too long for the game's label column
   local SHORT = { time_of_day = "TIME OF DAY" }

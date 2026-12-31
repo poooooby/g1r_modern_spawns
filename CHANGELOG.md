@@ -35,6 +35,8 @@ All notable changes to this mod are documented here, in
   Forest, outbreaks, roamers and the Battle Subway stay the game's own.
 - **WoobleDex's species and regional forms on Black and White** join the wild, the trainers and the
   starters, with a WoobleDex that registers them there.
+- **BOSS POWER-UPS on HeartGold, SoulSilver, Black and White**, with a WoobleDex that has its battle
+  power-ups there: the Elite Four, the Champion and the last battles always, Gym Leaders and rivals in most.
 - **For other mods:** `speciesFor` on HeartGold, SoulSilver, Black and White tells a mod that shows wild
   Pokémon in the field which species WoobleSpawns puts in place of the one it rolled.
 - **WoobNav on the WoobPad**, a WoobOS app for where Kanto Gear can't show it: HeartGold and

@@ -52,5 +52,4 @@ save you open, or of the adventure you start.
 - The Battle Subway.
 - The Pokédex's area page, which shows where the original game had each Pokémon.
 
-WoobNav and boss power-ups play on other games: see [WoobNav](woobnav.md) and
-[Modern Trainers](trainer-teams.md).
+WoobNav plays on other games: see [WoobNav](woobnav.md).
