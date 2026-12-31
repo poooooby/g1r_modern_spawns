@@ -1,4 +1,4 @@
--- MODERN TRAINERS on HeartGold and SoulSilver (a preview, as the rest there): the trainer data,
+-- MODERN TRAINERS on HeartGold and SoulSilver (a beta, as the rest there): the trainer data,
 -- who is who, and the trainer.party hook's shape.
 --
 -- A trainer is a number with one party, in a class that is a number too. The hook gets (class,

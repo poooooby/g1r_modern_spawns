@@ -2,7 +2,7 @@
 
 WoobleSpawns on the DS trip through Johto and Kanto.
 
-> 🚧 **This is a preview.** HeartGold and SoulSilver are still taking shape in Gen1Recomp, so expect
+> 🚧 **This is a beta.** HeartGold and SoulSilver are still taking shape in Gen1Recomp, so expect
 > things to break along the way. Updates follow as the games move forward.
 
 [Back to the README](../README.md)

@@ -17,7 +17,7 @@ The rest is the game you know. Every map keeps its original encounter rate, leve
 only the Pokémon change.
 
 It plays on **Red, Blue, Yellow, Gold, Silver, Crystal, FireRed, LeafGreen, Ruby, Sapphire and
-Emerald**, and as a **preview** on the DS games: **HeartGold and SoulSilver**, with Pokémon from
+Emerald**, and as a **beta** on the DS games: **HeartGold and SoulSilver**, with Pokémon from
 Generations 1 to 4, and **Black and White**, with Generations 1 to 5.
 
 ## 🎯 Why play with it
@@ -106,13 +106,13 @@ WoobPad instead.
    SoulSilver, and 649 in Black and White. For the newer
    generations, add [WoobleDex](https://github.com/poooooby/national_dex_gen3) and
    [WoobleSpritePack](https://github.com/poooooby/g9-battle-sprites-gen3) for their battle
-   art. Both work in every game from Red to Emerald, and in previews of their own on the DS games.
+   art. Both work in every game from Red to Emerald, and in betas of their own on the DS games.
 4. 🧭 Start a new game: the first time you can walk around, a quick setup lets you pick the
    generations, how the wild behaves, day and night, your starter and rival, and how trainers
    play. Press left and right to choose and A to go on, or just tap; you can change everything later in the
    options. Saves you already have skip it.
 
-🚧 **HeartGold, SoulSilver, Black and White are a preview.** Those games are still taking shape in
+🚧 **HeartGold, SoulSilver, Black and White are in beta.** Those games are still taking shape in
 Gen1Recomp, so expect things to break now and then until an update catches up. You get the wild
 Pokémon (every spawn mode, day and night, legendaries and seeds), a starter from any region, modern
 trainers, trainer levels, boss power-ups, the WoobNav, the first-time setup and the settings in the

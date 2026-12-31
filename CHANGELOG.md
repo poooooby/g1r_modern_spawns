@@ -3,31 +3,34 @@
 All notable changes to this mod are documented here, in
 [keep a changelog](https://keepachangelog.com/en/1.1.0/) format.
 
-## [Unreleased]
+## [1.0.0] - 2026-12-31
+
+WoobleSpawns 1.0: complete on Red, Blue, Yellow, Gold, Silver, Crystal, FireRed, LeafGreen, Ruby,
+Sapphire and Emerald, and a beta on HeartGold, SoulSilver, Black and White.
 
 ### Added
 
-- **HeartGold and SoulSilver (preview): wild Pokémon.** Expect breakage while the games themselves
+- **HeartGold and SoulSilver (beta): wild Pokémon.** Expect breakage while the games themselves
   take shape in gen1recomp; updates follow. Grass, caves, surfing and the Good and Super
   Rods get species from Gen 1-4 in every SPAWN MODE, with GENERATIONS, TIME OF DAY SPAWNS,
   LEGENDARIES and SHINY CHAINS (how often the chained species comes; nothing there makes it shiny).
   COMPLETE places every first stage and keeps everyone it places at 5% or more in the morning, by
   day and at night. The Old Rod, Rock Smash, Headbutt, outbreaks, roamers, the radio
   Sounds, the Safari Zone, the Bug-Catching Contest and the Unown halls stay the game's own.
-- **HeartGold and SoulSilver (preview): MODERN TRAINERS and TRAINER LEVELS.** Every story trainer's
+- **HeartGold and SoulSilver (beta): MODERN TRAINERS and TRAINER LEVELS.** Every story trainer's
   team from Gen 1-4: Leaders and the Elite Four keep their types, Silver's starter is a line yours
   beats in every fight, and ON + ITEMS uses the games' own held items. The Battle Frontier and
   the friends who fight beside you keep their teams.
-- **HeartGold and SoulSilver (preview): settings in the game.** OPTIONS → WOOBLESPAWNS opens a page of
+- **HeartGold and SoulSilver (beta): settings in the game.** OPTIONS → WOOBLESPAWNS opens a page of
   the mod's settings in the game's own look; SEED is typed on the game's naming screen. A SEED
   typed in the launcher becomes the seed of the next adventure opened, and REROLL SEED there rolls once.
-- **HeartGold and SoulSilver (preview): the first-run setup** on a new adventure.
-- **HeartGold and SoulSilver (preview): STARTER CHOICE and RIVAL STARTER.** Up and down on the ball looked
+- **HeartGold and SoulSilver (beta): the first-run setup** on a new adventure.
+- **HeartGold and SoulSilver (beta): STARTER CHOICE and RIVAL STARTER.** Up and down on the ball looked
   at in Elm's machine go through the regions; the machine's words, the gift and Silver follow.
 - **Sweet Scent on HeartGold and SoulSilver** meets the map's WoobleSpawns Pokémon.
 - **WoobleDex's species and regional forms on HeartGold and SoulSilver** join the wild, the trainers and
   the starters, with a WoobleDex that registers them there.
-- **Black and White (preview).** Gen 1-5 in grass, dark grass (both of a pair), rustling grass, dust
+- **Black and White (beta).** Gen 1-5 in grass, dark grass (both of a pair), rustling grass, dust
   clouds, bridge shadows, water, ripples and the Super Rod, in every SPAWN MODE; levels and rates
   follow the season. MODERN TRAINERS (Leaders and the Elite Four keep their types, N his dragon, Cheren
   and Bianca their starters, as partners too), TRAINER LEVELS, STARTER CHOICE and RIVAL STARTER in the gift

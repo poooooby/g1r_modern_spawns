@@ -2,7 +2,7 @@
 
 WoobleSpawns across Unova.
 
-> 🚧 **This is a preview.** Black and White are still taking shape in Gen1Recomp, so expect things to
+> 🚧 **This is a beta.** Black and White are still taking shape in Gen1Recomp, so expect things to
 > break along the way. Updates follow as the games move forward.
 
 [Back to the README](../README.md)

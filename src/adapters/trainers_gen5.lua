@@ -1,4 +1,4 @@
--- MODERN TRAINERS on Black and White (a preview, as the rest there): the trainer data, who is who,
+-- MODERN TRAINERS on Black and White (a beta, as the rest there): the trainer data, who is who,
 -- and the trainer.party hook's shape.
 --
 -- A trainer is a number with one party, in a class that is a number too. The hook gets (class,

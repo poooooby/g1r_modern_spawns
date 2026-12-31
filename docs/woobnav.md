@@ -9,7 +9,7 @@ there, then open it from the Gear's Home screen. It appears on the Gear's own sc
 pixel style.
 
 It's there in every game WoobleSpawns plays on. HeartGold, SoulSilver, Black and White need Kanto
-Gear 5.1.0 or later, and are a preview in both mods.
+Gear 5.1.0 or later, and are in beta in both mods.
 
 ## The area list
 
