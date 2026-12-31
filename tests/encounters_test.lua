@@ -31,7 +31,8 @@ local function load(game, gen, options)
     data:load()
     mods = { "../national_dex", "mods/modern_spawns" }
   end
-  local run = T.sdk.loadMods(mods, { data = data, generation = gen })
+  local run = H.loadMods(T, mods, { data = data, generation = gen,
+    modOptions = { national_dex = { national_dex = "on" } } })
   T.eq(#run.errors, 0, game .. ": loads clean (" .. tostring(run.errors[1]) .. ")")
   local loader = run.loader
   loader.modSave.modern_spawns = { seed = "ODDS" }

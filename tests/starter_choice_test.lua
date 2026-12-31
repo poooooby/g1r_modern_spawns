@@ -49,7 +49,7 @@ T.eq(Starters.counterOf(25, "fair"), nil, "not a starter: nil")
 
 -- ======================================================== Red, in the mod
 
-local run = T.sdk.loadMods({ "../national_dex", "mods/modern_spawns" },
+local run = H.loadMods(T, { "../national_dex", "mods/modern_spawns" },
                            { data = Data, modOptions = { national_dex = { national_dex = "on" } } })
 T.eq(#run.errors, 0, "loads clean (" .. tostring(run.errors[1]) .. ")")
 local loader = run.loader

@@ -7,6 +7,22 @@
 
 local H = {}
 
+-- T.sdk.loadMods with the mods' options given here (opts.modOptions). The sdk itself reads the
+-- options.lua of the engine folder it runs in, so a suite without this depends on whoever plays
+-- there. Nothing is saved while the mods load.
+function H.loadMods(T, paths, opts)
+  local SaveData = require("src.core.SaveData")
+  local load, save = SaveData.loadOptions, SaveData.saveOptions
+  SaveData.loadOptions = function()
+    return SaveData.mergeOptions({ modOptions = opts.modOptions or {}, modsByVersionMigrated = true })
+  end
+  SaveData.saveOptions = function() return true end
+  local ok, run = pcall(T.sdk.loadMods, paths, opts)
+  SaveData.loadOptions, SaveData.saveOptions = load, save
+  if not ok then error(run, 0) end
+  return run
+end
+
 function H.modRoot()
   local script = (arg and arg[0]) or ""
   script = script:gsub("\\", "/")
