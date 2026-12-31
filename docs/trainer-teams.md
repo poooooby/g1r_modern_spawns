@@ -100,13 +100,16 @@ most, used by the boss's strongest Pokémon as soon as it's out.
 - **Gym Leaders, your rival and the villain team leaders** (Maxie, Archie, Giovanni) use one in
   most battles.
 - On **Black and White**, N, Cheren and Bianca do too; Ghetsis, Alder and N in his castle always
-  use one when one fits. A friend fighting beside you never does.
+  use one when one fits.
+- **In a battle against two trainers** at once, like Lance and Clair on HeartGold and SoulSilver, the
+  first of the two can use one. A friend fighting beside you never does.
 - **Their admins** (Tabitha, Courtney, Matt, Shelly, the Rocket Admins and Executives) use one
   in about half their battles, and only Mega Evolution or Terastallization.
 - **Never** in your rival's first battle, and never from ordinary trainers or grunts.
 - **It fits who they are.** A Gym Leader terastallizes into the Gym's type, Team Magma into
   Fire or Ground, Team Aqua into Water, and your rival into its starter's type. A Mega needs the
-  Pokémon's own Mega Stone, and a Z-Move needs a move of the crystal's type.
+  Pokémon's own Mega Stone. A Z-Move comes when the boss picks a move of its crystal's type, so
+  a boss that prefers another move may never use it.
 - A Mega Stone or Z-Crystal takes the place of the Pokémon's held item. Teams themselves never
   change for a power-up.
 - Red, Blue and Yellow's trainers can't hold items, so their bosses only terastallize.

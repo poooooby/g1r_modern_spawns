@@ -202,4 +202,30 @@ if gen == 5 then
   T.check(tried > 0, "partners built (" .. tried .. ")")
   T.eq(held, 0, "a partner gets no power-up")
 end
+if gen == 4 then
+  -- two trainers at once: the first may have a power-up; the second and the player's partner hold no
+  -- stone or crystal they would never use, and the same trainer alone keeps its own
+  local Modes = require("src.core.game4.battle.Modes")
+  game.player.party = { { species = 143, level = 60, moves = { 33 }, pp = { ["33"] = 35 } } }
+  game.player.settings = game.player.settings or {}
+  local function holds(party) for _, m in ipairs(party) do if stones[m.item] or crystals[m.item] then return true end end return false end
+  local LANCE, CLAIR, ARIANA, GRUNT, SILVER = 733, 734, 479, 499, 736
+  local first, others, alone = 0, 0, 0
+  for s = 1, 12 do
+    loader.modSave.modern_spawns = { seed = "PAIR" .. s }
+    with({})
+    for _, c in ipairs({ { LANCE, CLAIR, SILVER }, { ARIANA, GRUNT, 675 } }) do
+      local fields = Modes.trainer(game.cart, game.player, c[1], nil, { trainer = c[2], partner = c[3], beside = true })
+      local t = fields.trainer
+      if c[1] == LANCE and api._trainerPower({ trainerId = LANCE }) then first = first + 1 end
+      if api._trainerPower({ trainerId = c[2] }) or api._trainerPower({ trainerId = c[3] }) then others = others + 1 end
+      if holds(t.partnerTrainer.party) or holds(fields.partner.party) then others = others + 1 end
+    end
+    load(CLAIR)
+    if api._trainerPower({ trainerId = CLAIR }) then alone = alone + 1 end
+  end
+  T.eq(first, 12, "Lance beside Clair keeps his")
+  T.eq(others, 0, "the second trainer and the partner have none to waste")
+  T.check(alone >= 5, "Clair alone still has hers (" .. alone .. " of 12)")
+end
 T.finish("modern_spawns boss power-ups " .. VERSION)

@@ -231,5 +231,36 @@ return function(reg, mod)
     return party
   end
 
+  -- Two trainers at once (Lance and Clair at the Dragon's Den) and a partner beside the player (Silver
+  -- there): boss power-ups go to the first of the two, whose battle it is. Which ones are loaded beside
+  -- them is only known where the battle is put together. Once per engine module, re-pointed on every load.
+  function A.install()
+    local ok, Modes = pcall(require, "src.core.game4.battle.Modes")
+    if not (ok and type(Modes) == "table" and Modes.trainer) then return end
+    local slot = Modes.__modernSpawnsPair
+    if not slot then
+      slot = { original = Modes.trainer }
+      Modes.__modernSpawnsPair = slot
+      Modes.trainer = function(cart, player, id, onEnd, second)
+        if slot.on then slot.on(second) end
+        local out = { pcall(slot.original, cart, player, id, onEnd, second) }
+        if slot.on then slot.on(nil) end
+        if not out[1] then error(out[2], 0) end
+        return unpack(out, 2)
+      end
+    end
+    slot.on = function(second)
+      A.beside = nil
+      if second == nil then return end
+      local with = type(second) == "table" and second or { trainer = second }
+      local set = {}
+      for _, who in pairs({ with.trainer, with.partner }) do
+        if tonumber(who) then set["trainer:" .. tonumber(who)] = true end
+      end
+      A.beside = set
+    end
+    mod.events:on("session.ending", function() slot.on = nil A.beside = nil end)
+  end
+
   return A
 end

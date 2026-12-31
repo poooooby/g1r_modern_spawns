@@ -556,6 +556,12 @@ identical with it ON or OFF.
     Gen 2 EXECUTIVEM / EXECUTIVEF `admin`. Gen 3 `story`: the adapter's `boss` also takes in
     every COOLTRAINER (its class holds "TRAINER"; held items since 0.15.0), so power-ups use
     `story` (the BOSS classes, POKéMON TRAINER with a name) instead.
+  - Two trainers at once: WoobleDex asks for one trainer a battle. On Gen 4 `trainers_gen4.lua` `A.install`
+    wraps `Modes.trainer` and names the second trainer and the player's partner in `adapter.beside` while
+    their teams are built, so `powerFor` plans nothing for them; on Gen 5 only the partner (Cheren, Bianca):
+    no script there pairs two bosses. The scripts' pairs with a boss: Lance (733) + Clair (734) beside
+    Silver (735-737), Ariana (479) + a Grunt beside Lance (675). Real-engine check:
+    `PAIR=733,734,736 KIND=...` with `tests/drivers/power_ds_probe.lua`.
   - Dynamax: where Galar Rising lets a boss Dynamax (its band in the Bag), WoobleDex offers no
     power-up to either side, so Dynamax comes first; the planned stone is then simply held.
   - HeartGold / SoulSilver / Black / White: `powerItems` (stones and crystals are the engine's own item ids

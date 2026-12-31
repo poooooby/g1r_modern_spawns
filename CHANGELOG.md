@@ -36,7 +36,8 @@ All notable changes to this mod are documented here, in
 - **WoobleDex's species and regional forms on Black and White** join the wild, the trainers and the
   starters, with a WoobleDex that registers them there.
 - **BOSS POWER-UPS on HeartGold, SoulSilver, Black and White**, with a WoobleDex that has its battle
-  power-ups there: the Elite Four, the Champion and the last battles always, Gym Leaders and rivals in most.
+  power-ups there: the Elite Four, the Champion and the last battles always, Gym Leaders and rivals in most. Against two trainers at once
+  (Lance and Clair) the first of them may use one.
 - **For other mods:** `speciesFor` on HeartGold, SoulSilver, Black and White tells a mod that shows wild
   Pokémon in the field which species WoobleSpawns puts in place of the one it rolled.
 - **WoobNav on the WoobPad**, a WoobOS app for where Kanto Gear can't show it: HeartGold and

@@ -244,7 +244,11 @@ return function(deps)
   -- BOSS POWER-UPS: the battle's plan (src/trainer_power.lua), or nil. Each kind needs
   -- WoobleDex's say (its option on, the player owns the key item) and its generation in force.
   local function powerFor(st, battle, species, levels)
-    if not (Power and Config.bossPowerUps(mod)) or adapter.beside then return nil end
+    if not (Power and Config.bossPowerUps(mod)) then return nil end
+    -- (WoobleDex asks for one trainer a battle: whoever fights beside them, or beside the player, gets
+    -- no plan, so no stone or crystal it would never use)
+    local beside = adapter.beside
+    if beside == true or beside and beside[battle.key] then return nil end
     local api = dexGimmicks()
     if not api then return nil end
     local allowed, any = {}, false
