@@ -1,5 +1,5 @@
 -- The WoobNav as a WoobOS app (WoobPad, and the PC): the fallback for a game where Kanto Gear can't show
--- it (HeartGold / SoulSilver for now, or no Kanto Gear at all). A window in WoobOS's own kit, through its
+-- it (no Kanto Gear, or a game it doesn't know). A window in WoobOS's own kit, through its
 -- public app API (wooble_os DEVELOPMENT.md "Adding an app"); without WoobOS nothing registers. No hook is
 -- installed and nothing is drawn outside WoobOS's window.
 --
@@ -44,12 +44,12 @@ return function(deps)
     if s:find("%l") then return s end
     return (s:gsub("(%a)([%w']*)", function(a, b) return a .. b:lower() end))
   end
-  -- a species as WoobOS's pictures know it: Gen 3's slot, Gen 4's National number, the id on Gen 1/2
+  -- a species as WoobOS's pictures know it: the engine's number from Gen 3 on, the id on Gen 1/2
   local function native(id)
     if generation < 3 then return id end
     local ok, rec = pcall(deps.recordOf, id)
     rec = ok and type(rec) == "table" and rec or {}
-    return tonumber(generation == 3 and rec.index or rec.dex)
+    return tonumber(rec.index) or generation > 3 and tonumber(rec.dex) or nil
   end
   local function levels(lo, hi)
     if not lo then return "" end

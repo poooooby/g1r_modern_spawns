@@ -34,12 +34,24 @@ return function(game)
     local ex = game.mods.exports
     local api, wos = ex.modern_spawns, ex.woob_os
     if not (api and wos) then return log("FAIL WoobleSpawns or WoobOS is not loaded") end
-    local ds = api.generation() == 4
-    game.mods.modOptions.modern_spawns = { enabled = "on", max_generation = ds and "4" or "9",
+    local gen = api.generation()
+    local ds = gen > 3
+    game.mods.modOptions.modern_spawns = { enabled = "on", max_generation = ds and not ex.national_dex_gen3 and tostring(gen) or "9",
                                            spawn_mode = "complete", time_of_day = "prefer" }
-    local want = os.getenv("PAD_MAP") or (ds and "ROUTE_32" or nil)
+    local want = os.getenv("PAD_MAP") or (gen == 4 and "ROUTE_32" or nil)
     local p
-    if ds then
+    if gen == 5 then
+      local Identity = require("src.core.game5.Identity")
+      game.writeOptions = function() return true end
+      p = require("src.core.game5.Profile").new("boy", "Hilbert")
+      p.stage, p.starter, p.balls = 5, 495, 5
+      p.party[1] = Identity.gift(game.battle, p, 495, 40)
+      Identity.met(game, p, p.party[1])
+      game.player, game.script = p, nil
+      game:place({ map = "route", x = 788, y = 732, dir = "right" })
+      require("src.mods.Runtime").emit("save.loaded", { game = game })
+      rt(1.5)
+    elseif ds then
       local Ids = require("src.mods.gen4.Ids")
       local Roster = require("src.core.game4.battle.Roster")
       p = require("src.core.game4.Profile").new(0, "Ethan")
@@ -115,7 +127,7 @@ return function(game)
     rt(0.6)
     check(st.cursor == row, "a click chooses a row")
     shot("clicked")
-    for _ = 1, 40 do U.tap(game, "down") U.wait(2) end
+    for _ = 1, #st.rows do U.tap(game, "down") U.wait(2) end
     rt(0.8)
     check(st.cursor == #st.rows, "Down to the last one")
     shot("foot")

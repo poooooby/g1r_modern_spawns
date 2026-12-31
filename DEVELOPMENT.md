@@ -53,7 +53,7 @@ What API 3's hooks ask of a wrapper (`src/mods/UnifiedCallbacks.lua`):
 not the map's own and is left alone. Its registries are frozen, so there is no live sync. `KEPT`
 and `DRY` in it are maps that get no table (their Pokemon are the point of the place, or the map has a water
 table and no water). Its grass entry sets `perTime`: the generator then keeps COMPLETE's minimum share
-within each time of day (`mergeByTime`). `main.lua` doesn't load the Kanto Gear WoobNav there (the WoobPad app is). `src/adapters/trainers_gen4.lua` is MODERN TRAINERS' side: trainers
+within each time of day (`mergeByTime`). The WoobNav is loaded there too (Kanto Gear's app, else the WoobPad's). `src/adapters/trainers_gen4.lua` is MODERN TRAINERS' side: trainers
 go by number, who is who by class number (class 119 is Silver's first battle, `OTHERS` fight beside
 the player or stand in for the Frontier), and a new species always gets new moves, as the engine
 keeps the old ones. Test: `trainers_gen4_test.lua`, every trainer through the engine's `Trainer.load`. Options changed in the launcher raise no
@@ -312,15 +312,23 @@ WoobNav draws and takes input itself:
 | `init.lua` | state, the model (`exports.encounters` -> six-a-page cards; a species' HERE rows at each time of day), input actions, events, the registration |
 | `gear.lua` | the Store spec: words, 24x24 pal/rows icon, translations (Kanto Gear's language) |
 | `view.lua` | the two screens on 240x216 (Kanto Gear's bottom screen) and their hit-testing (pure) |
-| `art.lua` | Kanto Gear's Pokegear palette in its light and dark variants (`A.setDark` swaps `A.C` in place), header plate, windows and buttons; its HGSS pixel fonts (`assets/fonts`, the Japanese atlases as their fallbacks); Pokémon pictures (Gen 1/2 coloured on the CPU, Gen 3 `frontPic`), trimmed to their opaque part |
+| `art.lua` | Kanto Gear's Pokegear palette in its light and dark variants (`A.setDark` swaps `A.C` in place), header plate, windows and buttons; its HGSS pixel fonts (`assets/fonts`, the Japanese atlases as their fallbacks); Pokémon pictures (Gen 1/2 coloured on the CPU, Gen 3 `frontPic`, the DS games through the engine's battle picture by the species' number in the game, painted once and read back), trimmed to their opaque part |
 | `info.lua` | the summary page from the game's own Pokédex data (the sources WoobOS reads) |
-| `display.lua` | where it shows, following the Gear's DISPLAY MODE: second display (gate at `render.compose` 900, async readback push), handheld (the game to the second display), combined / fullscreen split (Gen 1/2 `render.viewport` capture + `render.window`; Gen 3 `Playfield.cutout` + `render.hud`); touches from `pollTouch`, `input.pointer`, Gen 3 `TouchControls` and a desktop mouse poll. No input layer: buttons stay with the game |
+| `display.lua` | where it shows, following the Gear's DISPLAY MODE: second display (gate at `render.compose` 900, async readback push), handheld (the game to the second display), combined / fullscreen split (Gen 1/2 and the DS games `render.viewport` capture + `render.window`; Gen 3 `Playfield.cutout` + `render.hud`); touches from `pollTouch`, `input.pointer`, Gen 3 `TouchControls` and a desktop mouse poll. No input layer: buttons stay with the game |
 | `layout.lua`, `gate.lua`, `surface.lua`, `host.lua` | geometry, the second-display gate, the canvas, the engine seams; condensed from NaviPlay (MIT, same author), engine wraps keyed `__woobnav*` so they chain with NaviPlay's |
 
 The theme button (top right, `View.hit` -> `"theme"`) flips `Art.setDark`; the choice is kept per
 playthrough like Kanto Gear's Home: `mod.save` key `woobnav_dark`, plus `mod.storage`
 `woobnav/theme` written at once and read on `save.loaded` / `save.created` /
 `checkpoint.restored` (never at load: a storage read can name the playthrough).
+
+On the DS games Kanto Gear lists them from 5.1.0. Its own hooks already turn off the engine's full-width
+field (`src/core/ds/FieldLayer.lua`), so ours cost nothing there; without the Gear none is installed, which
+`tests/woobnav_ds_test.lua` (Black; `woobnav_hg_test.lua` HeartGold, both with the sibling `../kanto-gear`
+checkout when there) checks. `N.inBattle`: Gen 4 `game.battle`, Gen 5 `game.mode == "battle"`. A species
+mod's number in the game isn't its National one: pictures and caught marks go by `rec.index`.
+`tests/drivers/woobnav_ds_probe.lua` opens it from the Gear's Store in the running game, touches its way
+through, walks, fights and closes it (a sandbox with `kanto_gear` and `modern_spawns`).
 
 ### The WoobPad app
 
@@ -332,7 +340,7 @@ WoobOS's kit (`env.K`), not on the 240x216 canvas: no hook, no canvas, no `displ
 `pageOf` when it changes, so a draw makes no garbage; the list is read again every 3 seconds, as the time
 of day may turn. `here.lua` (a species' rows at each time of day) and `info.lua` (its page; on Gen 4 from the
 API 3 species record) are shared with the Kanto Gear app. Species go to WoobOS's pictures as it knows
-them: the id on Gen 1/2, the slot on Gen 3, the National number on Gen 4.
+them: the id on Gen 1/2, the engine's number from Gen 3 on.
 
 `exports._woobpad` is a test seam. `tests/woobpad_test.lua` walks every row and page on a game of each
 generation, on a stand-in kit; `tests/drivers/woobpad_probe.lua` opens it in the running game (a sandbox with

@@ -28,8 +28,9 @@ WoobleSpawns on the DS trip through Johto and Kanto.
 - 🎒 **[Your starter from any region](starters.md).** At Professor Elm's machine, look at a ball and
   press **up** or **down** to go through the regions. Silver takes his from the same one.
 
-- 📟 **[WoobNav on your WoobPad](woobnav.md#on-a-woobpad)**, with
-  [WoobOS](https://github.com/poooooby/woob_os): every wild Pokémon around you and its odds.
+- 📟 **[WoobNav](woobnav.md)**, in [Kanto Gear](https://github.com/AverageConsumer/kanto-gear) 5.1.0 or
+  later, or on your WoobPad with [WoobOS](https://github.com/poooooby/woob_os): every wild Pokémon around
+  you and its odds.
 
 - ⚡ **[Boss power-ups](trainer-teams.md#-boss-power-ups)**, with WoobleDex: once you own the key item,
   Gym Leaders, Silver, the Elite Four and Lance answer with a Mega Evolution, a Z-Move or

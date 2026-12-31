@@ -113,8 +113,11 @@ return function(deps)
           seen = caught or (dex.seen ~= nil and dex.seen[slot] == true)
         end
       elseif generation >= 4 then
-        -- (by the National number, as text: src/core/game4/dex/Seen.lua, and the same on Black)
-        local p, key = mod.game and mod.game.player, tostring(rec and rec.dex)
+        -- (by the engine's own key for the species' number: src/core/game4/dex/Seen.lua, and the
+        -- same on Black; a species mod's number isn't its National one)
+        local p, number = mod.game and mod.game.player, rec and (tonumber(rec.index) or tonumber(rec.dex))
+        local Species = engine("src.core.game" .. generation .. ".Species")
+        local key = Species and Species.key and Species.key(number) or tostring(number)
         caught = type(p.caught) == "table" and p.caught[key] == true
         seen = caught or (type(p.seen) == "table" and p.seen[key] == true)
       else
@@ -254,7 +257,8 @@ return function(deps)
       elseif generation >= 4 then
         -- (mod API 3's own record: the cart's words, a mod's changes included)
         local b, de = rec.baseStats or {}, rec.dexEntry or {}
-        pg.category = de.kind and titled(de.kind) or nil
+        -- (the cart's category ends in "Pokemon"; the page's own words say it)
+        pg.category = de.kind and titled((tostring(de.kind):gsub("%s*[Pp][Oo][Kk][^%s]*[Mm][Oo][Nn]$", ""))) or nil
         pg.height = de.height and heightOfDm(de.height) or nil
         pg.weight = de.weight and weightOfHg(de.weight) or nil
         pg.text = paragraph(de.text)

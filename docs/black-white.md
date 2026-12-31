@@ -31,6 +31,12 @@ WoobleSpawns across Unova.
 - 🥊 **[Modern Trainers](trainer-teams.md)** and **TRAINER LEVELS**, if you switch them on. Gym
   Leaders and the Elite Four keep their types, and N keeps his dragon. Cheren and Bianca hold on to
   their starters in every fight.
+- 📟 **[WoobNav](woobnav.md)**, in [Kanto Gear](https://github.com/AverageConsumer/kanto-gear) 5.1.0 or
+  later, or on your WoobPad with [WoobOS](https://github.com/poooooby/woob_os): every wild Pokémon around
+  you and its odds.
+- ⚡ **[Boss power-ups](trainer-teams.md#-boss-power-ups)**, with WoobleDex: once you own the key item,
+  Gym Leaders, your friends, N, the Elite Four and Alder answer with a Mega Evolution, a Z-Move or
+  Terastallization, once a battle.
 - 🧭 **A quick setup on a new adventure**, the first time you can walk around.
 
 ## Settings and seeds
@@ -51,5 +57,3 @@ save you open, or of the adventure you start.
 - Pokémon that stand on the map or come as gifts, your starter aside.
 - The Battle Subway.
 - The Pokédex's area page, which shows where the original game had each Pokémon.
-
-WoobNav plays on other games: see [WoobNav](woobnav.md).

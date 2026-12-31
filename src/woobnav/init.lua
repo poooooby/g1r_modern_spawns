@@ -176,7 +176,8 @@ return function(deps)
 
   -- A battle hands the screen to Kanto Gear (its battle controls), as NaviPlay's apps do: the
   -- WoobNav stays open underneath, reports itself not shown, and is back when the battle ends.
-  -- Gen 3: the engine's battle module; Gen 1/2: a battle state on the game's stack.
+  -- Gen 3: the engine's battle module; Gen 1/2: a battle state on the game's stack; HeartGold and
+  -- SoulSilver: the running game's battle; Black and White: its mode (its battle is always there).
   -- (N.battleOverride: a test's)
   local generation = tonumber(mod.generation) or 1
   local Battle3
@@ -190,6 +191,11 @@ return function(deps)
       if not (Battle3 and Battle3.isActive) then return false end
       local ok, active = pcall(Battle3.isActive)
       return ok and active == true
+    end
+    if generation > 3 then
+      local game = mod.game
+      if generation == 4 then return type(game) == "table" and game.battle ~= nil end
+      return type(game) == "table" and game.mode == "battle"
     end
     local ok, found = pcall(function()
       local stack = mod.game and mod.game.stack

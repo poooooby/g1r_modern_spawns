@@ -4,7 +4,8 @@
 -- translations; `open` and `shown` come from src/woobnav/init.lua.
 
 local function available(ctx)
-  return ctx ~= nil and (ctx.gen3 == true or ctx.generation == 1 or ctx.generation == 2 or ctx.generation == 3)
+  local generation = ctx ~= nil and (ctx.gen3 == true and 3 or tonumber(ctx.generation))
+  return generation ~= nil and generation ~= false and generation >= 1 and generation <= 5
 end
 
 return function(deps)

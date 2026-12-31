@@ -40,8 +40,10 @@ All notable changes to this mod are documented here, in
   (Lance and Clair) the first of them may use one.
 - **For other mods:** `speciesFor` on HeartGold, SoulSilver, Black and White tells a mod that shows wild
   Pokémon in the field which species WoobleSpawns puts in place of the one it rolled.
-- **WoobNav on the WoobPad**, a WoobOS app for where Kanto Gear can't show it: HeartGold and
-  SoulSilver, and any other game without Kanto Gear. The place's wild Pokémon with their odds beside the
+- **WoobNav on HeartGold, SoulSilver, Black and White**, in Kanto Gear 5.1.0 or later: the same list,
+  odds and summaries as on the other games, with the DS games' own pictures. In a battle the Gear takes
+  the screen, and the WoobNav is back after it.
+- **WoobNav on the WoobPad**, a WoobOS app for a game played without Kanto Gear. The place's wild Pokémon with their odds beside the
   chosen one's types, places, entry, stats and evolutions, by buttons, touch or mouse, in WoobOS's look.
 - `encounters()` answers on HeartGold with MORN / DAY / NITE grass lists, as on Gold, and on Black with the
   methods `dark`, `rustle`, `dust`, `shadow`, `ripple` and `rippleRod`; `generation()` is 4 and 5.

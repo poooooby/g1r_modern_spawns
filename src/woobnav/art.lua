@@ -542,12 +542,53 @@ return function(mod, recordOf)
     return { image = image, x0 = x0, y0 = y0, w = w, h = h }
   end
 
+  -- HeartGold to White: the engine's own battle picture (a sprite mod's where one has it), by the
+  -- species' number in the game, painted once on a canvas and read back.
+  local PAINT = 128
+  local function dsPic(id)
+    local rec, game = recordOf(id), mod.game
+    local number = type(rec) == "table" and (tonumber(rec.index) or tonumber(rec.dex))
+    if not (number and game) then return nil end
+    local paint
+    if generation == 4 then
+      local P = engine("src.core.game4.battle.Portrait")
+      local image = P and P.get(game.cart, number, false, 1, false, false)
+      if not image then return nil end
+      paint = function(w, h)
+        local iw, ih = image:getDimensions()
+        local s = min(1, w / iw, h / ih)
+        G.draw(image, floor((w - iw * s) / 2), h - ih * s, 0, s, s)
+      end
+    else
+      paint = function(w, h) game.battle:still({ id = number, form = 0, gender = 0 }, w / 2, h / 2) end
+    end
+    local c = G.newCanvas(PAINT, PAINT, { dpiscale = 1 })
+    G.push("all")
+    G.setCanvas(c)
+    G.origin()
+    G.setScissor()
+    G.setShader()
+    G.setBlendMode("alpha")
+    G.clear(0, 0, 0, 0)
+    G.setColor(1, 1, 1, 1)
+    local ok, err = pcall(paint, PAINT, PAINT)
+    G.pop()
+    local d = ok and c:newImageData()
+    if c.release then c:release() end
+    if not d then error(err, 0) end
+    local x0, y0, w, h = bounds(d)
+    local image = G.newImage(d)
+    image:setFilter("nearest", "nearest")
+    if d.release then d:release() end
+    return { image = image, x0 = x0, y0 = y0, w = w, h = h }
+  end
+
   -- build pictures ahead of drawing (never inside the view's own canvas)
   function A.prepare(ids)
     if not (G and love.image) then return end
     for _, id in ipairs(ids or {}) do
       if pics[id] == nil then
-        local ok, pic = pcall(generation == 3 and gen3Pic or gbPic, id)
+        local ok, pic = pcall(generation > 3 and dsPic or generation == 3 and gen3Pic or gbPic, id)
         pics[id] = ok and pic or false
       end
     end

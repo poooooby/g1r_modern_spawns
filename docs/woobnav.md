@@ -8,14 +8,18 @@ With Kanto Gear installed, WoobleSpawns adds a **WOOBNAV** app to the Gear's Sil
 there, then open it from the Gear's Home screen. It appears on the Gear's own screen, in its
 pixel style.
 
+It's there in every game WoobleSpawns plays on. HeartGold, SoulSilver, Black and White need Kanto
+Gear 5.1.0 or later, and are a preview in both mods.
+
 ## The area list
 
 - 🔎 **Every wild Pokémon on your map**, six to a page, with its sprite, name, the chance of
-  meeting it, its levels and how you meet it (grass, cave, surfing, each rod, Rock Smash).
+  meeting it, its levels and how you meet it (grass, cave, surfing, each rod, Rock Smash, and
+  Black and White's dark grass, rustling grass, dust clouds, shadows and ripples).
   In COMPLETE, a slot can hold several Pokémon, and every one of them is listed.
 - 📊 **Real odds:** each percentage is that Pokémon's share of that way of meeting Pokémon here.
-  It counts the game's own odds, TIME OF DAY SPAWNS and the time right now. Gold, Silver and
-  Crystal show morning, day or night.
+  It counts the game's own odds, TIME OF DAY SPAWNS and the time right now. Gold, Silver,
+  Crystal, HeartGold and SoulSilver show morning, day or night.
 - Legendaries waiting on the map show as RARE.
 - Tap the arrows or swipe to turn the page. The list follows you from map to map.
 
@@ -25,7 +29,7 @@ Tap a Pokémon to see:
 
 - its number, types, category, height and weight;
 - its Pokédex entry;
-- its base stats and evolution line (and abilities on Gen 3);
+- its base stats and evolution line (and abilities from Ruby and Sapphire on);
 - where it turns up on this map at each time of day.
 
 ## Getting around
@@ -44,10 +48,9 @@ Tap a Pokémon to see:
 
 ## On a WoobPad
 
-Where Kanto Gear can't show it, WoobNav is an app in
-[WoobOS](https://github.com/poooooby/woob_os) instead: on **HeartGold and SoulSilver**, and on every
-other game when Kanto Gear isn't installed. Open the WoobPad and pick **WoobNav**; it works at a
-Pokémon Center's PC too.
+Playing without Kanto Gear? WoobNav is an app in
+[WoobOS](https://github.com/poooooby/woob_os) instead, on every game WoobOS plays on. Open the WoobPad
+and pick **WoobNav**; it works at a Pokémon Center's PC too.
 
 - The list and the chosen Pokémon share the screen, so there's no page to go back from.
 - **Up and down** choose a Pokémon, **left and right** turn between its entry, stats and

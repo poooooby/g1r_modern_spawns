@@ -88,10 +88,11 @@ better stats.
 
 With [Kanto Gear](https://github.com/AverageConsumer/kanto-gear), get the WOOBNAV app from its
 Silph Store. It shows every wild Pokémon on your map with its real odds and levels, plus a
-summary for each one, in light or dark mode and in seven languages.
+summary for each one, in light or dark mode and in seven languages. HeartGold, SoulSilver,
+Black and White have it too, with Kanto Gear 5.1.0 or later.
 
-No Kanto Gear, or playing HeartGold or SoulSilver? With
-[WoobOS](https://github.com/poooooby/woob_os), WoobNav is an app on your WoobPad instead.
+No Kanto Gear? With [WoobOS](https://github.com/poooooby/woob_os), WoobNav is an app on your
+WoobPad instead.
 
 ➡️ [Using the WoobNav](docs/woobnav.md)
 
@@ -114,8 +115,8 @@ No Kanto Gear, or playing HeartGold or SoulSilver? With
 🚧 **HeartGold, SoulSilver, Black and White are a preview.** Those games are still taking shape in
 Gen1Recomp, so expect things to break now and then until an update catches up. You get the wild
 Pokémon (every spawn mode, day and night, legendaries and seeds), a starter from any region, modern
-trainers, trainer levels, boss power-ups, the first-time setup and the settings in the game's own
-options.
+trainers, trainer levels, boss power-ups, the WoobNav, the first-time setup and the settings in the
+game's own options.
 
 WoobleSpawns needs Gen1Recomp 0.4.31 or later.
 
@@ -152,8 +153,8 @@ Open **OPTIONS → WOOBLESPAWNS**, the shortcut at the bottom of the game's own 
   overworld Pokémon use WoobleSpawns' Pokémon, legendaries and shiny chains.
 - [Kanto Gear](https://github.com/AverageConsumer/kanto-gear): the WOOBNAV app, and its own
   wild-encounter guide shows the Pokémon WoobleSpawns picked.
-- [WoobOS](https://github.com/poooooby/woob_os): WoobNav as a WoobPad app where Kanto Gear
-  can't show it, HeartGold and SoulSilver included.
+- [WoobOS](https://github.com/poooooby/woob_os): WoobNav as a WoobPad app when you play without
+  Kanto Gear.
 - [WoobleDex](https://github.com/poooooby/national_dex_gen3): newer Pokémon in every game,
   working held items for trainer teams, boss power-ups in battle, and in the Gen 3 games the
   Pokédex AREA page for Pokémon you haven't seen. Its

@@ -21,7 +21,9 @@
 
 return function(deps)
   local mod, Layout, Surface, Gate, Host, app = deps.mod, deps.Layout, deps.Surface, deps.Gate, deps.Host, deps.app
+  -- (the DS games are captured and put on the window as the Game Boy games are)
   local GB = tonumber(mod.generation) ~= 3
+  local DS = (tonumber(mod.generation) or 1) > 3
 
   local D = { dirty = true }
   local state = { mode = "off", rect = nil, pushAt = 0, pushK = 1 }
@@ -476,7 +478,7 @@ return function(deps)
       setMode(D.wantedMode())
       if state.mode ~= "split" then return base end
       local b = type(base) == "table" and base or { x = 0, y = 0, width = ctx.width, height = ctx.height }
-      local lay, style = gearLayout(b.width, b.height, 160, 144)
+      local lay, style = gearLayout(b.width, b.height, DS and 256 or 160, DS and 192 or 144)
       if not lay then state.rect = nil; return base end
       local s = surfaceOf(lay, style)
       state.rect = s and { x = s.x + (b.x or 0), y = s.y + (b.y or 0), w = s.w, h = s.h, scale = s.scale } or nil
