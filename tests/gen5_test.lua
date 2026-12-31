@@ -37,7 +37,9 @@ end
 math.randomseed(7)
 
 T.eq(api.generation(), 5, "the running game is a Gen 5 one")
-T.eq(table.concat(api.generations(), ","), "1,2,3,4,5", "GEN 1-9 is the 649 the cart has")
+local DEX = os.getenv("MS_DEX") == "1"
+T.eq(table.concat(api.generations(), ","), DEX and "1,2,3,4,5,6,7,8,9" or "1,2,3,4,5",
+  "GEN 1-9 is what is registered")
 
 local content = require("src.mods.DSContent")
 local function rec(name, id) return content.at(name)(data[content.NAMES[name]], id) end

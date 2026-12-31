@@ -33,6 +33,8 @@ All notable changes to this mod are documented here, in
   and Bianca their starters, as partners too), TRAINER LEVELS, STARTER CHOICE and RIVAL STARTER in the gift
   box, OPTIONS → WOOBLESPAWNS with SEED on the game's name screen, and the first-run setup. White
   Forest, outbreaks, roamers and the Battle Subway stay the game's own.
+- **WoobleDex's species and regional forms on Black and White** join the wild, the trainers and the
+  starters, with a WoobleDex that registers them there.
 - **WoobNav on the WoobPad**, a WoobOS app for where Kanto Gear can't show it: HeartGold and
   SoulSilver, and any other game without Kanto Gear. The place's wild Pokémon with their odds beside the
   chosen one's types, places, entry, stats and evolutions, by buttons, touch or mouse, in WoobOS's look.

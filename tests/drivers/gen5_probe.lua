@@ -25,6 +25,13 @@ return function(game)
     local api = loader and loader.exports and loader.exports.modern_spawns
     if not api then return log("FAIL WoobleSpawns is not loaded") end
     game.writeOptions = function() return true end
+    -- NEW=1: GEN 1-9 whatever the options say, and only WoobleDex's species in the two battles shot
+    local fresh = os.getenv("NEW") == "1"
+    if fresh then
+      local opts = game.mods.modOptions.modern_spawns or {}
+      game.mods.modOptions.modern_spawns = opts
+      opts.enabled, opts.max_generation, opts.spawn_mode = "on", "9", "complete"
+    end
     local Identity = require("src.core.game5.Identity")
     local Wild = require("src.core.game5.field.Wild")
     local Records = require("src.mods.DSRecords")
@@ -47,6 +54,10 @@ return function(game)
         if s.method == "grass" then own[m.id] = true elseif s.method == "dark" then dark[m.id] = true end
       end
       log(s.method, s.time or "", table.concat(names, ", "))
+    end
+    -- a species with looks (Oricorio's styles) is listed once, and any of them may be met
+    for _, c in ipairs(api.candidates({})) do
+      for _, v in ipairs(c.variants or {}) do own[v], dark[v] = own[c.id], dark[c.id] end
     end
     local x0, y0 = p.x, p.y
     local gx, gy
@@ -85,7 +96,7 @@ return function(game)
       return b
     end
     local o
-    repeat o = Wild.step(game) until o
+    repeat o = Wild.step(game) until o and (not fresh or o.species > 649)
     fight(o, "02_battle")
     game.background, game.mode, game.script, game.reveal = "field", "field", nil, nil
     game:place({ map = "route", x = p.x, y = p.y, dir = "right" })
@@ -105,7 +116,7 @@ return function(game)
     list = {}
     for id in pairs(seen) do list[#list + 1] = id end
     check(#list > 0 and not wrong, "the second of a pair", table.concat(list, " "), wrong)
-    repeat o = Wild.step(game) until o
+    repeat o = Wild.step(game) until o and (not fresh or o.species > 649)
     o.paired = true
     fight(o, "03_pair")
     log("done")

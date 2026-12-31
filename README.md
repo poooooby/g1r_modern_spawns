@@ -105,7 +105,7 @@ No Kanto Gear, or playing HeartGold or SoulSilver? With
    SoulSilver, and 649 in Black and White. For the newer
    generations, add [WoobleDex](https://github.com/poooooby/national_dex_gen3) and
    [WoobleSpritePack](https://github.com/poooooby/g9-battle-sprites-gen3) for their battle
-   art. Both work in every game, Red to Emerald.
+   art. Both work in every game from Red to Emerald, and in previews of their own on the DS games.
 4. 🧭 Start a new game: the first time you can walk around, a quick setup lets you pick the
    generations, how the wild behaves, day and night, your starter and rival, and how trainers
    play. Press left and right to choose and A to go on, or just tap; you can change everything later in the

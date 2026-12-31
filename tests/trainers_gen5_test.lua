@@ -64,20 +64,22 @@ with({ trainer_teams = "on" })
 T.eq(Runtime.wantsHook("trainer.party"), true, "ON wraps it")
 local profile = {}
 for _, c in ipairs(api.candidates({ maxGeneration = 9, includeSpecial = true })) do profile[c.id] = c end
+-- a species' types and moves as a battle reads them (src/core/game5/battle/Data.lua), so WoobleDex's
+-- species are judged by what they really have
+local TYPES = { [0] = "NORMAL", "FIGHTING", "FLYING", "POISON", "GROUND", "ROCK", "BUG", "GHOST", "STEEL", "FIRE",
+  "WATER", "GRASS", "ELECTRIC", "PSYCHIC", "ICE", "DRAGON", "DARK", "FAIRY" }
 local function types(num)
-  local out = {}
-  for _, t in ipairs(rec("pokemon", named("species", num)).types) do out[(t:gsub("_TYPE$", ""))] = true end
-  return out
+  local s = game.battle.data:personal(num)
+  return { [TYPES[s.kind]] = true, [TYPES[s.secondary]] = true }
 end
 local known = {}
 local function knows(num, move, level)
   if not known[num] then
-    local r, set = rec("pokemon", named("species", num)), {}
-    for _, m in ipairs(r.level1Moves) do set[m] = 1 end
-    for _, l in ipairs(r.learnset) do set[l.move] = math.min(set[l.move] or 100, l.level) end
+    local set = {}
+    for _, row in ipairs(game.battle.data:personal(num).learn) do set[row.id] = math.min(set[row.id] or 100, row.level) end
     known[num] = set
   end
-  local at = known[num][named("move", move)]
+  local at = known[num][move]
   return at ~= nil and at <= level
 end
 

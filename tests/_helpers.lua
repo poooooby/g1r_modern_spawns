@@ -258,6 +258,12 @@ end
 -- Mods on a DS game with the running game there while they load, as src/mods/DSHost.lua has it
 -- (WoobleDex registers its species into game.cart then). -> loadMods' result
 function H.loadDS(T, paths, data, game, version, generation)
+  -- MS_DEX=1: the same suite with WoobleDex's species beside the cartridge's
+  if os.getenv("MS_DEX") == "1" then
+    local all = { "mods/national_dex_gen3" }
+    for _, path in ipairs(paths) do all[#all + 1] = path end
+    paths = all
+  end
   local Loader = require("src.mods.Loader")
   local new = Loader.new
   Loader.new = function(opts)

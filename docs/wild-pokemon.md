@@ -73,7 +73,7 @@ one.
 With [WoobleDex](https://github.com/poooooby/national_dex_gen3), regional forms that are wild
 in the real games appear in every game: Alolan Vulpix, Galarian Slowpoke, Hisuian Growlithe,
 Paldean Wooper and more. Each counts in its region's generation (Alolan forms are Gen 7), so a
-Gen 1-3 range leaves them out. On FireRed, LeafGreen, Ruby, Sapphire and Emerald you also meet
+Gen 1-3 range leaves them out. From FireRed to Black and White you also meet
 Flabébé's colours, Pumpkaboo's sizes and the other looks; on Red to Crystal WoobleDex picks a
 Pokémon's look itself. Mega Evolutions and forms that need an item never appear in the wild.
 

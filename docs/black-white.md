@@ -12,6 +12,10 @@ WoobleSpawns across Unova.
 - 🌿 **Wild Pokémon from Generations 1 to 5** on every route, in every cave and on the water, picked
   to fit the place at the game's own levels. Old favorites are in Unova from the first step, not only
   after the League.
+- 🆕 **Generations 6 to 9 with [WoobleDex](https://github.com/poooooby/national_dex_gen3)**, in a version
+  that supports Black and White: they join the wild, the trainers and the starters, regional forms
+  included. [WoobleSpritePack](https://github.com/poooooby/g9-battle-sprites-gen3) gives them their own
+  art; without it they borrow a similar Pokémon's picture.
 - 🍃 **Every way to meet one.** Tall grass and dark grass (pairs too), rustling grass, dust clouds,
   the flying shadows on the bridges, rippling water and the Super Rod each have Pokémon of their own.
 - 📚 **All four [spawn modes](wild-pokemon.md#four-spawn-modes).** In COMPLETE, every first-stage
