@@ -455,4 +455,98 @@ function H.rivalStarterOk(from, to)
   return true, why
 end
 
+--- exports.speciesFor (DS games), for a mod that rolls the map's table itself. `o`:
+---   api, generation, data, with(changes)
+---   cases   { { mapId, ctx, roll() -> number, level, want = { [id] = percent } } }
+---   own     { mapId, number, level }: a slot of that map, LEGENDARIES off
+---   foreign { mapId, number, level, ctx }: rolls that are not the map's own
+function H.speciesForChecks(T, o)
+  local api, Records, Runtime = o.api, require("src.mods.DSRecords"), require("src.mods.Runtime")
+  local function numberOf(id) return Records.number(id, "species", o.generation, o.data) end
+  T.eq(type(api.speciesFor), "function", "speciesFor is there")
+
+  local lookOf = {} -- a species with looks is listed once
+  for _, c in ipairs(api.candidates({})) do for _, v in ipairs(c.variants or {}) do lookOf[v] = c.id end end
+  for _, case in ipairs(o.cases) do
+    local mapId, ctx, name = case[1], case[2], "speciesFor " .. case[1] .. " " .. (case[2].table or case[2].terrain)
+    local got, numbers, changed, levels, kept, n = {}, 0, 0, 0, 0, 0
+    while n < 3000 do
+      local number, level = case[3]()
+      if number then
+        n = n + 1
+        -- (a number and an id mean the same)
+        local rolled = { species = n % 2 == 0 and number or Records.id(number, "species", o.generation, o.data), level = level }
+        local before = rolled.species
+        local id, newLevel, index = api.speciesFor(mapId, rolled, ctx)
+        if not id then kept = kept + 1 else
+          got[lookOf[id] or id] = (got[lookOf[id] or id] or 0) + 1
+          if index ~= numberOf(id) then numbers = numbers + 1 end
+          if newLevel ~= level then levels = levels + 1 end
+        end
+        if rolled.species ~= before or rolled.level ~= level then changed = changed + 1 end
+      end
+    end
+    local far, foreign = {}, {}
+    for id, chance in pairs(case.want) do
+      if math.abs((got[id] or 0) / 30 - chance) > 3.5 then far[#far + 1] = id .. " " .. (got[id] or 0) / 30 .. "/" .. chance end
+    end
+    for id in pairs(got) do if not case.want[id] then foreign[#foreign + 1] = id end end
+    T.check(next(case.want) ~= nil, name .. ": listed")
+    T.eq(kept, 0, name .. ": every roll of its own is answered")
+    T.eq(table.concat(foreign, " "), "", name .. ": only the map's own Pokemon")
+    T.eq(table.concat(far, " "), "", name .. ": as often as the odds say")
+    T.eq(numbers, 0, name .. ": with the engine's own number")
+    T.eq(levels, 0, name .. ": at the level rolled")
+    T.eq(changed, 0, name .. ": the caller's roll is not written to")
+  end
+  for _, f in ipairs(o.foreign) do
+    T.eq(api.speciesFor(f[1], { species = f[2], level = f[3] }, f[4]), nil,
+      "speciesFor leaves " .. f[1] .. " " .. f[2] .. " level " .. f[3] .. " " .. tostring(f[4].kind or "") .. " alone")
+  end
+  local mapId, number, level = o.own[1], o.own[2], o.own[3]
+  local grass = { terrain = "grass" }
+  for _, mode in ipairs({ "seeded", "map", "random" }) do
+    o.with({ spawn_mode = mode })
+    T.check(api.speciesFor(mapId, { species = number, level = level }, grass) ~= nil, "speciesFor answers under " .. mode)
+  end
+  o.with({ spawn_mode = "complete", enabled = "off" })
+  T.eq(api.speciesFor(mapId, { species = number, level = level }, grass), nil, "speciesFor is nil with MODERN SPAWNS off")
+  o.with({ enabled = "on" })
+  for _, bad in ipairs({ { nil, {} }, { mapId, nil }, { mapId, {} }, { mapId, { species = 99999, level = 5 } }, { "NOWHERE", { species = number, level = level } } }) do
+    T.eq(api.speciesFor(bad[1], bad[2]), nil, "speciesFor answers nonsense with nil")
+  end
+
+  -- every species it can choose, forms and looks too, is known by the engine's number
+  local wrong, forms = {}, 0
+  for _, c in ipairs(api.candidates({ maxGeneration = 10, includeSpecial = true })) do
+    local ids = { c.id }
+    for _, v in ipairs(c.variants or {}) do ids[#ids + 1] = v end
+    if c.form or #ids > 1 then forms = forms + 1 end
+    for _, id in ipairs(ids) do
+      if not c.special then
+        api.chainRecord(id, "win")
+        local bonus = api.chainBonus(numberOf(id))
+        if not bonus or api.chain().species ~= id then wrong[#wrong + 1] = id end
+        api.chainRecord(numberOf(id), "run")
+        if api.chain() then wrong[#wrong + 1] = id .. " (run)" end
+      end
+    end
+  end
+  T.eq(table.concat(wrong, " ", 1, math.min(8, #wrong)), "", "chainBonus and chainRecord take the engine's number (" .. forms .. " with forms)")
+
+  -- the engine's own events (src/core/game<N>/Lifecycle.lua) count, and the chain reaches speciesFor
+  local chained
+  for id in pairs(o.cases[1].want) do if not chained or id < chained then chained = id end end
+  for _ = 1, 9 do
+    Runtime.emit("battle.started", { kind = "wild", speciesId = numberOf(chained),
+      species = o.generation == 4 and chained or numberOf(chained) })
+    Runtime.emit("battle.ended", { result = "win" })
+  end
+  local chain = api.chain()
+  T.check(chain and chain.species == chained and chain.count == 9, "battle.started / battle.ended count the chain")
+  local id = api.speciesFor(o.cases[1][1], { species = number, level = level }, grass)
+  T.eq(id, chained, "at 9 speciesFor answers the chained species")
+  api.chainRecord(chained, "run")
+end
+
 return H

@@ -301,6 +301,23 @@ do
 end
 with({ legendaries = "off" })
 
+-- ------- a mod that rolls the tables itself (Vivid Worlds)
+
+do
+  local slot = rec("encounters", "ROUTE_29").grass.times.DAY.slots[1]
+  local function own(mapId, surf)
+    return function() step = 0 return Wild.roll(game.cart, tableOf(mapId), rng, hour, { surf = surf or nil }) end
+  end
+  H.speciesForChecks(T, { api = api, generation = 4, data = data, with = with,
+    own = { "ROUTE_29", Ids.of(game.cart):id("species", slot.species), slot.level or slot.minLevel },
+    cases = { { "ROUTE_29", { terrain = "grass" }, own("ROUTE_29"), want = chances("ROUTE_29", "grass", "DAY") },
+              { "ROUTE_41", { terrain = "water" }, own("ROUTE_41", true), want = chances("ROUTE_41", "surf") } },
+    foreign = { { "ROUTE_29", 243, 40, { terrain = "grass" } }, { "ROUTE_29", 16, 77, { terrain = "grass" } },
+                { "NATIONAL_PARK_BUG_CATCHING_CONTEST", 123, 13, { terrain = "grass" } },
+                { "ROUTE_29", 16, 2, { terrain = "grass", kind = "contest" } },
+                { "RUINS_OF_ALPH_UNDERGROUND_HALL", 201, 5, { terrain = "grass" } } } })
+end
+
 -- ------- seeds from the launcher
 
 local store = loader.modSave.modern_spawns

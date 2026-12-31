@@ -294,6 +294,23 @@ return function(deps)
     return Runtime.legendaryFor(mapId, terrain or "grass")
   end
 
+  -- HeartGold / SoulSilver / Black / White only (absent on every other game: test for it by
+  -- presence): for a mod that rolls the map's own table itself, what this mod makes of that roll.
+  -- LEGENDARIES, the chain and the spawn mode are all in it, so don't ask legendaryFor or
+  -- chainSpeciesFor as well; call it once per pick.
+  --   rolled  { species = the engine's number or an id, level }, read only
+  --   ctx     { terrain = "grass"|"water", table = "darkGrass"|... (Black / White),
+  --             kind = "contest"|"safari"|..., rng = function(lo, hi) (default math.random) }
+  --   -> species id, level, the engine's species number (a form has its own); nil = keep the
+  --      game's: inactive, or not one of the map's own slots (roamer, outbreak, radio, contest)
+  if Runtime.world.generation >= 4 then
+    exports.speciesFor = function(mapId, rolled, ctx)
+      local ok, species, level, number = pcall(Runtime.speciesFor, mapId, rolled, ctx)
+      if ok and species then return species, level, number end
+      return nil
+    end
+  end
+
   -- The Super Rod's generated catches for a map: Gen 1 { { species, level } },
   -- Gen 2 fish rows { { chance, species, level } }; nil when not generated.
   exports.superRodFor = function(mapId)

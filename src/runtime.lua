@@ -1387,6 +1387,51 @@ return function(deps)
     return out
   end
 
+  -- The species an encounter becomes: `rolled` = { species = id, level } came from a slot of the
+  -- map's `kind` table. The rare LEGENDARIES roll, then the chain, then the spawn mode; nil keeps
+  -- the game's. Nothing is written: the hook and Runtime.speciesFor share it.
+  local function decide(ctx, kind, rolled)
+    local function known(ok, species) return ok and species and world.hasSpecies(species) and species or nil end
+    local legend = known(pcall(legendaryFor, ctx, kind))
+    if legend then return legend end
+    -- the chained species, when the chain makes it so
+    if chainOn() and chain.species then
+      local forced = known(true, chain:forced(canMeet(ctx.mapId, kind, chain.species, periodFor(ctx)),
+        function() return (rollInt(ctx, 1, 10000) - 1) / 10000 end))
+      if forced then return forced end
+    end
+    local mode = Config.spawnMode(mod)
+    if mode == "random" then return known(pcall(randomSpecies, ctx.mapId, kind, ctx, rolled)) end
+    local pooled = mode == "complete" and known(pcall(completeSpecies, ctx.mapId, kind, ctx, rolled))
+    if pooled then return pooled end
+    -- the slot the engine rolled, as its generated species
+    return known(pcall(function()
+      local index = rolledSlot(ctx.mapId, kind, ctx, rolled)
+      local def = index and generated(ctx.mapId, kind, periodFor(ctx))
+      return def and def.slots[index] and def.slots[index].species
+    end))
+  end
+
+  -- HeartGold and Black, for a mod that rolls the map's table itself (visible overworld Pokemon):
+  -- what the hook would make of that roll, as id, level, the engine's number; nil keeps the
+  -- game's. One roll per call. `rolled` = { species = number or id, level }; `opts` = { terrain,
+  -- table, kind, rng } as the hook's ctx (rng(lo, hi) optional).
+  function Runtime.speciesFor(mapId, rolled, opts)
+    if world.generation < 4 or type(mapId) ~= "string" or type(rolled) ~= "table" then return nil end
+    if not Runtime.isActive() then return nil end
+    local ctx = { mapId = mapId, rng = math.random }
+    for k, v in pairs(type(opts) == "table" and opts or {}) do if k ~= "mapId" then ctx[k] = v end end
+    local out = { species = chainId(rolled.species), level = tonumber(rolled.level) }
+    local kind = out.species and world.rollKind(ctx)
+    if not (kind and world.slotIndex(mapId, kind, ctx, out)) then return nil end
+    pcall(function() checkPeriod(periodFor(ctx)) end)
+    local species = decide(ctx, kind, out)
+    if not species then return nil end
+    fitLevel(out, species)
+    local rec = registryGet("pokemon", species)
+    return species, out.level, type(rec) == "table" and tonumber(rec.index) or nil
+  end
+
   function Runtime.install()
     -- The engine always rolls the game's own table (rate, slot odds and levels are the game's);
     -- encounter.species below turns the slot it rolled into the generated species. A table handed
@@ -1431,43 +1476,8 @@ return function(deps)
           end
         end
       end
-      local okL, legend = pcall(legendaryFor, ctx, kind)
-      if okL and legend then
-        local swapped = withSpecies(out, legend) and legend
-        if swapped then return decided(ctx, out, swapped) end
-      end
-      -- the chained species, when the chain makes it so
-      if chainOn() and chain.species then
-        local forced = chain:forced(canMeet(ctx.mapId, kind, chain.species, periodFor(ctx)),
-          function() return (rollInt(ctx, 1, 10000) - 1) / 10000 end)
-        local swapped = forced and withSpecies(out, forced) and forced
-        if swapped then return decided(ctx, out, swapped) end
-      end
-      if Config.spawnMode(mod) == "random" then
-        local ok, species = pcall(randomSpecies, ctx.mapId, kind, ctx, out)
-        if ok and species then
-          local swapped = withSpecies(out, species) and species
-          if swapped then return decided(ctx, out, swapped) end
-        end
-        return decided(ctx, out)
-      end
-      if Config.spawnMode(mod) == "complete" then
-        local ok, species = pcall(completeSpecies, ctx.mapId, kind, ctx, out)
-        if ok and species then
-          local swapped = withSpecies(out, species) and species
-          if swapped then return decided(ctx, out, swapped) end
-        end
-      end
-      -- the slot the engine rolled, as its generated species
-      local ok, species = pcall(function()
-        local index = rolledSlot(ctx.mapId, kind, ctx, out)
-        local def = index and generated(ctx.mapId, kind, periodFor(ctx))
-        return def and def.slots[index] and def.slots[index].species
-      end)
-      if ok and species then
-        local swapped = withSpecies(out, species) and species
-        if swapped then return decided(ctx, out, swapped) end
-      end
+      local species = decide(ctx, kind, out)
+      if species and withSpecies(out, species) then return decided(ctx, out, species) end
       return decided(ctx, out)
     end, HOOK_PRIORITY)
 

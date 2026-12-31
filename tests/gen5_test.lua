@@ -273,6 +273,29 @@ do
 end
 with({ legendaries = "off" })
 
+-- ------- a mod that rolls the tables itself (Vivid Worlds)
+
+do
+  local function own(mapId, kind)
+    return function()
+      return game.battle.data:wildSlot(math.random(100), rec("encounters", mapId).native.bank, NUMBER[kind], game.season)
+    end
+  end
+  local function odds(mapId, method)
+    local out = {}
+    for id, m in pairs(chances(mapId, method)) do out[id] = m.chance end
+    return out
+  end
+  game.season = 1
+  local slot = rec("encounters", "ZONE_155").grass.slots[1]
+  H.speciesForChecks(T, { api = api, generation = 5, data = data, with = with,
+    own = { "ZONE_155", Records.number(slot.species, "species", 5, data), slot.minLevel },
+    cases = { { "ZONE_155", { terrain = "grass" }, own("ZONE_155", "grass"), want = odds("ZONE_155", "grass") },
+              { "ZONE_155", { terrain = "grass", table = "darkGrass" }, own("ZONE_155", "darkGrass"), want = odds("ZONE_155", "dark") },
+              { "ZONE_365", { terrain = "water" }, own("ZONE_365", "water"), want = odds("ZONE_365", "surf") } },
+    foreign = { { "ZONE_155", 16, 77, { terrain = "grass" } }, { "ZONE_155", 16, 5, { terrain = "grass", table = "nothing" } } } })
+end
+
 -- ------- seeds from the launcher
 
 Runtime.emit("save.loaded", { save = p })

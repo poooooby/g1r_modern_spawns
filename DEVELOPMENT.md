@@ -138,6 +138,7 @@ exports don't bump it, so test for a newer one by presence,
 | `locate(speciesId)` | `{ [mapId] = { land/grass/water = true } }`: where a species can be met under the current settings (empty under RANDOM, nil while inactive). What the Gen 3 Pokédex AREA page shows |
 | `drawFor(mapId, terrain, period?)` | for a mod that picks species itself, once per pick (visible overworld spawns): `tableFor` under LIMITED / EVERY MAP, a fresh one-off draw under RANDOM; `period` as for `tableFor` |
 | `legendaryFor(mapId, terrain)` | the LEGENDARIES roll for such a pick: a hosted, not-yet-owned legendary (1/1024), mythical (1/2048) or Ultra Beast (1/1024; `special` `"ultra_beast"`) id once the League is beaten, or nil |
+| `speciesFor(mapId, rolled, ctx)` | HeartGold / SoulSilver / Black / White only, absent elsewhere (test by presence): for a mod that rolls the map's own table itself, what this mod makes of that roll. `rolled` `{ species = the engine's number or an id, level }` (not modified); `ctx` `{ terrain, table?, kind?, rng? }` as the `encounter.species` hook gets it. Returns id, level and the engine's species number (a form has its own), or nil to keep the game's (inactive, or not one of the map's slots). LEGENDARIES, the chain and the spawn mode are included, so don't also ask `legendaryFor` / `chainSpeciesFor`; once per pick. The hook runs the same code (`runtime.lua` `decide`) |
 | `chain()` | the current shiny chain `{ species, count }`, or nil |
 | `chainSpeciesFor(mapId, terrain)` | for such a pick: the chained species when the chain makes this encounter it (rolled here), else nil |
 | `chainBonus(species)` | for an encounter of `species` (an id or the engine's number): `{ shiny = chance 0..1, perfectIvs = 0..3 }`, or nil. The consumer makes it shiny and sets the stats |
@@ -183,7 +184,7 @@ on Emerald in every SPAWN MODE.
 
 A mod that suppresses step encounters and picks species itself (visible overworld spawns)
 bypasses those hooks: it should read `drawFor`, `legendaryFor` and `chainSpeciesFor` per
-pick (Wilds of Kanto Revival and Wilds of Hoenn do).
+pick (Wilds of Kanto Revival and Wilds of Hoenn do). On the DS games `speciesFor` answers all of it in one call.
 
 For a mod that can't call anything (a wild-encounter guide reading
 `game.data.encounters` / `gen2Encounters` / `gen3Encounters` directly, like Kanto Gear's),
