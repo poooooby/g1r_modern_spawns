@@ -169,8 +169,8 @@ Open **OPTIONS → WOOBLESPAWNS**, the shortcut at the bottom of the game's own 
 - WoobNav: Kanto Gear's look and its pixel fonts by **AverageConsumer** (MIT); the fonts are
   BobsGame nD by Robert Matthew Pelloni (WTFPL) and scientifica by Akshay Oppiliappan (OFL 1.1),
   and Japanese uses Fusion Pixel Font by TakWolf (OFL 1.1).
-- The setup's lettering: Goldman, Rubik, Press Start 2P, Pixelify Sans and M PLUS 1p, each by its
-  own Project Authors (all OFL 1.1).
+- The setup's lettering: Goldman, Rubik, Press Start 2P and M PLUS 1p, each by its own Project
+  Authors, and [Galmuri](https://github.com/quiple/galmuri) by Lee Minseo (all OFL 1.1).
 
 ---
 

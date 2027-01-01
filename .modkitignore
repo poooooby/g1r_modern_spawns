@@ -74,6 +74,7 @@ tests/woobpad_test.lua
 tests/drivers/woobpad_probe.lua
 tests/drivers/water_ds_probe.lua
 tools/look_ja_font.py
+tools/look_retro_font.py
 tests/first_move_test.lua
 tests/starter_choice_test.lua
 tests/starter_choice_gen3_test.lua

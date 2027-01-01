@@ -65,7 +65,7 @@ return function(deps)
 
   local FILES = { false, false }
   local function files()
-    if K.retro() then return "assets/fonts/pixelify/PixelifySans-Regular.ttf", "assets/fonts/pixelify/PixelifySans-SemiBold.ttf" end
+    if K.retro() then return "assets/fonts/galmuri/Galmuri11-Regular.ttf", "assets/fonts/galmuri/Galmuri11-SemiBold.ttf" end
     return "assets/fonts/rubik/Rubik-Regular.ttf", "assets/fonts/rubik/Rubik-SemiBold.ttf"
   end
   local data, fonts = {}, {}

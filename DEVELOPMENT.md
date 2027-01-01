@@ -447,7 +447,9 @@ The look itself is `src/look/`, with nothing of the setup in it:
 Theme (`Look.theme`): Gen 1 and 2 `retro` / `retroDark`, Gen 3 `light` / `dark` / `oled`, dark when the
 player's WoobOS theme is; light without WoobOS. The box and key shaders work in window pixels (LÖVE
 transforms the vertices first), so draw with `G.origin()`.
-Fonts are in `assets/fonts/`; `tools/look_ja_font.py` (needs fonttools) cuts M PLUS 1p to its kana.
+Fonts are in `assets/fonts/`; `tools/look_ja_font.py` (needs fonttools) cuts M PLUS 1p to its kana,
+`tools/look_retro_font.py` the Retro look's Galmuri11 from WoobOS's two files (made there for its digits:
+WoobOS's DEVELOPMENT.md). Rerun both after a new character in `lang/`.
 
 Words: `lang/*.lua` `setup.*` (all seven; `setup_test` checks none is missing). Test:
 `tests/setup_test.lua` (Red: mark, trigger, pages, summary edits, DONE through the Manager,

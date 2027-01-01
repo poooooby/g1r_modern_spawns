@@ -3,6 +3,13 @@
 All notable changes to this mod are documented here, in
 [keep a changelog](https://keepachangelog.com/en/1.1.0/) format.
 
+## [Unreleased]
+
+### Changed
+
+- **Red to Crystal: numbers are easy to read in the first-run setup and STARTER CHOICE.** Their pixel font is now
+  Galmuri11. In the old one a 2 looked like an 8, an E like a 3 and a 5 like an S.
+
 ## [1.0.1] - 2027-01-01
 
 ### Fixed
