@@ -130,8 +130,28 @@ Runtime.emit("save.loaded", {})
 T.eq(Setup.pending(), false, "an old adventure isn't marked")
 Runtime.emit("save.created", {})
 T.eq(Setup.pending(), true, "a new one is")
-game.mode = "dialogue"
-T.eq(Setup.Host.free(game), false, "not while the story has the player")
+-- (a new game's bedroom, before the gift box: the engine's own test for a quick save)
+local isFree, was = Setup.Host.free, { game.adopted, game.background, game.script, game.player.stage }
+game.quickSaveAllowed = game.quickSaveAllowed or require("src.core.Game5").quickSaveAllowed
+game.adopted, game.background, game.mode, game.player.stage = game.adopted or {}, "field", "field", 0
+T.eq(isFree(game), true, "free in the bedroom, before the starters")
+for _, what in ipairs({ "script", "motion", "route", "pending", "cruise" }) do
+  local had = game[what]
+  game[what] = {}
+  T.eq(isFree(game), false, "not with a " .. what .. " on")
+  game[what] = had
+end
+game.background = "gender"
+T.eq(isFree(game), false, "nor while Juniper asks")
+game.background, game.mode = "field", "dialogue"
+T.eq(isFree(game), false, "not while the story has the player")
+game.mode = "field"
+local vp = { width = 1024, height = 768, gameX = 0, gameY = 0, gameWidth = 1024, gameHeight = 768 }
+for _ = 1, 4 do now = now + 0.1 Runtime.call("render.hud", function() end, game, vp) end
+T.eq(Setup.session, nil, "not at once")
+for _ = 1, 6 do now = now + 0.1 Runtime.call("render.hud", function() end, game, vp) end
+T.check(Setup.session ~= nil, "it opens by itself there")
+T.eq(isFree(game), false, "and its own screen is over the field")
 local s = Setup.open()
 T.eq(table.concat(s:pages(), " "), "welcome max_generation spawn_mode time_of_day starter_choice starter_rival trainer_teams trainer_levels summary",
   "its pages are the options that work there")
@@ -153,5 +173,6 @@ DSScreens.step(game, 0.016)
 T.eq(Setup.session, nil, "then it closes")
 T.eq(DSScreens.isOpen(game), false, "and the game goes on")
 T.eq(Setup.pending(), false, "for good")
+game.adopted, game.background, game.script, game.player.stage = was[1], was[2], was[3], was[4]
 
 T.finish("modern_spawns " .. VERSION .. " settings")

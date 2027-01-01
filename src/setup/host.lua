@@ -72,11 +72,14 @@ return function(Setup, deps)
     return mod.world:isBusy() == false
   end
 
-  -- Black/White: the same; a script, a message or a step on makes the world busy
+  -- Black/White: the field on screen, and the engine's own test for a quick save (no script, message, step or
+  -- route). Not world:isBusy(): that one says busy until Route 1, and the gift box with the starters comes before it
   local function free5(game)
     local stk = game.stack
-    if not (game.player and game.adopted and stk) or stk:top() or game.mode ~= "field" then return false end
-    return mod.world:isBusy() == false
+    if not (game.player and game.adopted and stk) or stk:top() then return false end
+    if game.mode ~= "field" or game.background ~= "field" then return false end
+    if game.credits or game.cruise or game.musical or game.castleDemo or game.cannonFlight or game.encounter then return false end
+    return type(game.quickSaveAllowed) == "function" and game:quickSaveAllowed() == true
   end
 
   function H.free(game)

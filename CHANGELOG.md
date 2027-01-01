@@ -3,6 +3,13 @@
 All notable changes to this mod are documented here, in
 [keep a changelog](https://keepachangelog.com/en/1.1.0/) format.
 
+## [1.0.1] - 2027-01-01
+
+### Fixed
+
+- **Black and White: the first-run setup opens as your adventure begins**, in your bedroom and before the gift box.
+  It used to wait until Route 1, after you had picked your starter, so STARTER CHOICE and RIVAL STARTER came too late.
+
 ## [1.0.0] - 2026-12-31
 
 WoobleSpawns 1.0: complete on Red, Blue, Yellow, Gold, Silver, Crystal, FireRed, LeafGreen, Ruby,
