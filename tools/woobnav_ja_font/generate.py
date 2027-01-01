@@ -20,7 +20,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[2]
 FONTS = ROOT / "assets" / "fonts"
-DEFAULT = ROOT.parent / "kanto-gear" / "mod" / "kanto_gear" / "fonts" / "ja" / "fusion-pixel-8px-proportional-ja.ttf"
+DEFAULT = ROOT.parent.parent / "kanto-gear" / "mod" / "kanto_gear" / "fonts" / "ja" / "fusion-pixel-8px-proportional-ja.ttf"
 SEP = (255, 0, 255, 255)
 
 

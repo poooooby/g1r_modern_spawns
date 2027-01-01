@@ -324,7 +324,7 @@ playthrough like Kanto Gear's Home: `mod.save` key `woobnav_dark`, plus `mod.sto
 
 On the DS games Kanto Gear lists them from 5.1.0. Its own hooks already turn off the engine's full-width
 field (`src/core/ds/FieldLayer.lua`), so ours cost nothing there; without the Gear none is installed, which
-`tests/woobnav_ds_test.lua` (Black; `woobnav_hg_test.lua` HeartGold, both with the sibling `../kanto-gear`
+`tests/woobnav_ds_test.lua` (Black; `woobnav_hg_test.lua` HeartGold, both with the `../../kanto-gear`
 checkout when there) checks. `N.inBattle`: Gen 4 `game.battle`, Gen 5 `game.mode == "battle"`. A species
 mod's number in the game isn't its National one: pictures and caught marks go by `rec.index`.
 `tests/drivers/woobnav_ds_probe.lua` opens it from the Gear's Store in the running game, touches its way

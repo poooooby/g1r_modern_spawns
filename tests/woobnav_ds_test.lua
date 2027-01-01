@@ -1,5 +1,5 @@
 -- Standalone: luajit mods/modern_spawns/tests/woobnav_ds_test.lua (from the gen1recomp root; needs
--- Black imported; Kanto Gear from the sibling checkout ../kanto-gear when it is there, else a stand-in
+-- Black imported; Kanto Gear from the checkout ../../kanto-gear when it is there, else a stand-in
 -- for its Store). The WoobNav in Kanto Gear on the DS games, WoobleDex's species included:
 --   * registered and offered there, its hooks in, and none on the WoobPad beside it;
 --   * the route's list, every species' page, and the pictures' and caught marks' numbers the engine's own;
@@ -14,7 +14,7 @@ local data, game
 if gen == 5 then data, game = H.gen5Data(VERSION) else data, game = H.gen4Data(VERSION) end
 if not data then print("[skip] " .. VERSION .. " is not imported") return end
 
-local GEAR = "../kanto-gear/mod/kanto_gear"
+local GEAR = "../../kanto-gear/mod/kanto_gear"
 local f = io.open(GEAR .. "/manifest.json")
 local text = f and f:read("*a") or ""
 if f then f:close() end

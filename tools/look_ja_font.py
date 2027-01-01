@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SRC = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT.parent / "wooble_os/assets/fonts/mplus/MPLUS1p-Black.ttf"
+SRC = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT.parent / "woob_os/assets/fonts/mplus/MPLUS1p-Black.ttf"
 OUT = ROOT / "assets/fonts/mplus/MPLUS1p-Black-kana.ttf"
 chars = {chr(c) for r in ((0x20, 0x7F), (0x3000, 0x3100), (0xFF01, 0xFF5F)) for c in range(*r)}
 chars |= set((ROOT / "lang/ja.lua").read_text(encoding="utf-8")) - {"\n", "\r"}
