@@ -5,7 +5,9 @@
 -- The screen names the cart's three species itself (its picture, cry and message bank 190), so its
 -- draw and update run with those three answers swapped for the pick's. The gift goes through the
 -- engine's own event (pokemon.before_give); the ball picked stays p.starter, so the story, the rival
--- and every script read what the cart expects.
+-- and every script read what the cart expects. Elm's script then sets p.starter from the species of the
+-- first Pokemon in the party, and the game refuses to save with anything but one of its three there: the
+-- ball goes back in as the script ends.
 
 return function(S, deps)
   local mod = deps.mod
@@ -165,7 +167,7 @@ return function(S, deps)
     slot.on = { update = update, draw = draw }
     mod.events:on("session.ending", function()
       close()
-      slot.on = nil
+      slot.on, H.picked = nil, nil
     end)
   end
 
@@ -206,7 +208,13 @@ return function(S, deps)
       local entry = c.picker:entry()
       if entry.id ~= S.cartStarter(BALLS[c.choice]) then ev.species = entry.id end
       H.giving = nil
+      local game = c.screen.game
+      H.picked = { game = game, player = game.player, ball = OWN[c.choice] }
       S.record(entry)
+    end)
+    mod.events:on("script.ended", function()
+      local k = H.picked
+      if k and k.game.player == k.player and k.player.starter ~= k.ball then k.player.starter = k.ball end
     end)
   end
 

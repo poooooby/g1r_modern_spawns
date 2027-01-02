@@ -3,7 +3,7 @@
 All notable changes to this mod are documented here, in
 [keep a changelog](https://keepachangelog.com/en/1.1.0/) format.
 
-## [Unreleased]
+## [1.1.0] - 2027-01-01
 
 ### Added
 
@@ -21,6 +21,9 @@ All notable changes to this mod are documented here, in
 
 ### Fixed
 
+- **HeartGold and SoulSilver: the game saves again after STARTER CHOICE.** With any starter but Chikorita, Cyndaquil or
+  Totodile, every save was refused for the rest of that adventure. Nothing was damaged, and older saves are safe, but a
+  game that is already running like that can't be saved: start it again with this version.
 - **COMPLETE: other guides list every Pokémon of a route.** Kanto Gear's list on FireRed to Emerald and on the DS games
   held only each slot's main species, 4 out of 10 on one Route 102. It now holds them all, at the odds the WoobNav shows.
   Kanto Gear counts them all for an area's completion, and on FireRed to Emerald shows `--` for their levels, which the

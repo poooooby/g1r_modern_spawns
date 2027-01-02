@@ -70,6 +70,23 @@ local function take()
   for _ = 1, 4000 do if not view.state then break end tick() end
 end
 
+-- Elm's script goes on after the machine: command 354 reads the first Pokemon's species, 131 sets
+-- it as the ball that was picked. -> why the engine would refuse to save then, or nil
+local Commands, Script = require("src.core.game4.field.Commands"), require("src.core.game4.field.Script")
+local DSWorld, Profile = require("src.mods.DSWorld"), require("src.core.game4.Profile")
+local world = { cart = game.cart, canStand = function() return true end }
+local VAR = 0x8004
+local function elm()
+  local p = game.player
+  local context = DSWorld.scriptStarted(game, 1)
+  local s = Script.new(game)
+  Commands.run(s, 354, 0, 0, VAR)
+  Commands.run(s, 131, 0, VAR)
+  local during = p.starter
+  DSWorld.scriptEnded(game, context, true)
+  return Profile.refusal(world, p, VERSION), during
+end
+
 -- ------- cycling
 
 open()
@@ -120,6 +137,20 @@ local function silver()
   return table.concat(out, " ")
 end
 T.eq(silver(), "MUDKIP TORCHIC TREECKO", "Silver's three parties are the pick's region")
+do
+  local why, during = elm()
+  T.eq(during, 252, "Elm's script sets the gift's own species as the ball")
+  T.eq(p.starter, 152, "the ball is back once it has ended")
+  T.eq(why, nil, "and the game saves")
+  T.eq(silver(), "MUDKIP TORCHIC TREECKO", "Silver's as before")
+  T.eq(elm(), nil, "a script that does it again later: the same")
+  -- (another player in the same session: nothing of the first one's)
+  game.player = profile()
+  game.player.starter = 155
+  Runtime.emit("script.ended", { completed = true })
+  T.eq(game.player.starter, 155, "another game's ball is left alone")
+  game.player = p
+end
 options.starter_rival = "4"
 Runtime.emit("mod.options_changed", { mod = "modern_spawns", key = "starter_rival", value = "4" })
 T.eq(silver(), "CHIMCHAR PIPLUP TURTWIG", "RIVAL STARTER: a region of its own")
@@ -135,6 +166,7 @@ key("z")
 take()
 T.eq(game.player.party[1].species, 152, "the game's own starter")
 T.eq(api.starter(), nil, "is no pick")
+T.eq(elm(), nil, "and the game saves with it")
 T.eq(silver(), "CHIKORITA CYNDAQUIL TOTODILE", "and Silver is the game's own")
 
 options.starter_choice = "off"
