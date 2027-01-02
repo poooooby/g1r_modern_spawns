@@ -178,7 +178,11 @@ return function(deps)
     local key = self:page()
     local list, cols = self.choices[key], self.cols or 0
     if not list or cols < 2 or cols >= #list then return false end
-    local to = list[self:choiceIndex(key) + dir * cols]
+    local at, n = self:choiceIndex(key), #list
+    local i = at + dir * cols
+    -- (a last row that is shorter: its last key)
+    if i > n and math.ceil(at / cols) < math.ceil(n / cols) then i = n end
+    local to = list[i]
     return to ~= nil and self:choose(to.value)
   end
 

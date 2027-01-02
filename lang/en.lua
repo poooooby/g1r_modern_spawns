@@ -10,10 +10,10 @@ return {
   strings = {
     -- the area list
     ["area.empty"] = "No wild Pokémon here.",
-    ["area.random"] = "RANDOM: a new Pokémon every encounter here.",
+    ["area.random"] = "CHAOS: a new Pokémon every encounter here.",
     ["area.outside"] = "Step outside to scan the area.",
     ["note.own"] = "GAME'S OWN",
-    ["note.random"] = "RANDOM",
+    ["note.random"] = "CHAOS",
     ["time.MORN"] = "MORNING",
     ["time.DAY"] = "DAY",
     ["time.NITE"] = "NIGHT",
@@ -125,6 +125,7 @@ return {
     ["setup.max_generation.custom.ds"] = "Your own mix of generations.",
     ["setup.spawn_mode.seeded"] = "Each route keeps one set of Pokémon all game.",
     ["setup.spawn_mode.map"] = "A route's Pokémon change each time you enter it.",
+    ["setup.spawn_mode.randomized"] = "Every Pokémon lives somewhere, in a random place.",
     ["setup.spawn_mode.random"] = "Every wild encounter is a surprise.",
     ["setup.spawn_mode.complete"] = "Every Pokémon lives somewhere, so you can catch them all.",
     ["setup.time_of_day.off"] = "The same Pokémon day and night.",

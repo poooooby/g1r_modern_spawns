@@ -1,8 +1,9 @@
 -- Standalone: luajit mods/modern_spawns/tests/modes_test.lua (from the
 -- gen1recomp root; needs Red's imported data under red/).
--- SPAWN MODE (SEEDED / EVERY MAP / RANDOM) and the seed controls: the seed
--- survives mode changes, only reroll/typing changes it, EVERY MAP redraws on
--- map entry, RANDOM redraws per encounter while keeping the engine's slot.
+-- SPAWN MODE and the seed controls: the seed survives mode changes, only
+-- reroll/typing changes it, EVERY MAP redraws on map entry, CHAOS (stored as
+-- "random") redraws per encounter while keeping the engine's slot, RANDOM
+-- ("randomized") draws from its slot's fixed pool.
 package.path = "./?.lua;./?/init.lua;" .. package.path
 
 local T = require("tests.modkit")
@@ -52,6 +53,8 @@ T.eq(api.seed(), "777", "switching to COMPLETE keeps the seed")
 setOption("spawn_mode", "map")
 T.eq(api.seed(), "777", "switching to EVERY MAP keeps the seed")
 setOption("spawn_mode", "random")
+T.eq(api.seed(), "777", "switching to CHAOS keeps the seed")
+setOption("spawn_mode", "randomized")
 T.eq(api.seed(), "777", "switching to RANDOM keeps the seed")
 setOption("spawn_mode", "seeded")
 T.eq(api.seed(), "777", "switching back keeps the seed")
@@ -99,10 +102,11 @@ end
 T.check(levelsKept, "every visit keeps the slot levels")
 T.eq(api.seed(), "PALLET", "visits never touch the seed")
 
--- ------- RANDOM
+-- ------- CHAOS
 
 setOption("spawn_mode", "random")
-T.eq(api.tableFor("ROUTE_1", "grass"), nil, "RANDOM has no fixed table")
+T.eq(api.spawnMode(), "random", "a player who chose it under its old name keeps it")
+T.eq(api.tableFor("ROUTE_1", "grass"), nil, "CHAOS has no fixed table")
 T.eq(roll("ROUTE_1"), Data.encounters.ROUTE_1, "the engine rolls the game's own table")
 local vanillaSlot = Data.encounters.ROUTE_1.grass.slots[1]
 local seen, allRegistered, levelKept = {}, true, true
@@ -124,7 +128,7 @@ local rodMap
 for mapId in pairs(Data.field.superRod) do rodMap = mapId break end
 local fished = Runtime.call("encounter.fishing", function(_, _, c) return c end,
                             "SUPER_ROD", rodMap, Data.field.superRod[rodMap])
-T.eq(#fished, #Data.field.superRod[rodMap], "RANDOM Super Rod groups keep their size")
+T.eq(#fished, #Data.field.superRod[rodMap], "CHAOS Super Rod groups keep their size")
 
 -- drawFor: a fresh table per call for consumers that pick species themselves
 local drawn, sameShape = {}, true
@@ -135,8 +139,8 @@ for i = 1, 10 do
 end
 local draws = 0
 for _ in pairs(drawn) do draws = draws + 1 end
-T.check(sameShape, "RANDOM drawFor keeps the game's slot count")
-T.check(draws > 1, "RANDOM drawFor draws afresh each call (" .. draws .. " distinct)")
+T.check(sameShape, "CHAOS drawFor keeps the game's slot count")
+T.check(draws > 1, "CHAOS drawFor draws afresh each call (" .. draws .. " distinct)")
 
 -- SEEDED: the slot the engine rolled, as its species in the fixed table
 setOption("spawn_mode", "seeded")
@@ -148,6 +152,35 @@ T.eq(H.serialize(api.drawFor("ROUTE_1", "grass")), H.serialize(api.tableFor("ROU
 setOption("enabled", "off")
 T.eq(api.drawFor("ROUTE_1", "grass"), nil, "drawFor answers nil while OFF")
 setOption("enabled", "on")
+
+-- ------- RANDOM: a fixed world of its own, met through each slot's pool
+
+setOption("spawn_mode", "randomized")
+T.eq(api.spawnMode(), "randomized", "RANDOM is a mode of its own")
+do
+  local t, pools = api.tableFor("ROUTE_1", "grass"), api.poolFor("ROUTE_1", "grass")
+  T.check(t ~= nil and pools ~= nil, "RANDOM has a fixed table, with pools")
+  local cart, foreign, met, n, levels = Data.encounters.ROUTE_1.grass.slots, nil, {}, 0, true
+  for k = 1, 200 do
+    local i = k % #cart + 1
+    local out = Runtime.call("encounter.species", function(e) return e end,
+                             { species = cart[i].species, level = cart[i].level, slot = i },
+                             { mapId = "ROUTE_1", terrain = "grass" })
+    local inPool = false
+    for _, id in ipairs(pools[i] or {}) do inPool = inPool or id == out.species end
+    if not inPool then foreign = out.species end
+    if out.level ~= cart[i].level then levels = false end
+    if not met[out.species] then met[out.species], n = true, n + 1 end
+  end
+  T.eq(foreign, nil, "RANDOM: every encounter comes from its slot's pool")
+  T.check(levels, "RANDOM keeps the rolled level")
+  T.check(n > 1, "RANDOM: several species on the route (" .. n .. ")")
+  local before = H.serialize(pools)
+  enterMap("ROUTE_2")
+  enterMap("ROUTE_1")
+  T.eq(H.serialize(api.poolFor("ROUTE_1", "grass")), before, "RANDOM: walking away and back changes nothing")
+end
+setOption("spawn_mode", "seeded")
 
 -- ------- SEED and REROLL SEED in MODS -> Modern Spawns
 

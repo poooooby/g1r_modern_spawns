@@ -265,10 +265,10 @@ set("reroll_seed", "reroll")
 T.check((game.persisted or 0) > before, "the mod's own option writes persist through Game2:persistOptions")
 T.eq(loader.modOptions.modern_spawns.seed, api.seed(), "and the SEED row follows the reroll on Gold")
 
--- ------- RANDOM keeps the engine's slot and level
+-- ------- CHAOS keeps the engine's slot and level
 
 set("spawn_mode", "random")
-T.eq(api.tableFor("ROUTE_29", "grass"), nil, "RANDOM has no fixed table")
+T.eq(api.tableFor("ROUTE_29", "grass"), nil, "CHAOS has no fixed table")
 local vslot = live.grass.ROUTE_29.slots.NITE[1]
 local seen = {}
 for _ = 1, 20 do
@@ -276,13 +276,13 @@ for _ = 1, 20 do
     { species = vslot.species, level = vslot.level, slot = 1 },
     { mapId = "ROUTE_29", terrain = "grass", daytime = "NITE", kind = "wild",
       rng = function(lo) return lo + 1 end })
-  T.eq(out.level, vslot.level, "RANDOM keeps the rolled level")
-  T.check(data.pokemon[out.species] ~= nil, "RANDOM draws a registered species")
+  T.eq(out.level, vslot.level, "CHAOS keeps the rolled level")
+  T.check(data.pokemon[out.species] ~= nil, "CHAOS draws a registered species")
   seen[out.species] = true
 end
 local distinct = 0
 for _ in pairs(seen) do distinct = distinct + 1 end
-T.check(distinct > 1, "RANDOM varies on Gold (" .. distinct .. " species)")
+T.check(distinct > 1, "CHAOS varies on Gold (" .. distinct .. " species)")
 local contestOut = Runtime.call("encounter.species", function(e) return e end,
   { species = "CATERPIE", level = 10 },
   { mapId = "NATIONAL_PARK", terrain = "grass", kind = "contest", rng = function(lo) return lo end })

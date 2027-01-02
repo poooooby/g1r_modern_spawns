@@ -124,17 +124,17 @@ exports don't bump it, so test for a newer one by presence,
 | `generations()` | the generations in force, ascending (`{ 1, 3, 6 }` under CUSTOM), or nil while inactive |
 | `settings()` | `{ enabled, maxGeneration, generations, spawnMode, legendaries, shinyChain, timeOfDay, trainerTeams, starterChoice, rivalStarter }` as the player set them (`timeOfDay`: `"off"`, `"prefer"` or `"strict"`; `trainerTeams`: `"off"`, `"on"` or `"items"`) |
 | `period()` | `"day"` or `"night"` on the clock TIME OF DAY SPAWNS follows (WoobleDex's Clock Source on Ruby/Sapphire/Emerald, the device's on FireRed/LeafGreen and Red/Blue/Yellow, the cart's on Gold/Silver/Crystal), whatever the option is set to; nil without a clock |
-| `spawnMode()` | `"seeded"` (LIMITED), `"map"`, `"random"` or `"complete"`; under RANDOM there is no fixed table, so `tableFor` / `superRodFor` / `explain` return nil |
+| `spawnMode()` | `"seeded"` (LIMITED), `"map"` (EVERY MAP), `"randomized"` (RANDOM, since 1.1.0), `"random"` (CHAOS, called RANDOM before 1.1.0) or `"complete"`; under CHAOS there is no fixed table, so `tableFor` / `superRodFor` / `explain` return nil |
 | `seed()` / `setSeed(text)` / `rerollSeed()` | read or change the loaded save's seed |
 | `legendaryHomes()` | `{ [mapId] = { grass = { {id, score, category} }, water = … } }`: where legendaries would appear |
 | `tableFor(mapId, terrain, period?)` | the generated grass / indoor / water table (copy) in the running game's own shape, or nil. Gen 1: `{ rate, slots, buckets? }`. Gen 2 grass: `{ map, rates, slots = { MORN, DAY, NITE } }`; Gen 2 water: `{ map, rate, slots }`. Gen 4 grass: `{ rate, slots = { MORN, DAY, NITE } }`, water `{ rate, slots }`, slots `{ species, level, minLevel, maxLevel }`. With TIME OF DAY SPAWNS on, `period` (`"day"`/`"night"`) picks that roster, by default the one in force now; OFF has one roster and ignores it |
 | `superRodFor(mapId)` | the Super Rod catches (copy): Gen 1 `{ { species, level } }`, Gen 2 fish rows `{ { chance, species, level } }`, Gen 3 `{ rate, slots = { { species, minLevel, maxLevel } } }`; or nil |
-| `poolFor(mapId, terrain, period?)` | COMPLETE only (terrain `land`/`grass`, `water`, and on Gen 3 `fish.good`/`fish.super`): `{ [slot] = { species ids } }`, what each slot can turn into (its main species first, the cart's own species for the slot last where it keeps one of its homes); nil in other modes. With TIME OF DAY SPAWNS on, what it can turn into at `period` (STRICT leaves out species that only come out at the other time), that period's main species first |
-| `encounters(mapId?, opts?)` | every species on a map (default: the player's) with its odds, method by method: `{ mapId, name, active, random, mode, period, time, sections = { { method, kind, time?, rate, mons = { { id, chance, minLevel, maxLevel, pooled } } } }, rare = { { id, category, method, odds } } }`. `method` is `grass`/`cave`/`surf`/`old`/`good`/`super`/`rock`; `chance` is percent of that method's encounters (the cart's slot odds; COMPLETE's pools split as the `encounter.species` hook draws them, TIME OF DAY SPAWNS weights included; looks folded into their base); `pooled` when only a pool supplies it. `opts.period` `"day"`/`"night"` (default now); `opts.time` on Gen 2 and Gen 4 grass `"MORN"`/`"DAY"`/`"NITE"`/`"all"` (default now). Answers while inactive too, from the game's own tables (`active` false); under RANDOM (`random` true) only the game's own sections (the Old Rod, Gen 1's Good Rod, Gen 3's Rock Smash). `rare`: legendaries hosted there once the League is beaten and not owned (`odds` = 1 in that many). Read only. Since 0.18.0 |
+| `poolFor(mapId, terrain, period?)` | COMPLETE and RANDOM only (terrain `land`/`grass`, `water`, and on Gen 3 `fish.good`/`fish.super`): `{ [slot] = { species ids } }`, what each slot can turn into (its main species first, the cart's own species for the slot last where it keeps one of its homes); nil in other modes. With TIME OF DAY SPAWNS on, what it can turn into at `period` (STRICT leaves out species that only come out at the other time), that period's main species first |
+| `encounters(mapId?, opts?)` | every species on a map (default: the player's) with its odds, method by method: `{ mapId, name, active, random, mode, period, time, sections = { { method, kind, time?, rate, mons = { { id, chance, minLevel, maxLevel, pooled } } } }, rare = { { id, category, method, odds } } }`. `method` is `grass`/`cave`/`surf`/`old`/`good`/`super`/`rock`; `chance` is percent of that method's encounters (the cart's slot odds; the pools of COMPLETE and RANDOM split as the `encounter.species` hook draws them, TIME OF DAY SPAWNS weights included; looks folded into their base); `pooled` when only a pool supplies it. `opts.period` `"day"`/`"night"` (default now); `opts.time` on Gen 2 and Gen 4 grass `"MORN"`/`"DAY"`/`"NITE"`/`"all"` (default now). Answers while inactive too, from the game's own tables (`active` false); under CHAOS (`random` true) only the game's own sections (the Old Rod, Gen 1's Good Rod, Gen 3's Rock Smash). `rare`: legendaries hosted there once the League is beaten and not owned (`odds` = 1 in that many). Read only. Since 0.18.0 |
 | `currentMap()` | the player's map id (the last `map.entered`, else the engine's position), as the other functions take it. Since 0.18.0 |
 | `areaName(mapId)` | the place's name as the game shows it (Town Map, landmark, map section). Since 0.18.0 |
-| `locate(speciesId)` | `{ [mapId] = { land/grass/water = true } }`: where a species can be met under the current settings (empty under RANDOM, nil while inactive). What the Gen 3 Pokédex AREA page shows |
-| `drawFor(mapId, terrain, period?)` | for a mod that picks species itself, once per pick (visible overworld spawns): `tableFor` under LIMITED / EVERY MAP, a fresh one-off draw under RANDOM; `period` as for `tableFor` |
+| `locate(speciesId)` | `{ [mapId] = { land/grass/water = true } }`: where a species can be met under the current settings (empty under CHAOS, nil while inactive). What the Gen 3 Pokédex AREA page shows |
+| `drawFor(mapId, terrain, period?)` | for a mod that picks species itself, once per pick (visible overworld spawns): `tableFor` under LIMITED / EVERY MAP, a draw from each slot's pool under COMPLETE and RANDOM, a fresh one-off draw under CHAOS; `period` as for `tableFor` |
 | `legendaryFor(mapId, terrain)` | the LEGENDARIES roll for such a pick: a hosted, not-yet-owned legendary (1/1024), mythical (1/2048) or Ultra Beast (1/1024; `special` `"ultra_beast"`) id once the League is beaten, or nil |
 | `speciesFor(mapId, rolled, ctx)` | HeartGold / SoulSilver / Black / White only, absent elsewhere (test by presence): for a mod that rolls the map's own table itself, what this mod makes of that roll. `rolled` `{ species = the engine's number or an id, level }` (not modified); `ctx` `{ terrain, table?, kind?, rng? }` as the `encounter.species` hook gets it. Returns id, level and the engine's species number (a form has its own), or nil to keep the game's (inactive, or not one of the map's slots). LEGENDARIES, the chain and the spawn mode are included, so don't also ask `legendaryFor` / `chainSpeciesFor`; once per pick. The hook runs the same code (`runtime.lua` `decide`) |
 | `chain()` | the current shiny chain `{ species, count }`, or nil |
@@ -164,7 +164,7 @@ it through `encounter.species` (see "Changing species on top" below).
 
 `encounter.table` is the engine's preview, `mod.world:effectiveEncounters`, which Kanto Gear reads on
 Gen 3 to 5 (its `ENCOUNTER_PREVIEW.md` is the contract) and Galar Rising on the DS games. `Runtime.previewOf`
-answers it with `encounters()`'s odds, COMPLETE's pools included, on the game's own scale of weights; on
+answers it with `encounters()`'s odds, the pools of COMPLETE and RANDOM included, on the game's own scale of weights; on
 HeartGold / SoulSilver for the `daytime` asked about, on Black / White the same in every season. Each list is
 worked out once per set of pools and handed out as a copy. `H.previewAgainstOdds` in the tests compares the two on
 every map.
@@ -194,7 +194,7 @@ pick (Wilds of Kanto Revival and Wilds of Hoenn do). On the DS games `speciesFor
 For a mod that can't call anything (a wild-encounter guide reading
 `game.data.encounters` / `gen2Encounters` / `gen3Encounters` directly, like Kanto Gear's on Gen 1 and 2),
 **live sync** writes the generated species into those tables too, restored on OFF. Its gaps:
-under RANDOM the live tables hold one snapshot per map visit; under EVERY MAP only visited maps
+under CHAOS the live tables hold one snapshot per map visit; under EVERY MAP only visited maps
 are synced; and if another mod writes the same tables, the last writer wins.
 
 ## How species are chosen
@@ -261,6 +261,20 @@ themed map's theme tries the maps it fits and plain routes before any other. Gen
 roles nocturnal. On Gen 3 the engine rolls its own table regardless, so the species is swapped
 right after the roll, at the rolled level.
 
+RANDOM (`randomized`, `selection.randomized.anywhere`) is a fixed world like COMPLETE's with nothing
+scored. `buildAtlas` runs its first pass for the seats alone (which slots belong together, which host
+a small role's), then `dealDeck` empties them and deals one shuffled deck of everything GENERATIONS
+allow, evolved species included: a card to every seat, then to the rooms left. A seat has as many
+rooms as keep each member at `min_share` at every hour (`seat.least`, up to `max_pool`). A deck that
+runs out is shuffled again until every seat has a card and `selection.randomized.fill` (0.4) of the
+rooms are taken, which leaves a route about as varied as COMPLETE's. The species only the wild can
+give (`needsSeat`) are always in the deck and keep to seats that are there all year at 5% or more;
+the others fill what is left, so where there is less room than species (Red: about 950 of 971) it is
+evolved ones that stay out. STRICT still keeps one-time species to their time, and a seat's first
+card is never one. Special species stay with LEGENDARIES. The draws come from one key,
+`hash(seed, "deck", maxGen, dataVersion)`. Tables without pools (the rods of Gen 1 and 2) go through
+`chooseAny`. CHAOS (`random`) keeps its stored value from when it was called RANDOM.
+
 **TIME OF DAY SPAWNS** (OFF by default). OFF builds exactly what 0.13.x did:
 
 - no extra pass;
@@ -298,7 +312,7 @@ MORN/DAY/NITE slots.
   learnset and stops the game when it knows none at its level ("species 803 has no moves at
   level 3": WoobleDex 1.22.3's Crabrawler started at Rock Smash 5). `A.firstMoveLevel` (Gen 3
   adapter) reads the live learnset; every encounter this mod decides (`decided` in
-  src/runtime.lua: tables, RANDOM, COMPLETE, LEGENDARIES, chains) and each Good / Super Rod
+  src/runtime.lua: tables, CHAOS, COMPLETE, RANDOM, LEGENDARIES, chains) and each Good / Super Rod
   slot (`A.fishingValue`) is raised to it, species kept. With every species knowing a move at
   level 1 nothing moves. Trainer teams already skip such a species (`A.canShow`). Test:
   `tests/first_move_test.lua` (every learnset pushed to start at 10).
@@ -640,7 +654,7 @@ Files (`tools/web/`):
   map record (tileset and environment only, all MapContext reads) / name, the `mapOrder`, the
   finished candidate pool, the registered ids and names, Gen 2's `timeOf` habits and rod-less
   maps (`hasWater`), and the region map. It also writes the real `exports.encounters` (Gen 2
-  grass: `time = "all"`) for every listed map over 3 seeds × COMPLETE/LIMITED × GENERATIONS
+  grass: `time = "all"`) for every listed map over 3 seeds × COMPLETE/RANDOM/LIMITED × GENERATIONS
   (GEN 1-9, GEN 1-3, GEN 1-9 + GENERATION X, CUSTOM 1,3,6) plus TIME OF DAY strict/prefer
   (`<game>_expected.txt`) and checks `spawn_web.lua` against it under LuaJIT. A case's `gen` is
   `"N"` (GEN 1-N) or a list (`"9,10"`, `"1,3,6"`), as the page passes generations.
@@ -667,7 +681,8 @@ Files (`tools/web/`):
 - **Parity (WoobleSpawns 0.21.1 + WoobleDex 1.25.0):** all 11 games identical under LuaJIT and
   under wasmoon, 36 cases each (Red 22,272 lines, Crystal 66,044, FireRed 48,550, Emerald 41,466, ...; slowest
   build 0.9-1.1 s Gen 1, 1.7-1.8 s Gen 2, 1.5-1.7 s Hoenn, 2.6 s FireRed/LeafGreen). Snapshots are 0.4-0.5 MB each.
-- Only LIMITED and COMPLETE can be shown: EVERY MAP and RANDOM draw as you play.
+- Only LIMITED, COMPLETE and RANDOM can be shown: EVERY MAP and CHAOS draw as you play. (A link names the
+  mode `mode=limited` or `mode=random`; COMPLETE needs none.)
 
 ### Settings, the explanation and the seed box
 

@@ -455,16 +455,15 @@ return function(deps)
   end
 
   -- SEEDED: every map, generated once per (seed, cap, data version).
-  -- COMPLETE DEX: the same, plus every role's pool (Generator.buildAtlas).
+  -- COMPLETE and RANDOM: the same, plus every role's pool (Generator.buildAtlas).
   function Runtime.tables()
     local gen = Runtime.effectiveGenerations()
     if not gen then return nil end
     local seed = Runtime.seed()
-    local complete = Config.spawnMode(mod) == "complete"
-    local key = table.concat({ seed, gen.key, DATA_VERSION, complete and "complete" or "seeded",
-                               todKey() }, ":")
+    local key = table.concat({ seed, gen.key, DATA_VERSION,
+                               Config.pooled(mod) and Config.spawnMode(mod) or "seeded", todKey() }, ":")
     if cache.key == key then return cache.tables end
-    local build = complete and Generator.buildAtlas or Generator.buildAll
+    local build = Config.pooled(mod) and Generator.buildAtlas or Generator.buildAll
     local ok, result = pcall(build, context(gen, seed))
     if not ok then
       warnOnce("generate", "table generation failed (%s) -- wild tables stay "
@@ -502,7 +501,7 @@ return function(deps)
   end
 
   -- The fixed generated entry for a map under the current mode, or nil
-  -- (inactive, no wild data, or RANDOM, which has no fixed table).
+  -- (inactive, no wild data, or CHAOS, which has no fixed table).
   local function entryFor(mapId)
     local gen = Runtime.effectiveGenerations()
     if not gen or type(mapId) ~= "string" then return nil end
@@ -569,7 +568,7 @@ return function(deps)
     return entry.explain[kind]
   end
 
-  -- RANDOM: a one-off generation of the map for this draw only; it is not
+  -- CHAOS: a one-off generation of the map for this draw only; it is not
   -- remembered as a visit, so it never shifts another map's history. With TIME
   -- OF DAY SPAWNS, a roster for `period` alone.
   local function randomDraw(mapId, period)
@@ -602,7 +601,7 @@ return function(deps)
     return list[rng:weighted(weights) or 1]
   end
 
-  -- RANDOM: the species a fresh draw puts in the slot the engine just rolled
+  -- CHAOS: the species a fresh draw puts in the slot the engine just rolled
   -- (the adapter maps the roll back to a slot of the game's own table), or nil.
   local function randomSpecies(mapId, kind, ctx, rolled)
     local index = rolledSlot(mapId, kind, ctx, rolled)
@@ -612,9 +611,9 @@ return function(deps)
     return fresh and fresh.slots[index] and fresh.slots[index].species or nil
   end
 
-  -- COMPLETE DEX: the pool behind each slot of a generated table, or nil.
+  -- COMPLETE and RANDOM: the pool behind each slot of a generated table, or nil.
   local function poolsOf(mapId, kind)
-    if Config.spawnMode(mod) ~= "complete" then return nil end
+    if not Config.pooled(mod) then return nil end
     local entry = entryFor(mapId)
     return entry and entry.pools and entry.pools[kind] or nil
   end
@@ -941,7 +940,7 @@ return function(deps)
 
   -- For consumers that pick species themselves, one pick per call (visible
   -- overworld spawns): the fixed table under SEEDED / EVERY MAP, a fresh
-  -- one-off draw under RANDOM, and under COMPLETE DEX the primary table with
+  -- one-off draw under CHAOS, and under COMPLETE and RANDOM the primary table with
   -- each slot drawn from its pool. Same shape as tableFor.
   local drawForImpl
   local drawLogged = {}
@@ -967,7 +966,7 @@ return function(deps)
 
   drawForImpl = function(mapId, terrain, period)
     period = periodOrNow(period)
-    if Config.spawnMode(mod) == "complete" then
+    if Config.pooled(mod) then
       local kind = kindOf(terrain)
       local def = generated(mapId, kind, period)
       local pools = poolsOf(mapId, kind)
@@ -996,11 +995,11 @@ return function(deps)
   -- Writes this map's currently generated species into the live game data
   -- (src/live_sync.lua), for a reader that never goes through the hooks.
   -- The same species drawFor would hand a per-pick consumer -- under
-  -- RANDOM, one fresh draw, with the same caveat drawFor's own callers get:
+  -- CHAOS, one fresh draw, with the same caveat drawFor's own callers get:
   -- it reflects that one draw, not the full distribution.
   local syncedOnce = {}
   -- TIME OF DAY SPAWNS: the period live sync last wrote, the period last seen,
-  -- and the map the player is on (EVERY MAP / RANDOM re-sync only that one)
+  -- and the map the player is on (EVERY MAP / CHAOS re-sync only that one)
   local syncedPeriod, seenPeriod
   local function liveSyncMap(mapId)
     if not (LiveSync and Runtime.isActive() and type(mapId) == "string") then return end
@@ -1014,8 +1013,8 @@ return function(deps)
     -- the roster in force now (one roster while OFF: period nil)
     local period = periodFor(nil)
     syncedPeriod = period
-    -- COMPLETE DEX writes each slot's primary species (one per slot)
-    local drawFor = Config.spawnMode(mod) == "complete" and Runtime.tableFor or Runtime.drawFor
+    -- COMPLETE and RANDOM write each slot's primary species (one per slot)
+    local drawFor = Config.pooled(mod) and Runtime.tableFor or Runtime.drawFor
     if world.generation == 2 then
       local grass = drawFor(mapId, "grass", period)
       if grass and type(grass.slots) == "table" then
@@ -1039,14 +1038,13 @@ return function(deps)
   end
 
   -- SEEDED only: every map Runtime.tables() has, synced at once. EVERY MAP
-  -- and RANDOM have nothing fixed to sync ahead of a visit; map.entered
+  -- and CHAOS have nothing fixed to sync ahead of a visit; map.entered
   -- (Runtime.install) covers those as the player reaches them instead.
   local function liveSyncAll()
-    local mode = Config.spawnMode(mod)
     if world.noLiveSync then return end
-    if not (LiveSync and Runtime.isActive() and (mode == "seeded" or mode == "complete")) then
+    if not (LiveSync and Runtime.isActive() and Config.fixed(mod)) then
       log:info("live sync: skipped (module %s, active %s, spawn mode %s) -- "
-        .. "only SEEDED syncs every map up front; other modes sync per map entered",
+        .. "only a fixed world syncs every map up front; other modes sync per map entered",
         tostring(LiveSync ~= nil), tostring(Runtime.isActive()),
         tostring(Config.spawnMode(mod)))
       return
@@ -1087,8 +1085,7 @@ return function(deps)
     if LiveSync and syncedPeriod and syncedPeriod ~= period then
       syncedPeriod = period -- before re-syncing: the writes below ask drawFor, which checks again
       LiveSync.restore()
-      local mode = Config.spawnMode(mod)
-      if mode == "seeded" or mode == "complete" then
+      if Config.fixed(mod) then
         liveSyncAll()
       elseif currentMap then
         liveSyncMap(currentMap)
@@ -1109,8 +1106,8 @@ return function(deps)
   function Runtime.legendaryHomes()
     local gen = Runtime.effectiveGenerations()
     if not gen then return nil end
-    -- COMPLETE DEX guarantees every legendary/mythical/Ultra Beast a home
-    local complete = Config.spawnMode(mod) == "complete"
+    -- COMPLETE and RANDOM guarantee every legendary/mythical/Ultra Beast a home
+    local complete = Config.pooled(mod)
     local key = gen.key .. ":" .. DATA_VERSION .. (complete and ":complete" or "")
     if homesCache.key == key then return homesCache.homes end
     local ctx = context(gen, Runtime.seed())
@@ -1146,8 +1143,8 @@ return function(deps)
 
   -- Where a species can be met under the current settings, for the
   -- Pokedex's AREA page: { [mapId] = { [kind] = true } }. nil while inactive
-  -- (the page keeps the cart's own answer); empty under RANDOM, which has no
-  -- fixed tables. SEEDED (LIMITED) and COMPLETE read every map's tables and
+  -- (the page keeps the cart's own answer); empty under CHAOS, which has no
+  -- fixed tables. SEEDED (LIMITED), COMPLETE and RANDOM read every map's tables and
   -- pools; EVERY MAP only the maps generated this session (a map is drawn
   -- again on each visit). With LEGENDARIES ON, a legendary's home maps.
   -- Built once and reused: the Pokedex asks about every row of a 1025-row
@@ -1220,7 +1217,7 @@ return function(deps)
     return out
   end
 
-  -- LEGENDARIES ON (every mode but RANDOM): like a roaming legendary after
+  -- LEGENDARIES ON (every mode but CHAOS): like a roaming legendary after
   -- the news report, every hosted legendary/mythical/Ultra Beast is marked SEEN in the
   -- Pokedex, so its AREA page shows where to look before it is ever met.
   -- Gen 3 only (the dex the AREA page reads). A seen flag is permanent, the
@@ -1439,7 +1436,7 @@ return function(deps)
     end
     local mode = Config.spawnMode(mod)
     if mode == "random" then return known(pcall(randomSpecies, ctx.mapId, kind, ctx, rolled)) end
-    local pooled = mode == "complete" and known(pcall(completeSpecies, ctx.mapId, kind, ctx, rolled))
+    local pooled = Config.pooled(mod) and known(pcall(completeSpecies, ctx.mapId, kind, ctx, rolled))
     if pooled then return pooled end
     -- the slot the engine rolled, as its generated species
     return known(pcall(function()
@@ -1480,7 +1477,7 @@ return function(deps)
     end, HOOK_PRIORITY)
 
     -- After the engine's own roll picked the slot (so rate, slot odds and
-    -- level stay the game's): first the rare LEGENDARIES roll, then RANDOM's
+    -- level stay the game's): first the rare LEGENDARIES roll, then CHAOS's
     -- fresh draw.
     mod.hooks:wrap("encounter.species", function(nextFn, enc, ctx)
       local out = nextFn(enc, ctx)
@@ -1525,7 +1522,7 @@ return function(deps)
         if not Runtime.isActive() or not world.slotIndex(mapId, kind, nil, rolled) then return nil end
         local mode = Config.spawnMode(mod)
         if mode == "random" then return randomSpecies(mapId, kind, nil, rolled) end
-        local one = mode == "complete" and completeSpecies(mapId, kind, nil, rolled)
+        local one = Config.pooled(mod) and completeSpecies(mapId, kind, nil, rolled)
         if one then return one end
         local index = rolledSlot(mapId, kind, nil, rolled)
         local def = index and generated(mapId, kind, periodFor(nil))
@@ -1575,7 +1572,7 @@ return function(deps)
     end, HOOK_PRIORITY)
 
     -- Preview (mod.world:effectiveEncounters) reads what the roll will use,
-    -- COMPLETE's pools included. RANDOM has no fixed table, so its preview is
+    -- COMPLETE's and RANDOM's pools included. CHAOS has no fixed table, so its preview is
     -- the game's own odds.
     mod.hooks:wrap("encounter.table", function(nextFn, dist, ctx)
       local result = nextFn(dist, ctx)
@@ -1586,7 +1583,7 @@ return function(deps)
 
     -- EVERY MAP: each entry is a new visit, so the map is drawn again.
     -- Also (co, every mode): live_sync picks the entered map up here, since
-    -- EVERY MAP/RANDOM have nothing fixed to sync ahead of a visit.
+    -- EVERY MAP/CHAOS have nothing fixed to sync ahead of a visit.
     mod.events:on("map.entered", function(ev)
       local mapId = type(ev) == "table" and ev.mapId or nil
       if type(mapId) == "string" then

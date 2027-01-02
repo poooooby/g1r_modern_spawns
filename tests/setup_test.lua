@@ -198,10 +198,15 @@ T.check(s:choose(list[1].value) or s.values.spawn_mode == list[1].value, "a key 
 T.eq(s:choose(list[1].value), false, "the same key again changes nothing")
 T.eq(s:choose("nonsense"), false, "no such choice")
 T.eq(s:moveRow(1), false, "keys in one row: down does nothing")
-s.cols = 2
-T.eq(s:moveRow(1) and s.values.spawn_mode, list[3].value, "two by two: down is the key under it")
+T.eq(#list, 5, "five spawn modes")
+s.cols = 3
+T.eq(s:moveRow(1) and s.values.spawn_mode, list[4].value, "three over two: down is the key under it")
 T.eq(s:moveRow(1), false, "none under the last row")
 T.eq(s:moveRow(-1) and s.values.spawn_mode, list[1].value, "and up is back")
+s:choose(list[3].value)
+T.eq(s:moveRow(1) and s.values.spawn_mode, list[5].value, "down from the third is the last key")
+T.eq(s:moveRow(-1) and s.values.spawn_mode, list[2].value, "and up from there the key over it")
+s:choose(list[1].value)
 s:next()
 T.eq(s.cols, nil, "a page turned: its own rows")
 Setup.close()

@@ -195,9 +195,10 @@ return function(deps)
     return deepCopy(Runtime.legendaryHomes())
   end
 
-  -- "seeded" | "map" | "random" | "complete" (COMPLETE DEX: tableFor is each
-  -- slot's primary species, poolFor what it can turn into). Under "random"
-  -- there is no fixed table:
+  -- "seeded" (LIMITED) | "map" (EVERY MAP) | "randomized" (RANDOM, since 1.1.0) |
+  -- "random" (CHAOS, named RANDOM before 1.1.0) | "complete". Under "complete"
+  -- and "randomized" tableFor is each slot's primary species and poolFor what it
+  -- can turn into. Under "random" there is no fixed table:
   -- tableFor/superRodFor/explain answer nil and each encounter is drawn fresh.
   exports.spawnMode = function()
     return Config.spawnMode(mod)
@@ -234,8 +235,8 @@ return function(deps)
   end
 
   -- For a mod that picks species itself, once per pick (visible overworld
-  -- spawns): tableFor under SEEDED / EVERY MAP, a fresh one-off draw under
-  -- RANDOM, so each pick sees what that mode would roll. Same shape as tableFor.
+  -- spawns): tableFor under SEEDED / EVERY MAP, a draw from each slot's pool
+  -- under COMPLETE and RANDOM, a fresh one-off draw under CHAOS, so each pick sees what that mode would roll. Same shape as tableFor.
   exports.drawFor = function(mapId, terrain, period)
     return deepCopy(Runtime.drawFor(mapId, terrain or "grass", period))
   end
@@ -262,7 +263,7 @@ return function(deps)
   --                       kind, time?, rate,
   --                       mons = { { id, chance (0-100), minLevel, maxLevel, pooled } } } },
   --        rare = { { id, category = "legendary"|"mythical"|"ultra_beast", method, odds (1 in odds) } } }
-  -- RANDOM (`random` true) has no fixed walking/surfing/rod lists, so only
+  -- CHAOS (`random` true) has no fixed walking/surfing/rod lists, so only
   -- the game's own sections (the Old Rod, Rock Smash) are listed.
   exports.encounters = function(mapId, opts)
     return deepCopy(Runtime.encountersAt(mapId, opts))
@@ -280,8 +281,8 @@ return function(deps)
 
   -- Where a species can be met under the current settings:
   -- { [mapId] = { land|grass|water = true } } (a copy). Generated tables and
-  -- COMPLETE pools, the maps drawn this session under EVERY MAP, and home
-  -- maps with LEGENDARIES ON; empty under RANDOM; nil while inactive. The Gen 3
+  -- the pools, the maps drawn this session under EVERY MAP, and home
+  -- maps with LEGENDARIES ON; empty under CHAOS; nil while inactive. The Gen 3
   -- Pokedex AREA page and its undiscovered-entry view answer from this. Since 0.11.0.
   exports.locate = function(speciesId)
     return deepCopy(Runtime.mapsWithSpecies(speciesId))

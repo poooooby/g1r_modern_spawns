@@ -128,7 +128,25 @@ for i, slot in ipairs(everyMapGrass) do
 end
 T.check(matchesEveryMap, "EVERY MAP: entering Route 1 syncs it to that visit's table")
 
--- ------- RANDOM: the live table is a snapshot of one draw, and OFF still restores it
+-- ------- RANDOM: a fixed world, so every map is written at once, as LIMITED's and COMPLETE's are
+
+set("spawn_mode", "randomized")
+do
+  local maps, wrong = 0, {}
+  for mapId, rec in pairs(Data.encounters) do
+    local t = api.tableFor(mapId, "grass")
+    if t and rec.grass then
+      maps = maps + 1
+      for i, slot in ipairs(rec.grass.slots) do
+        if slot.species ~= t.slots[i].species then wrong[mapId] = true end
+      end
+    end
+  end
+  T.check(maps > 20, "RANDOM: maps read (" .. maps .. ")")
+  T.eq(next(wrong), nil, "RANDOM: every map's live table is its generated one")
+end
+
+-- ------- CHAOS: the live table is a snapshot of one draw, and OFF still restores it
 
 set("spawn_mode", "random")
 local seen = {}
@@ -138,11 +156,11 @@ for _ = 1, 15 do
 end
 local distinct = 0
 for _ in pairs(seen) do distinct = distinct + 1 end
-T.check(distinct > 1, "RANDOM: repeated visits leave independently-drawn snapshots ("
+T.check(distinct > 1, "CHAOS: repeated visits leave independently-drawn snapshots ("
   .. distinct .. " distinct draws in 15 visits)")
 set("enabled", "off")
 T.eq(H.serialize(Data.encounters.ROUTE_1), vanillaRoute1,
-     "OFF restores the original even after RANDOM's live snapshots")
+     "OFF restores the original even after CHAOS's live snapshots")
 
 run.release()
 T.finish("modern_spawns live_sync")

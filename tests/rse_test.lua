@@ -7,7 +7,7 @@
 -- table, not per-ROM), so src/adapters/gen3.lua needs no game-specific
 -- code for them -- gen3_test.lua already proves the mechanism (per-slot
 -- roll -> species.species substitution, numeric slots, generation caps,
--- OFF, the preview, RANDOM/EVERY MAP) on FireRed in detail; this file
+-- OFF, the preview, CHAOS/EVERY MAP) on FireRed in detail; this file
 -- confirms the same mechanism holds on the other three carts, plus the
 -- one thing that is genuinely per-game here: which species are available
 -- to host a LEGENDARIES encounter (Hoenn's own Kyogre/Groudon/Rayquaza are
@@ -150,10 +150,10 @@ for _, game in ipairs({ "emerald", "ruby", "sapphire" }) do
   end
   T.check(found ~= nil, game .. ": a Hoenn legendary has a home map (" .. tostring(found) .. ")")
 
-  -- RANDOM and EVERY MAP: the mechanism still runs (gen3_test.lua covers
+  -- CHAOS and EVERY MAP: the mechanism still runs (gen3_test.lua covers
   -- the detailed per-slot behavior on FireRed)
   set("spawn_mode", "random")
-  T.eq(api.tableFor(grassMap, "grass"), nil, game .. ": RANDOM has no fixed table")
+  T.eq(api.tableFor(grassMap, "grass"), nil, game .. ": CHAOS has no fixed table")
   set("spawn_mode", "map")
   T.check(api.tableFor(grassMap, "grass") ~= nil, game .. ": EVERY MAP has a fixed table")
   set("spawn_mode", "seeded")

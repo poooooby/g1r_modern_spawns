@@ -382,9 +382,18 @@ local hidden = Area.findMapsWithMon(slotOf(extra), {
 })
 T.eq(#hidden.special, 1, "an undiscovered landmark place still shows on AREA")
 set("spawn_mode", "random")
-T.check(next(areaMaps(extra)) == nil, "RANDOM: AREA shows nothing")
+T.check(next(areaMaps(extra)) == nil, "CHAOS: AREA shows nothing")
 
--- LEGENDARIES ON, any mode but RANDOM: every hosted special is marked seen
+-- RANDOM has places of its own, and the page shows them
+set("spawn_mode", "randomized")
+do
+  local list = ms.poolFor(MAP, "land")
+  local one = list[#list][#list[#list]]
+  T.check(areaMaps(one)[routeKey], "RANDOM: AREA shows Route 101 for a species in its pool (" .. one .. ")")
+  T.check(next(ms.locate(one) or {}) ~= nil, "RANDOM: and it can be located")
+end
+
+-- LEGENDARIES ON, any mode but CHAOS: every hosted special is marked seen
 game.session = { dex = {} }
 set("spawn_mode", "complete")
 local unseen = {}
@@ -406,7 +415,7 @@ for _, byKind in pairs(ms.legendaryHomes() or {}) do
     end
   end
 end
-T.check(not anySeen, "RANDOM: legendaries are not marked seen")
+T.check(not anySeen, "CHAOS: legendaries are not marked seen")
 set("spawn_mode", "complete")
 
 -- ------- undiscovered entries: what may open in the Pokedex's limited view
@@ -414,7 +423,7 @@ set("spawn_mode", "complete")
 
 T.check(next(ms.locate(extra) or {}) ~= nil, "COMPLETE: a pooled species can be located (" .. extra .. ")")
 set("spawn_mode", "random")
-T.eq(next(ms.locate(extra) or { x = 1 }), nil, "RANDOM: nothing can be located")
+T.eq(next(ms.locate(extra) or { x = 1 }), nil, "CHAOS: nothing can be located")
 set("spawn_mode", "complete")
 local gen9
 for _, c in ipairs(ms.candidates({ maxGeneration = 9 })) do
@@ -430,7 +439,7 @@ set("enabled", "on")
 
 -- ------- live sync on Gen 3: the game's own tables keep the cart's numeric species
 -- (the engine rolls them with tonumber(entry.species); a name there broke every roll), and
--- a roll from the synced table is still recognised, so RANDOM redraws per encounter
+-- a roll from the synced table is still recognised, so CHAOS redraws per encounter
 
 set("spawn_mode", "random")
 loader.events:emit("map.entered", { mapId = MAP })
@@ -448,7 +457,7 @@ for n = 1, 120 do
 end
 local nLive = 0
 for _ in pairs(drawnLive) do nLive = nLive + 1 end
-T.check(nLive > 20, "RANDOM: rolls from the synced table still redraw (" .. nLive .. " species)")
+T.check(nLive > 20, "CHAOS: rolls from the synced table still redraw (" .. nLive .. " species)")
 set("spawn_mode", "complete")
 
 -- ------- a surfing roll the engine reports with no terrain, or as land (Emerald's rules read

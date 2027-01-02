@@ -137,6 +137,9 @@ do
   floorOk(ex, mapsOf(data, 1), "Red COMPLETE", { {} })
   local red = { kinds = { grass = "grass", water = "water" }, total = 256 }
   T.check(previewOk(loader, ex, mapsOf(data, 1), "Red COMPLETE", red) > 20, "Red: the previews hold the pools")
+  set("spawn_mode", "randomized")
+  floorOk(ex, mapsOf(data, 1), "Red RANDOM", { {} })
+  T.check(previewOk(loader, ex, mapsOf(data, 1), "Red RANDOM", red) > 20, "Red RANDOM: the previews hold the pools")
   set("spawn_mode", "seeded")
   T.eq((previewOk(loader, ex, mapsOf(data, 1), "Red LIMITED", red)), 0, "Red LIMITED: no pools to show")
   run.release()
@@ -200,6 +203,14 @@ do
   previewOk(loader, ex, mapsOf(data, 3), "Emerald COMPLETE, another seed", gba)
   ex.setSeed("ODDS")
   T.eq(H.serialize(call({}, { mapId = mapId, terrain = "grass" })), kept, "and the first again with the first seed")
+  -- RANDOM: pools of its own
+  set("spawn_mode", "randomized")
+  floorOk(ex, mapsOf(data, 3), "Emerald RANDOM", { {} })
+  T.check(previewOk(loader, ex, mapsOf(data, 3), "Emerald RANDOM", gba) > 50, "Emerald RANDOM: the previews hold the pools")
+  local placed = ex.encounters(mapId)
+  T.check(placed.active == true and placed.random == false and placed.mode == "randomized", "RANDOM: a fixed list")
+  T.check(roster(ex, mapId) ~= before, "RANDOM: not COMPLETE's")
+  T.check(H.serialize(call({}, { mapId = mapId, terrain = "grass" })) ~= kept, "nor its preview")
   -- LIMITED: tableFor's species alone
   set("spawn_mode", "seeded")
   local other = {}
@@ -216,13 +227,13 @@ do
   for _, m in ipairs(lim.sections[1].mons) do if not slotsOf[m.id] then extra[#extra + 1] = m.id end end
   T.eq(table.concat(extra, " "), "", "LIMITED: only the table's own species")
   sums(lim, "LIMITED")
-  -- RANDOM: nothing fixed to walk into
+  -- CHAOS: nothing fixed to walk into
   set("spawn_mode", "random")
   local rnd = ex.encounters(mapId)
-  T.eq(rnd.random, true, "RANDOM is flagged")
-  T.eq(find(rnd, "grass", (next(want))), nil, "RANDOM: no fixed walking list")
+  T.eq(rnd.random, true, "CHAOS is flagged")
+  T.eq(find(rnd, "grass", (next(want))), nil, "CHAOS: no fixed walking list")
   local cart = {}
-  T.eq(call(cart, { mapId = mapId, terrain = "grass" }), cart, "RANDOM: the preview is the game's own")
+  T.eq(call(cart, { mapId = mapId, terrain = "grass" }), cart, "CHAOS: the preview is the game's own")
   -- OFF: the game's own tables
   set("spawn_mode", "complete")
   set("enabled", "off")

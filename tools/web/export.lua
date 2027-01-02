@@ -551,7 +551,7 @@ f:close()
 local SEEDS = { "HOENN", "WOOBLE", "QZXJKMPA" }
 local CASES = {}
 for _, seed in ipairs(SEEDS) do
-  for _, mode in ipairs({ "complete", "seeded" }) do
+  for _, mode in ipairs({ "complete", "randomized", "seeded" }) do
     for _, gen in ipairs({ "9", "3", "9,10", "1,3,6" }) do
       CASES[#CASES + 1] = { seed = seed, mode = mode, gen = gen, tod = "off" }
     end

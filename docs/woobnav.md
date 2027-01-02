@@ -61,5 +61,5 @@ and pick **WoobNav**; it works at a Pokémon Center's PC too.
 ## Good to know
 
 - With MODERN SPAWNS OFF, WoobNav lists the game's own Pokémon.
-- Under RANDOM it lists only the Old Rod and Rock Smash, since everything else is a new roll
+- Under CHAOS it lists only the Old Rod and Rock Smash, since everything else is a new roll
   each time.

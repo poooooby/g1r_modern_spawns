@@ -5,8 +5,17 @@ All notable changes to this mod are documented here, in
 
 ## [Unreleased]
 
+### Added
+
+- **SPAWN MODE has a new RANDOM.** Every Pokémon your GENERATIONS allow lives somewhere, like COMPLETE, but anywhere at
+  all: level, terrain and habitat don't count, and evolved Pokémon are in the wild too. Your seed decides the whole world,
+  so it stays put, guides can list it, and friends can share it.
+
 ### Changed
 
+- **The old RANDOM is now called CHAOS.** It still draws a new Pokémon on every encounter. If you had chosen it, you
+  still have it.
+- The SPAWN MODE page of the first-run setup shows all five modes at once.
 - **Red to Crystal: numbers are easy to read in the first-run setup and STARTER CHOICE.** Their pixel font is now
   Galmuri11. In the old one a 2 looked like an 8, an E like a 3 and a 5 like an S.
 

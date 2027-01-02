@@ -52,8 +52,12 @@ for _, c in ipairs(api.candidates({ maxGeneration = 9, includeSpecial = true }))
 -- ------- the engine's preview (mod.world:effectiveEncounters) says what encounters() says, and
 -- the same list in every season
 
-for _, tod in ipairs({ "off", "strict" }) do
-  with({ time_of_day = tod })
+-- (at a fixed time of day: night falls at another hour in each season)
+local realPeriod = Clock.period
+for _, try in ipairs({ { "off", 1 }, { "strict", 1 }, { "strict", 3 }, { "randomized", 1 }, { "randomized", 3 } }) do
+  local tod = try[1]
+  Clock.period = function() return try[2] end
+  with({ time_of_day = tod == "off" and "off" or "strict", spawn_mode = tod == "randomized" and tod or "complete" })
   local function call(cart, ctx) return Runtime.call("encounter.table", function(d) return d end, cart, ctx) end
   local first, changed = {}, {}
   for season = 1, 4 do
@@ -70,7 +74,8 @@ for _, tod in ipairs({ "off", "strict" }) do
   end
   T.eq(table.concat(changed, " "), "", "preview, " .. tod .. ": no season changes it")
 end
-with({ time_of_day = "off" })
+Clock.period = realPeriod
+with({ time_of_day = "off", spawn_mode = "complete" })
 game.season = 1
 
 -- ------- COMPLETE over the whole region, in every season
@@ -217,7 +222,7 @@ end
 
 -- ------- the other modes
 
-for _, mode in ipairs({ "seeded", "map" }) do
+for _, mode in ipairs({ "seeded", "randomized", "map" }) do
   with({ spawn_mode = mode })
   Runtime.emit("map.entered", { mapId = "ZONE_170" })
   local want, foreign = chances("ZONE_170", "cave"), nil
@@ -232,7 +237,7 @@ with({ spawn_mode = "random" })
 do
   local seen, kinds = {}, 0
   for _ = 1, 200 do local id = roll("ZONE_155", "grass") if not seen[id] then seen[id], kinds = true, kinds + 1 end end
-  T.check(kinds > 20, "RANDOM: many species in one wood (" .. kinds .. ")")
+  T.check(kinds > 20, "CHAOS: many species in one wood (" .. kinds .. ")")
 end
 with({ spawn_mode = "complete", enabled = "off" })
 do

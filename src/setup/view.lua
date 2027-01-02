@@ -3,7 +3,7 @@
 -- under the picture's middle on an upright phone.
 --   plate, ticks  WOOBLESPAWNS on the frame, a slanted tick per page at the right
 --   welcome       a greeting and where to change things later
---   an option     its name; up to four choices each on a key of its own, more behind two arrow keys;
+--   an option     its name; up to five choices each on a key of its own, more behind two arrow keys;
 --                 what the shown choice does
 --   summary       every option and its choice (up/down picks a row to edit)
 --   foot          BACK and NEXT / START / DONE, with their buttons' caps while a controller or
@@ -89,7 +89,7 @@ return function(Setup, deps)
 
   -- ------------------------------------------------------------- the pages (units)
 
-  local MARGIN, FOOT, EACH = 12, 27, 4 -- (the most choices with a key each)
+  local MARGIN, FOOT, EACH = 12, 27, 5 -- (the most choices with a key each)
   local BODY, STEP = 8, 11
   local KEY, WIDE = {}, {}
   local function key(x, y, w, h, c, a, press, ring, ball)
@@ -117,7 +117,8 @@ return function(Setup, deps)
     local y, h = top + 16, 20
     local inner = w - MARGIN * 2
     if n <= EACH then
-      -- a key each, as wide as its words want; two by two when that's too much for a row
+      -- a key each, as wide as its words want; two by two when that's too much for a row, and
+      -- five as three over two
       local gap, size, label = 5, 9, function(i) return s:labelOf(name, list[i].value) end
       local cols, most, wide = n, 0, 0
       for i = 1, n do
@@ -125,6 +126,7 @@ return function(Setup, deps)
         wide, most = wide + WIDE[i], math.max(most, WIDE[i])
       end
       if n == 4 and wide > inner - gap * 3 then cols, h = 2, 16 end
+      if n == 5 then cols, h = 3, 16 end
       if live then s.cols = cols end
       local kw = (inner - gap * (cols - 1)) / cols
       local even = cols < n or most <= kw
@@ -136,7 +138,11 @@ return function(Setup, deps)
         K.word(label(i), kx, ky + h / 2 + drop, size, on and c or GREY, "center", one, one - 7, false, a)
         if live then hit(kx - gap / 2, ky - 2, one + gap, h + 5, "choose", list[i].value) end
         kx = kx + one + gap
-        if i % cols == 0 and i < n then kx, ky = x + MARGIN, ky + h + 5 end
+        if i % cols == 0 and i < n then
+          -- (a short last row stands in the middle)
+          local rest = math.min(cols, n - i)
+          kx, ky = x + MARGIN + (inner - rest * kw - (rest - 1) * gap) / 2, ky + h + 5
+        end
       end
       y = ky
     else

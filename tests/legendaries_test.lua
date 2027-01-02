@@ -183,7 +183,7 @@ game.save.pokedex = nil
 
 setOption("spawn_mode", "random")
 local randomWin = encounter("POWER_PLANT", "grass", 1)
-T.check(hostSet[randomWin.species] ~= nil, "RANDOM mode still rolls legendaries first")
+T.check(hostSet[randomWin.species] ~= nil, "CHAOS still rolls legendaries first")
 setOption("spawn_mode", "map")
 T.check(hostSet[encounter("POWER_PLANT", "grass", 1).species] ~= nil,
         "EVERY MAP mode too")

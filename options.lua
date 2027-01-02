@@ -109,9 +109,10 @@ return {
     label = "SPAWN MODE",
     type = "choice",
     default = "complete",
-    choices = { { "LIMITED", "seeded" }, { "EVERY MAP", "map" }, { "RANDOM", "random" },
-                { "COMPLETE", "complete" } },
-    description = "LIMITED: each map keeps one roster for the whole playthrough. EVERY MAP: a map's roster is drawn again each time you enter it. RANDOM: every encounter draws a new species (still suited to the level and terrain). COMPLETE: every species GENERATIONS allows lives somewhere, so the whole dex can be caught; each slot holds a few species that share its odds. All four use the save's seed, which only changes when you reroll it or type one below.",
+    -- (the stored values stay: "random" is CHAOS, src/config.lua SPAWN_MODE_LABELS)
+    choices = { { "LIMITED", "seeded" }, { "EVERY MAP", "map" }, { "RANDOM", "randomized" },
+                { "CHAOS", "random" }, { "COMPLETE", "complete" } },
+    description = "LIMITED: each map keeps one roster for the whole playthrough. EVERY MAP: a map's roster is drawn again each time you enter it. RANDOM: every species GENERATIONS allows lives somewhere, like COMPLETE, but anywhere at all: level, terrain and habitat don't count, so a Dragonite can walk the first route. CHAOS: every encounter draws a new species (still suited to the level and terrain). COMPLETE: every species GENERATIONS allows can be caught or evolved, each in a place that suits it; each slot holds a few species that share its odds. All five use the save's seed, which only changes when you reroll it or type one below.",
   },
   {
     key = "time_of_day",
@@ -172,7 +173,7 @@ return {
     type = "text",
     maxLen = 10,
     default = "",
-    description = "The seed every spawn draw comes from, one per save. A seed typed in the launcher for HeartGold or SoulSilver becomes that of the next save you open. Press A to type a new one (letters, up to 10). The same seed and settings always give the same LIMITED and COMPLETE tables, so seeds can be shared. It is kept with your next SAVE.",
+    description = "The seed every spawn draw comes from, one per save. A seed typed in the launcher for HeartGold or SoulSilver becomes that of the next save you open. Press A to type a new one (letters, up to 10). The same seed and settings always give the same LIMITED, RANDOM and COMPLETE tables, so seeds can be shared. It is kept with your next SAVE.",
   },
   {
     -- An action, not a setting: stepping to REROLL draws a new seed, and the

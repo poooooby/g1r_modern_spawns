@@ -224,7 +224,7 @@ with({ spawn_mode = "random" })
 do
   local kinds = 0
   for _ in pairs(rolls("ROUTE_30", false, 300)) do kinds = kinds + 1 end
-  T.check(kinds > 20, "RANDOM: many species on one route (" .. kinds .. ")")
+  T.check(kinds > 20, "CHAOS: many species on one route (" .. kinds .. ")")
 end
 with({ spawn_mode = "complete", enabled = "off" })
 do
@@ -246,6 +246,26 @@ do
     T.eq(wrong, "", time .. ": the preview lists what encounters() lists, at its odds")
   end
 end
+
+-- RANDOM: the same, and what is met is what it lists
+with({ spawn_mode = "randomized" })
+do
+  local function call(cart, ctx) return Runtime.call("encounter.table", function(d) return d end, cart, ctx) end
+  for _, time in ipairs({ "MORN", "DAY", "NITE" }) do
+    local lists, longer, wrong = H.previewAgainstOdds(call, api, mapIds,
+      { kinds = { grass = "grass", water = "water" }, total = 100, opts = { daytime = time }, each = { time = time } })
+    T.check(lists >= 50 and longer > 30, "RANDOM, " .. time .. ": previews with pools read (" .. lists .. ", " .. longer .. ")")
+    T.eq(wrong, "", "RANDOM, " .. time .. ": the preview lists what encounters() lists")
+  end
+  local foreign = {}
+  for _, mapId in ipairs({ "ROUTE_29", "ROUTE_44", "ILEX_FOREST" }) do
+    local listed = {}
+    for _, s in ipairs(api.encounters(mapId, { time = "all" }).sections) do for _, m in ipairs(s.mons) do listed[m.id] = true end end
+    for id in pairs(rolls(mapId, false, 300)) do if not listed[id] then foreign[#foreign + 1] = mapId .. " " .. id end end
+  end
+  T.eq(table.concat(foreign, " "), "", "RANDOM: every encounter is a listed one")
+end
+with({ spawn_mode = "complete" })
 
 -- ------- STRICT, by the hour
 

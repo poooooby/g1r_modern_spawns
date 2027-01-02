@@ -42,7 +42,7 @@ end
 
 local function build(seed, mode, tod, timeData, only)
   local ctx = ctxFor(seed, mode, tod, timeData, only)
-  return mode == "complete" and Generator.buildAtlas(ctx) or Generator.buildAll(ctx)
+  return mode ~= "seeded" and Generator.buildAtlas(ctx) or Generator.buildAll(ctx)
 end
 
 -- ------- OFF: exactly 0.13.x (digests recorded on 0.13.3 before this option existed)
@@ -59,6 +59,18 @@ for mode, want in pairs({ seeded = "4d2e4e40", complete = "c09f243f" }) do
   -- the golden probe hashed the ten serialisations back to back
   T.eq(digest(table.concat(plain)), want, mode .. ": OFF builds what 0.13.x built")
   T.eq(digest(table.concat(withData)), want, mode .. ": OFF ignores the day/night data")
+end
+
+-- RANDOM's worlds stay what they are: seeds are shared between players, and the online finder
+-- shows the same ones (pinned at 1.1.0)
+do
+  local plain, withData = {}, {}
+  for seed = 1, 10 do
+    plain[#plain + 1] = H.serialize(build(seed, "randomized", nil, nil))
+    withData[#withData + 1] = H.serialize(build(seed, "randomized", nil, TIME))
+  end
+  T.eq(digest(table.concat(plain)), "9721db20", "RANDOM: the same seeds give the same worlds")
+  T.eq(digest(table.concat(withData)), digest(table.concat(plain)), "RANDOM: OFF ignores the day/night data")
 end
 
 -- ------- the pool carries each species' time
@@ -104,7 +116,7 @@ local function count(result, period, counts)
   end
 end
 
-for _, mode in ipairs({ "seeded", "complete" }) do
+for _, mode in ipairs({ "seeded", "complete", "randomized" }) do
   local day, night = {}, {}
   for seed = 1, 30 do
     local result = build(seed, mode, "strict", TIME)
@@ -129,12 +141,14 @@ T.check((night.HOOTHOOT or 0) > (day.HOOTHOOT or 0),
 T.check((day.PIDGEY or 0) > (night.PIDGEY or 0),
         ("PREFER: Pidgey more by day (%d) than at night (%d)"):format(day.PIDGEY or 0, night.PIDGEY or 0))
 
--- ------- COMPLETE still places every species (at some time), or its first
+-- ------- COMPLETE and RANDOM still place every species (at some time), or its first
 -- stage, which the player evolves
 
-for _, tod in ipairs({ "prefer", "strict" }) do
+for _, try in ipairs({ { "complete", "prefer" }, { "complete", "strict" }, { "randomized", "prefer" },
+    { "randomized", "strict" } }) do
+  local mode, tod = try[1], try[2]
   local placed = {}
-  local result = build(7, "complete", tod, TIME)
+  local result = build(7, mode, tod, TIME)
   for _, entry in pairs(result) do
     for _, pools in pairs(entry.pools or {}) do
       for _, list in pairs(pools) do
@@ -151,7 +165,7 @@ for _, tod in ipairs({ "prefer", "strict" }) do
   for _, c in ipairs(pool.list) do
     if not c.special and not obtainable(c, 0) then missing[#missing + 1] = c.id end
   end
-  T.eq(table.concat(missing, " "), "", "COMPLETE " .. tod .. ": every species has a pool or evolves from one")
+  T.eq(table.concat(missing, " "), "", mode .. " " .. tod .. ": every species has a pool or evolves from one")
 end
 
 -- ------- the clock

@@ -36,6 +36,12 @@ tests/forms_test.lua
 tests/variety_test.lua
 tests/variety_gen2_test.lua
 tests/complete_test.lua
+tests/randomized_test.lua
+tests/randomized_red_test.lua
+tests/randomized_gen2_test.lua
+tests/randomized_frlg_test.lua
+tests/randomized_ds_test.lua
+tests/randomized_bw_test.lua
 tests/frlg_area_test.lua
 tests/chain_test.lua
 tests/placement_test.lua

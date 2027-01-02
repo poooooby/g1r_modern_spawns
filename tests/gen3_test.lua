@@ -148,18 +148,18 @@ for id, w in pairs(dist) do
 end
 T.check(math.abs(total - 100) < 1e-6, "the preview's weights are FireRed's land percentages")
 
--- ------- RANDOM and EVERY MAP
+-- ------- CHAOS and EVERY MAP
 
 set("spawn_mode", "random")
 local seen = {}
 for _ = 1, 30 do
   local out = encounter("FR_ROUTE_1", "land", live.FR_ROUTE_1.land.slots[1])
-  T.check(P._names[out.species] ~= nil, "RANDOM draws a registered species")
+  T.check(P._names[out.species] ~= nil, "CHAOS draws a registered species")
   seen[out.species] = true
 end
 local distinct = 0
 for _ in pairs(seen) do distinct = distinct + 1 end
-T.check(distinct > 1, "RANDOM varies on FireRed (" .. distinct .. ")")
+T.check(distinct > 1, "CHAOS varies on FireRed (" .. distinct .. ")")
 set("spawn_mode", "map")
 loader.events:emit("map.entered", { mapId = "FR_ROUTE_2" })
 local first = H.serialize(api.tableFor("FR_ROUTE_2", "land"))

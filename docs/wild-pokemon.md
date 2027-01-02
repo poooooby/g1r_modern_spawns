@@ -29,7 +29,13 @@ Early routes have the fewest Pokémon that suit them, so variety grows the furth
   fit like the original games. Newcomers tend to share the types of the Pokémon they replace,
   so each route and cave keeps its character.
 - **EVERY MAP:** a fresh roster each time you enter a map.
-- **RANDOM:** a new species every encounter.
+- **RANDOM:** every Pokémon lives somewhere, like COMPLETE, but the places are drawn from a hat.
+  Level, terrain and habitat don't count, and evolved Pokémon are in the wild too, so your first
+  route may have a Charizard at level 3 and a Wailord may turn up in a cave. Your seed decides it
+  all: the world stays the same for your whole playthrough, and a friend with your seed and
+  settings has the same one.
+- **CHAOS:** a new species every encounter, still suited to the place and its levels. (Before
+  1.1.0 this was called RANDOM. If you had chosen it, you still have it.)
 
 ## Choosing generations
 

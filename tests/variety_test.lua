@@ -88,11 +88,11 @@ local over = 0
 for g = 1, 9 do if (gens[g] or 0) / total > 0.30 then over = over + 1 end end
 T.eq(over, 0, "no single generation takes more than 30% of the slots")
 
--- ------- RANDOM: wider still
+-- ------- CHAOS: wider still
 
 local rcounts, rtotal = sample("random", 200)
 local rdistinct = summarize(rcounts, rtotal)
-T.check(rdistinct >= 40, "RANDOM over 200 draws: at least 40 distinct species (" .. rdistinct .. ")")
+T.check(rdistinct >= 40, "CHAOS over 200 draws: at least 40 distinct species (" .. rdistinct .. ")")
 
 -- ------- the quality rails still hold
 

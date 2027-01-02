@@ -37,8 +37,9 @@ Generations 1 to 4, and **Black and White**, with Generations 1 to 5.
 Every species is picked for the map's levels, terrain and habitat, and late evolutions wait in
 late areas. Choose how the wild behaves: **COMPLETE** puts every first stage in the wild at a
 fair chance, **LIMITED** keeps one classic-feeling roster per map, **EVERY MAP** reshuffles each
-time you walk in, and **RANDOM** rolls a new Pokémon every encounter. Allow every generation, or
-pick any mix you like. 🗺️ The online
+time you walk in, **RANDOM** scatters every Pokémon anywhere at all, even a Dragonite on the first
+route, and **CHAOS** rolls a new Pokémon every encounter. Allow every generation, or pick any mix
+you like. 🗺️ The online
 [spawn finder](https://poooooby.github.io/national_dex_gen3/spawns/) shows where every Pokémon
 lives for your seed, from Red to Emerald, on a map.
 
@@ -135,7 +136,7 @@ Open **OPTIONS → WOOBLESPAWNS**, the shortcut at the bottom of the game's own 
 | **GENERATION X** | ON / OFF | OFF | Adds WoobleDex's fan-made Generation X starters (Browt, Pombon, Gecqua and their evolutions) to whatever GENERATIONS picks. |
 | **STARTER CHOICE** | ON / OFF | ON | Press up or down on the starter screen to pick a starter from any region you allow. |
 | **RIVAL STARTER** | SAME REGION / ORIGINAL / RANDOM / KANTO … PALDEA / GENERATION X | SAME REGION | Which region your rival's starter comes from: the same as yours, the game's own, a random one for the save, or one you name. |
-| **SPAWN MODE** | LIMITED / EVERY MAP / RANDOM / COMPLETE | COMPLETE | How often the wild changes. |
+| **SPAWN MODE** | LIMITED / EVERY MAP / RANDOM / CHAOS / COMPLETE | COMPLETE | How the wild is filled, and how often it changes. |
 | **TIME OF DAY SPAWNS** | OFF / PREFER / STRICT | OFF | Day and night rosters. |
 | **LEGENDARIES** | OFF / ON | OFF | Rare legendaries, mythicals and Ultra Beasts after the Hall of Fame. |
 | **SHINY CHAINS** | ON / OFF | ON | OFF pauses your chain and keeps it. |

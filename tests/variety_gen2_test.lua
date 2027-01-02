@@ -66,7 +66,7 @@ T.check(not ((counts.CHARMANDER or 0) / total > 0.15 and (counts.SENTRET or 0) /
 local rcounts = sample("random", 100)
 local rdistinct = 0
 for _ in pairs(rcounts) do rdistinct = rdistinct + 1 end
-T.check(rdistinct >= 25, "RANDOM over 100 draws: at least 25 distinct species (" .. rdistinct .. ")")
+T.check(rdistinct >= 25, "CHAOS over 100 draws: at least 25 distinct species (" .. rdistinct .. ")")
 
 -- the Gen 2 ceiling is still respected: nothing past #251 exists here
 local beyond = 0
