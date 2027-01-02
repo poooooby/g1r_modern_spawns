@@ -97,6 +97,40 @@ end
 -- A wild table as the game meets it: every slot of the cart's list run through the encounter
 -- hooks the way the engine does (the roll on the game's own table, then encounter.species).
 -- `tables` is what the engine hands encounter.roll; extra ctx fields in `ctx`.
+-- The engine's preview (encounter.table, what mod.world:effectiveEncounters and the guides
+-- reading it get) against exports.encounters: the same species at the same odds on every map in
+-- `ids`. `o`: kinds = { [terrain] = section kind }, total = the weights' sum, opts = the preview's
+-- own options, each = encounters' options. Answers how many lists were compared, how many held
+-- more species than the table's own slots, and what differed.
+function H.previewAgainstOdds(call, ex, ids, o)
+  local lists, longer, wrong = 0, 0, {}
+  for _, id in ipairs(ids) do
+    for terrain, kind in pairs(o.kinds) do
+      local section
+      for _, s in ipairs((ex.encounters(id, o.each) or {}).sections or {}) do
+        if s.kind == kind then section = s end
+      end
+      -- (a map this mod leaves alone keeps the game's own preview)
+      if section and ex.tableFor(id, terrain) then
+        local cart = {}
+        local dist = call(cart, { mapId = id, terrain = terrain, preview = true, opts = o.opts })
+        local sum, count, pooled = 0, 0, false
+        for _, w in pairs(dist) do sum, count = sum + w, count + 1 end
+        local same = dist ~= cart and count == #section.mons and math.abs(sum - o.total) < 1e-6
+        for _, m in ipairs(section.mons) do
+          local w = dist[m.id]
+          if not w or math.abs(w * 100 / o.total - m.chance) > 1e-6 then same = false end
+          pooled = pooled or m.pooled == true
+        end
+        lists = lists + 1
+        if pooled then longer = longer + 1 end
+        if not same then wrong[#wrong + 1] = id .. "/" .. terrain end
+      end
+    end
+  end
+  return lists, longer, table.concat(wrong, " ", 1, math.min(#wrong, 6))
+end
+
 function H.met(tables, list, mapId, terrain, ctx)
   local Runtime = require("src.mods.Runtime")
   local out = {}

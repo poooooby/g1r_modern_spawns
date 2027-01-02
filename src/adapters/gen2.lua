@@ -273,17 +273,16 @@ return function(reg, MapContext, mod)
     return FISH_KINDS[rodKey]
   end
 
-  -- encounter.table preview (percent weights). The preview has no time of
-  -- day, so grass shows the DAY list.
-  -- `period` (TIME OF DAY SPAWNS): "night" previews the grass's NITE list;
+  -- Which of the grass's lists the preview shows. The engine names no time of
+  -- day there: `period` (TIME OF DAY SPAWNS) "night" is the NITE list;
   -- otherwise (and while OFF) the DAY list.
-  function A.distribution(table_, kind, period)
+  function A.previewTime(period) return period == "night" and "NITE" or "DAY" end
+
+  -- encounter.table preview (percent weights), the grass at `time`.
+  function A.distribution(table_, kind, time)
     local dist = {}
     local slots, weights = table_.slots, WATER_WEIGHTS
-    if kind == "grass" then
-      local list = period == "night" and table_.slots.NITE or table_.slots.DAY
-      slots, weights = list or {}, GRASS_WEIGHTS
-    end
+    if kind == "grass" then slots, weights = table_.slots[time] or {}, GRASS_WEIGHTS end
     for i, slot in ipairs(slots) do
       if slot and slot.species then
         dist[slot.species] = (dist[slot.species] or 0) + (weights[i] or 0)

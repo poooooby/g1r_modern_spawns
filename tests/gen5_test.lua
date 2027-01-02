@@ -49,6 +49,30 @@ local function idOf(number) return Records.id(number, "species", 5, data) end
 local profile = {}
 for _, c in ipairs(api.candidates({ maxGeneration = 9, includeSpecial = true })) do profile[c.id] = c end
 
+-- ------- the engine's preview (mod.world:effectiveEncounters) says what encounters() says, and
+-- the same list in every season
+
+for _, tod in ipairs({ "off", "strict" }) do
+  with({ time_of_day = tod })
+  local function call(cart, ctx) return Runtime.call("encounter.table", function(d) return d end, cart, ctx) end
+  local first, changed = {}, {}
+  for season = 1, 4 do
+    game.season = season
+    local lists, longer, wrong = H.previewAgainstOdds(call, api, mapIds,
+      { kinds = { grass = "grass", water = "water" }, total = 100 })
+    T.check(lists >= 40 and longer > 30, "preview, " .. tod .. ", season " .. season .. ": lists with pools read (" .. lists .. ", " .. longer .. ")")
+    T.eq(wrong, "", "preview, " .. tod .. ", season " .. season .. ": lists what encounters() lists, at its odds")
+    for _, mapId in ipairs(mapIds) do
+      local list = H.serialize(call({}, { mapId = mapId, terrain = "grass" }))
+      first[mapId] = first[mapId] or list
+      if first[mapId] ~= list then changed[#changed + 1] = mapId end
+    end
+  end
+  T.eq(table.concat(changed, " "), "", "preview, " .. tod .. ": no season changes it")
+end
+with({ time_of_day = "off" })
+game.season = 1
+
 -- ------- COMPLETE over the whole region, in every season
 
 for _, setting in ipairs({ { "9", "off", 5 }, { "1", "off", 1 }, { "9", "prefer", 5 }, { "9", "strict", 5 } }) do

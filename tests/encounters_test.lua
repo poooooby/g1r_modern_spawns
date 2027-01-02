@@ -10,6 +10,8 @@
 --   * RANDOM: no fixed walking list; OFF: the game's own tables, `active` false;
 --   * currentMap follows map.entered; areaName names the place;
 --   * reading never moves a table (the wild rosters are the same before and after);
+--   * the engine's preview (encounter.table, what Kanto Gear's area list reads) gives the same
+--     species at the same odds on every map, by day, by night and in LIMITED;
 --   * COMPLETE: no one is met under 5% on any map, TIME OF DAY SPAWNS or not (the cart's
 --     own Old Rod and Rock Smash aside).
 package.path = "./?.lua;./?/init.lua;" .. package.path
@@ -77,6 +79,15 @@ local function floorOk(ex, ids, label, each)
   T.eq(#low, 0, label .. ": no one under 5% on any map (" .. table.concat(low, ", ", 1, math.min(#low, 4)) .. ")")
 end
 
+-- the engine's preview says what `encounters` says, on every map
+local function previewOk(loader, ex, ids, label, o)
+  local function call(cart, ctx) return loader.hooks:call("encounter.table", function(d) return d end, cart, ctx) end
+  local lists, longer, wrong = H.previewAgainstOdds(call, ex, ids, o)
+  T.check(lists >= 50, label .. ": previews read (" .. lists .. ")")
+  T.eq(wrong, "", label .. ": the preview lists what encounters() lists, at its odds")
+  return longer, call
+end
+
 local function sums(enc, label)
   local bad = {}
   for _, s in ipairs(enc.sections) do
@@ -111,7 +122,7 @@ end
 -- (first: a Gen 3 mount in the same process changes what Data:load reads)
 
 do
-  local run, ex, set, _, data = load("red", 1, { spawn_mode = "seeded" })
+  local run, ex, set, loader, data = load("red", 1, { spawn_mode = "seeded" })
   local enc = ex.encounters("ROUTE_12")
   sums(enc, "Red Route 12")
   local methods = {}
@@ -124,6 +135,10 @@ do
   T.eq(#ex.encounters("PALLET_TOWN").sections, 3, "Pallet Town: its water's three rods")
   set("spawn_mode", "complete")
   floorOk(ex, mapsOf(data, 1), "Red COMPLETE", { {} })
+  local red = { kinds = { grass = "grass", water = "water" }, total = 256 }
+  T.check(previewOk(loader, ex, mapsOf(data, 1), "Red COMPLETE", red) > 20, "Red: the previews hold the pools")
+  set("spawn_mode", "seeded")
+  T.eq((previewOk(loader, ex, mapsOf(data, 1), "Red LIMITED", red)), 0, "Red LIMITED: no pools to show")
   run.release()
 end
 
@@ -169,8 +184,31 @@ do
   T.eq(ex.currentMap(), mapId, "currentMap follows map.entered")
   T.check(type(ex.areaName(mapId)) == "string" and ex.areaName(mapId) ~= "", "the place has a name")
   T.eq(ex.encounters().mapId, mapId, "encounters() reads the player's map")
+  -- the preview, and by a map's other names
+  local gba = { kinds = { grass = "land", water = "water" }, total = 100 }
+  local longer, call = previewOk(loader, ex, mapsOf(data, 3), "Emerald COMPLETE", gba)
+  T.check(longer > 50, "Emerald: the previews hold the pools")
+  T.eq(H.serialize(call({}, { mapId = "ROUTE101", terrain = "grass" })),
+       H.serialize(call({}, { mapId = mapId, terrain = "grass" })), "ROUTE101 and EM_ROUTE101 preview alike")
+  T.eq(roster(ex, mapId), before, "previewing moves no table")
+  local mine = call({}, { mapId = mapId, terrain = "grass" })
+  local kept = H.serialize(mine)
+  for id in pairs(mine) do mine[id] = 0 end
+  T.eq(H.serialize(call({}, { mapId = mapId, terrain = "grass" })), kept, "each answer is the caller's own")
+  ex.setSeed("OTHER")
+  T.check(H.serialize(call({}, { mapId = mapId, terrain = "grass" })) ~= kept, "another seed, another preview")
+  previewOk(loader, ex, mapsOf(data, 3), "Emerald COMPLETE, another seed", gba)
+  ex.setSeed("ODDS")
+  T.eq(H.serialize(call({}, { mapId = mapId, terrain = "grass" })), kept, "and the first again with the first seed")
   -- LIMITED: tableFor's species alone
   set("spawn_mode", "seeded")
+  local other = {}
+  for _, id in ipairs(mapsOf(data, 3)) do
+    local t, slots = ex.tableFor(id, "land"), {}
+    for i, s in ipairs(t and t.slots or {}) do slots[s.species] = (slots[s.species] or 0) + LAND[i] end
+    if t and H.serialize(call({}, { mapId = id, terrain = "grass" })) ~= H.serialize(slots) then other[#other + 1] = id end
+  end
+  T.eq(table.concat(other, " "), "", "LIMITED: the preview is the table's own slots, looks by name")
   local lim = ex.encounters(mapId)
   local slotsOf = {}
   for _, s in ipairs(ex.tableFor(mapId, "land").slots) do slotsOf[s.species] = true end
@@ -183,6 +221,8 @@ do
   local rnd = ex.encounters(mapId)
   T.eq(rnd.random, true, "RANDOM is flagged")
   T.eq(find(rnd, "grass", (next(want))), nil, "RANDOM: no fixed walking list")
+  local cart = {}
+  T.eq(call(cart, { mapId = mapId, terrain = "grass" }), cart, "RANDOM: the preview is the game's own")
   -- OFF: the game's own tables
   set("spawn_mode", "complete")
   set("enabled", "off")
@@ -197,7 +237,7 @@ end
 -- ======================================================== Emerald, TIME OF DAY STRICT
 
 do
-  local run, ex, _, _, data = load("emerald", 3, { time_of_day = "strict" })
+  local run, ex, _, loader, data = load("emerald", 3, { time_of_day = "strict" })
   floorOk(ex, mapsOf(data, 3), "Emerald COMPLETE, TIME OF DAY STRICT", { { period = "day" }, { period = "night" } })
   -- a night-only species somewhere in the day's pools never shows by day
   local leaks, nights = {}, 0
@@ -218,13 +258,15 @@ do
   end
   T.check(nights >= 4, "day and night lists read (" .. nights .. ")")
   T.eq(table.concat(leaks, " "), "", "STRICT: a night-only pool member never listed by day")
+  previewOk(loader, ex, mapsOf(data, 3), "Emerald COMPLETE, TIME OF DAY STRICT",
+            { kinds = { grass = "land", water = "water" }, total = 100 })
   run.release()
 end
 
 -- ======================================================== Crystal (Gen 2)
 
 do
-  local run, ex, set, _, data = load("crystal", 2)
+  local run, ex, set, loader, data = load("crystal", 2)
   floorOk(ex, mapsOf(data, 2), "Crystal COMPLETE", { { time = "all" } })
   local all = ex.encounters("ROUTE_29", { time = "all" })
   local times = {}
@@ -245,6 +287,9 @@ do
   local rods = false
   for _, s in ipairs(inland.sections) do if s.method == "good" or s.method == "super" or s.method == "old" then rods = true end end
   T.eq(rods, false, "Route 29 has no water: no rods listed")
+  T.check(previewOk(loader, ex, mapsOf(data, 2), "Crystal COMPLETE",
+                    { kinds = { grass = "grass", water = "water" }, total = 100, each = { time = "DAY" } }) > 50,
+          "Crystal: the previews hold the pools, the grass its DAY list")
   set("time_of_day", "prefer")
   floorOk(ex, mapsOf(data, 2), "Crystal COMPLETE, TIME OF DAY PREFER", { { time = "all", period = "day" },
                                                                           { time = "all", period = "night" } })

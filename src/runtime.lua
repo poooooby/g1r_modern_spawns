@@ -705,7 +705,8 @@ return function(deps)
   -- -> { mapId, name, active, random, mode, period, time, sections = {
   --        { method, kind, time?, rate, mons = { { id, chance, minLevel, maxLevel, pooled } } } },
   --      rare = { { id, category, method, odds } } }
-  function Runtime.encountersAt(mapId, opts)
+  -- `only` (a table kind): that table's sections alone, Black / White's in every season.
+  function Runtime.encountersAt(mapId, opts, only)
     opts = opts or {}
     mapId = mapId or Runtime.currentMap()
     if mapId == nil or not Rates then return nil end
@@ -716,7 +717,7 @@ return function(deps)
     local period = active and periodOrNow(opts.period) or nil
     local nowTime = Clock and Clock.slotTime and Clock.slotTime() or nil
     local wantTime = opts.time or nowTime
-    local out = { mapId = mapId, name = Runtime.areaName(mapId), active = active, random = random,
+    local out = { mapId = mapId, name = not only and Runtime.areaName(mapId) or nil, active = active, random = random,
                   mode = mode, period = period, time = nowTime,
                   sections = {}, rare = {} }
     local okT, entries = pcall(world.tables, mapId)
@@ -743,7 +744,7 @@ return function(deps)
     end
     for _, entry in ipairs(entries) do
       local kind = entry.kind
-      local skip = random and entry.def ~= nil
+      local skip = random and entry.def ~= nil or only and kind ~= only
       -- Gen 2's rods on a map without water (the generator gives every wild
       -- map its fish group's rods) are not fishable there
       if world.hasWater and (kind == "fish.good" or kind == "fish.super") and not world.hasWater(mapId) then
@@ -751,7 +752,7 @@ return function(deps)
       end
       -- Black / White: the table as the season has it, or nothing there in this one
       local seasonal = world.defNow and world.defNow(mapId, kind)
-      if world.defNow and not seasonal then skip = true end
+      if world.defNow and not seasonal and not only then skip = true end
       if not skip then
         local def = active and generated(mapId, kind, period) or nil
         local pools = def and poolsOf(mapId, kind) or nil
@@ -788,7 +789,7 @@ return function(deps)
         end
       end
     end
-    for _, entry in ipairs(fixed) do push(entry, entry.def, nil, nil, nil, nil) end
+    for _, entry in ipairs(only and {} or fixed) do push(entry, entry.def, nil, nil, nil, nil) end
     table.sort(out.sections, function(a, b)
       local oa, ob = METHOD_ORDER[a.method] or 9, METHOD_ORDER[b.method] or 9
       if oa ~= ob then return oa < ob end
@@ -797,7 +798,7 @@ return function(deps)
       return ta < tb
     end)
     -- LEGENDARIES: once the League is beaten, each unowned host may appear
-    if active and not random and Config.legendaries(mod) and world.leagueCleared() then
+    if active and not random and not only and Config.legendaries(mod) and world.leagueCleared() then
       local homes = Runtime.legendaryHomes()
       for kind, hosts in pairs(homes and homes[sharedMap(mapId)] or {}) do
         for _, host in ipairs(hosts) do
@@ -817,6 +818,42 @@ return function(deps)
         return tostring(a.id) < tostring(b.id)
       end)
     end
+    return out
+  end
+
+  -- What the engine's preview (encounter.table) answers: { [species] = weight }
+  -- on the game's own scale, or nil to leave it. COMPLETE lists every species
+  -- the pools can give, at the odds encountersAt works out: once per pools
+  -- (new tables bring new ones), time and period, since a guide asks for the
+  -- same maps again and again. Every answer is the caller's own copy.
+  local pooledPreviews = setmetatable({}, { __mode = "k" })
+  function Runtime.previewOf(ctx)
+    if type(ctx) ~= "table" then return nil end
+    local mapId = world.canonicalMap and world.canonicalMap(ctx.mapId) or ctx.mapId
+    local kind, period = kindOf(ctx.terrain), periodFor(ctx)
+    local def = generated(mapId, kind, period)
+    if not def then return nil end
+    local time = world.previewTime and world.previewTime(period, ctx.opts) or nil
+    local pools = Rates and poolsOf(mapId, kind)
+    local held = pools and (pooledPreviews[pools] or {})
+    local key = tostring(time) .. ":" .. tostring(period)
+    local dist = held and held[key]
+    if not dist then
+      dist = world.distribution(world.assemble(mapId, kind, def), kind, time)
+      if not pools then return dist end
+      local total = 0
+      for _, weight in pairs(dist) do total = total + weight end
+      local odds = Runtime.encountersAt(mapId, { period = period, time = time }, kind)
+      local section = odds and odds.sections[1]
+      if section then
+        dist = {}
+        for _, m in ipairs(section.mons) do dist[m.id] = m.chance * total / 100 end
+      end
+      held[key] = dist
+      pooledPreviews[pools] = held
+    end
+    local out = {}
+    for id, weight in pairs(dist) do out[id] = weight end
     return out
   end
 
@@ -1537,16 +1574,12 @@ return function(deps)
       return nextFn(rod, mapId, candidates, ...)
     end, HOOK_PRIORITY)
 
-    -- Preview (mod.world:effectiveEncounters) reads what the roll will use.
-    -- RANDOM has no fixed table, so its preview is the game's own odds.
+    -- Preview (mod.world:effectiveEncounters) reads what the roll will use,
+    -- COMPLETE's pools included. RANDOM has no fixed table, so its preview is
+    -- the game's own odds.
     mod.hooks:wrap("encounter.table", function(nextFn, dist, ctx)
       local result = nextFn(dist, ctx)
-      local ok, preview = pcall(function()
-        local kind = kindOf(ctx and ctx.terrain)
-        local period = periodFor(ctx)
-        local def = ctx and generated(ctx.mapId, kind, period)
-        return def and world.distribution(world.assemble(ctx.mapId, kind, def), kind, period)
-      end)
+      local ok, preview = pcall(Runtime.previewOf, ctx)
       if ok and preview then return preview end
       return result
     end, HOOK_PRIORITY)

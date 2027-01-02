@@ -146,7 +146,7 @@ for id, w in pairs(dist) do
   total = total + w
   T.check(loader.content.pokemon:get(id) ~= nil, id .. " in the preview is a species")
 end
-T.eq(total, 100, "the preview's weights are FireRed's land percentages")
+T.check(math.abs(total - 100) < 1e-6, "the preview's weights are FireRed's land percentages")
 
 -- ------- RANDOM and EVERY MAP
 

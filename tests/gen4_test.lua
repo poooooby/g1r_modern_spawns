@@ -235,12 +235,17 @@ do
 end
 with({ enabled = "on" })
 
--- the preview (mod.world:effectiveEncounters) says what a slot starts from
-local dist = Runtime.call("encounter.table", function(d) return d end, { PIDGEY = 100 },
-  { mapId = "ROUTE_29", terrain = "grass", preview = true })
-local sum = 0
-for _, w in pairs(dist) do sum = sum + w end
-T.eq(sum, 100, "the encounter preview adds up")
+-- the preview (mod.world:effectiveEncounters) says what encounters() says on every map, for the
+-- time of day asked about whatever the hour is
+do
+  local function call(cart, ctx) return Runtime.call("encounter.table", function(d) return d end, cart, ctx) end
+  for _, time in ipairs({ "MORN", "DAY", "NITE" }) do
+    local lists, longer, wrong = H.previewAgainstOdds(call, api, mapIds,
+      { kinds = { grass = "grass", water = "water" }, total = 100, opts = { daytime = time }, each = { time = time } })
+    T.check(lists >= 50 and longer > 30, time .. ": previews with pools read (" .. lists .. ", " .. longer .. ")")
+    T.eq(wrong, "", time .. ": the preview lists what encounters() lists, at its odds")
+  end
+end
 
 -- ------- STRICT, by the hour
 

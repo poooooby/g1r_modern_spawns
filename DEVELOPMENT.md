@@ -162,6 +162,13 @@ STARTER CHOICE screen. WoobleSpawns wraps `encounter.roll`, `encounter.fishing`,
 tables are what the engine rolls; outer mods can still suppress an encounter or post-process
 it through `encounter.species` (see "Changing species on top" below).
 
+`encounter.table` is the engine's preview, `mod.world:effectiveEncounters`, which Kanto Gear reads on
+Gen 3 to 5 (its `ENCOUNTER_PREVIEW.md` is the contract) and Galar Rising on the DS games. `Runtime.previewOf`
+answers it with `encounters()`'s odds, COMPLETE's pools included, on the game's own scale of weights; on
+HeartGold / SoulSilver for the `daytime` asked about, on Black / White the same in every season. Each list is
+worked out once per set of pools and handed out as a copy. `H.previewAgainstOdds` in the tests compares the two on
+every map.
+
 ### Changing species on top (randomizers)
 
 A mod that replaces the species WoobleSpawns chose needs no export: wrap the hooks at any
@@ -185,7 +192,7 @@ bypasses those hooks: it should read `drawFor`, `legendaryFor` and `chainSpecies
 pick (Wilds of Kanto Revival and Wilds of Hoenn do). On the DS games `speciesFor` answers all of it in one call.
 
 For a mod that can't call anything (a wild-encounter guide reading
-`game.data.encounters` / `gen2Encounters` / `gen3Encounters` directly, like Kanto Gear's),
+`game.data.encounters` / `gen2Encounters` / `gen3Encounters` directly, like Kanto Gear's on Gen 1 and 2),
 **live sync** writes the generated species into those tables too, restored on OFF. Its gaps:
 under RANDOM the live tables hold one snapshot per map visit; under EVERY MAP only visited maps
 are synced; and if another mod writes the same tables, the last writer wins.

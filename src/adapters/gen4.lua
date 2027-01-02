@@ -294,14 +294,20 @@ return function(reg, MapContext, mod)
     return nil
   end
 
-  -- encounter.table's preview: { [species] = percent }, the grass of `period` or of now
-  function A.distribution(table_, kind, period)
+  -- Which of the grass's lists the preview shows: the one asked for (effectiveEncounters'
+  -- `daytime`), else that of `period` or of now.
+  function A.previewTime(period, opts)
+    local asked = type(opts) == "table" and opts.daytime
+    for _, time in ipairs(TIMES) do if asked == time then return time end end
+    local time = A.now()
+    if period == "night" then return "NITE" end
+    return period == "day" and time == "NITE" and "DAY" or time
+  end
+
+  -- encounter.table's preview: { [species] = percent }, the grass at `time`
+  function A.distribution(table_, kind, time)
     local slots = table_.slots
-    if kind == "grass" then
-      local time = A.now()
-      if period == "night" then time = "NITE" elseif period == "day" and time == "NITE" then time = "DAY" end
-      slots = slots[time] or {}
-    end
+    if kind == "grass" then slots = slots[time] or {} end
     local weights = A.slotWeights(kind) or { 40, 30, 15, 10, 5 }
     local dist = {}
     for i, slot in ipairs(slots) do

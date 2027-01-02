@@ -10,6 +10,15 @@ All notable changes to this mod are documented here, in
 - **Red to Crystal: numbers are easy to read in the first-run setup and STARTER CHOICE.** Their pixel font is now
   Galmuri11. In the old one a 2 looked like an 8, an E like a 3 and a 5 like an S.
 
+### Fixed
+
+- **COMPLETE: other guides list every Pokémon of a route.** Kanto Gear's list on FireRed to Emerald and on the DS games
+  held only each slot's main species, 4 out of 10 on one Route 102. It now holds them all, at the odds the WoobNav shows.
+  Kanto Gear counts them all for an area's completion, and on FireRed to Emerald shows `--` for their levels, which the
+  game's preview doesn't carry. (Issue #3)
+- **HeartGold and SoulSilver: a guide that asks for the morning, day or night list gets that one.** It got the list of the
+  current hour each time.
+
 ## [1.0.1] - 2027-01-01
 
 ### Fixed

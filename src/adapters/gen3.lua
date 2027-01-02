@@ -62,11 +62,11 @@ return function(reg, MapContext, mod)
   end
 
   -- runtime map id -> encounter record, one per mapGroup:mapNum
-  -- (kept, as are each map's aliases: every read of the registry is a copy)
-  local canonical, aliases
+  -- (kept, as are each map's aliases and the id each stands for: every read of the registry is a copy)
+  local canonical, aliases, standsFor
   local function maps()
     if canonical then return canonical end
-    canonical, aliases = {}, {}
+    canonical, aliases, standsFor = {}, {}, {}
     local chosen = {}
     local ids = reg.ids("encounters")
     table.sort(ids, function(a, b) return tostring(a) < tostring(b) end)
@@ -86,7 +86,10 @@ return function(reg, MapContext, mod)
         end
       end
     end
-    for _, pick in pairs(chosen) do canonical[pick.id] = record(pick.id) end
+    for key, pick in pairs(chosen) do
+      canonical[pick.id] = record(pick.id)
+      for _, id in ipairs(aliases[key]) do standsFor[id] = pick.id end
+    end
     return canonical
   end
 
@@ -358,14 +361,8 @@ return function(reg, MapContext, mod)
   -- aliases, or nil when it has no wild data.
   function A.canonicalMap(id)
     if id == nil then return nil end
-    local all = maps()
-    if all[id] then return id end
-    local rec = record(id)
-    if not (rec and rec.mapGroup and rec.mapNum) then return nil end
-    for cid, crec in pairs(all) do
-      if crec.mapGroup == rec.mapGroup and crec.mapNum == rec.mapNum then return cid end
-    end
-    return nil
+    maps()
+    return standsFor[id]
   end
 
   -- What the cart rolls and this mod never touches: the Old Rod (fishing

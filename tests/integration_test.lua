@@ -160,10 +160,13 @@ local WorldAPI = require("src.world.WorldAPI")
 local preview = WorldAPI.new({ data = Data }, "test"):effectiveEncounters("ROUTE_1", "grass")
 for species in pairs(preview.dist) do
   local inTable = false
-  for _, slot in ipairs(api.tableFor("ROUTE_1", "grass").slots) do
+  for i, slot in ipairs(api.tableFor("ROUTE_1", "grass").slots) do
     if slot.species == species then inTable = true end
+    for _, id in ipairs((api.poolFor("ROUTE_1", "grass") or {})[i] or {}) do
+      if id == species then inTable = true end
+    end
   end
-  T.check(inTable, species .. " in the preview is in the rolled table")
+  T.check(inTable, species .. " in the preview is in the rolled table or its pools")
 end
 
 -- ------- OFF hands back the game's own tables; GEN 1 shuffles Gen 1

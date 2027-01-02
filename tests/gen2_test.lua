@@ -239,10 +239,15 @@ local total = 0
 for id, w in pairs(dist) do
   total = total + w
   local found = false
-  for _, s in ipairs(route29.slots.DAY) do if s.species == id then found = true end end
-  T.check(found, id .. " in the preview is in the DAY list")
+  for i, s in ipairs(route29.slots.DAY) do
+    if s.species == id then found = true end
+    for _, other in ipairs((api.poolFor("ROUTE_29", "grass") or {})[#route29.slots.MORN + i] or {}) do
+      if other == id then found = true end
+    end
+  end
+  T.check(found, id .. " in the preview is in the DAY list or its pools")
 end
-T.eq(total, 100, "the preview's weights are the DAY percentages")
+T.check(math.abs(total - 100) < 1e-6, "the preview's weights are the DAY percentages")
 
 -- ------- generation cap
 
